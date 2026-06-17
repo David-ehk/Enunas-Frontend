@@ -9,7 +9,8 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import BlurFilterBar from './components/BlurFilterBar'
 import SortDropdown from './components/SortDropdown'
 import CatalogueDropdown from './components/CatalogueDropdown'
-import FilterSidebar, { FilterState, CATEGORIES, catMatchesProduct, parsePriceNum } from './components/FilterSidebar'
+import CategoryNavigation from './components/CategoryNavigation'
+import FilterSidebar, { FilterState, CATEGORIES, catMatchesProduct, parsePriceNum, genderMatchesProduct } from './components/FilterSidebar'
 
 // ── Loading Skeletons ─────────────────────────────────────────────────────────
 
@@ -51,13 +52,25 @@ function BekleidungContent() {
 
   const [allProducts, setAllProducts]   = useState<ProductCardShape[]>([])
   const [loading, setLoading]           = useState(true)
-  const [activeCat, setActiveCat]       = useState('alle')
-  const [gender, setGender]             = useState<('damen' | 'herren')[]>([])
+  const catParam    = searchParams.get('cat')
+  const genderParam = searchParams.get('gender')
+  const [activeCat, setActiveCat] = useState(() =>
+    catParam && CATEGORIES.some(c => c.id === catParam) ? catParam : 'alle'
+  )
+  const [gender, setGender] = useState<('damen' | 'herren')[]>(() =>
+    genderParam === 'damen' ? ['damen'] : genderParam === 'herren' ? ['herren'] : []
+  )
   const [filterOpen, setFilterOpen]     = useState(false)
   const [openSections, setOpenSections] = useState<string[]>(['kategorien'])
   const [filters, setFilters]           = useState<FilterState>({
     kategorien: [], farben: [], groessen: [], marken: [], sortieren: 'neu', catalogue: '',
   })
+
+  // Keep activeCat in sync when the URL changes via CategoryNavigation links
+  useEffect(() => {
+    const cat = searchParams.get('cat')
+    setActiveCat(cat && CATEGORIES.some(c => c.id === cat) ? cat : 'alle')
+  }, [searchParams])
 
   useEffect(() => {
     setLoading(true)
@@ -80,6 +93,7 @@ function BekleidungContent() {
   const visibleProducts = useMemo(() => {
     let r = allProducts
     if (activeCat !== 'alle')           r = r.filter(p => catMatchesProduct(activeCat, p))
+    if (gender.length > 0)              r = r.filter(p => genderMatchesProduct(gender, p))
     if (filters.kategorien.length > 0)  r = r.filter(p => filters.kategorien.some(k => catMatchesProduct(k, p)))
     if (filters.farben.length > 0)      r = r.filter(p => p.colours.some(c =>
       filters.farben.some(f =>
@@ -94,7 +108,7 @@ function BekleidungContent() {
     if (filters.sortieren === 'preis-ab')  return [...r].sort((a, b) => parsePriceNum(b.price) - parsePriceNum(a.price))
     if (filters.sortieren === 'name')      return [...r].sort((a, b) => a.productName.localeCompare(b.productName))
     return r
-  }, [allProducts, activeCat, filters])
+  }, [allProducts, activeCat, gender, filters])
 
   const activeFilterCount = filters.kategorien.length + filters.farben.length + filters.groessen.length + filters.marken.length
 
@@ -181,54 +195,7 @@ function BekleidungContent() {
         background: '#fff',
         borderBottom: '1px solid #E8E8E8',
       }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          maxWidth: 1800,
-          margin: '0 auto',
-          padding: isMobile ? '0 16px' : '0 48px',
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-        }}>
-          {CATEGORIES.map(c => {
-            const active = activeCat === c.id
-            return (
-              <button
-                key={c.id}
-                onClick={() => setActiveCat(c.id)}
-                style={{
-                  position: 'relative',
-                  flexShrink: 0,
-                  fontSize: 10,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: active ? '#0A0A0A' : '#9B9B9B',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '18px 20px',
-                  whiteSpace: 'nowrap',
-                  fontWeight: active ? 500 : 400,
-                  fontFamily: 'inherit',
-                  transition: 'color 300ms cubic-bezier(0.16,1,0.3,1)',
-                }}
-              >
-                {c.label}
-                <span style={{
-                  position: 'absolute',
-                  left: 20,
-                  right: 20,
-                  bottom: 0,
-                  height: 1,
-                  background: '#0A0A0A',
-                  transform: active ? 'scaleX(1)' : 'scaleX(0)',
-                  transformOrigin: active ? 'left' : 'right',
-                  transition: 'transform 400ms cubic-bezier(0.16,1,0.3,1)',
-                }} />
-              </button>
-            )
-          })}
-        </div>
+        <CategoryNavigation />
       </div>
 
       {/* ── Filter bar ── */}
