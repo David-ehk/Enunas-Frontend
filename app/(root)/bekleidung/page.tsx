@@ -2,7 +2,6 @@
 
 import React, { Suspense, useState, useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import PopularProductCard from '@/app/Homepage/components/PopularProductCard'
 import { productApi, apiProductToCardShape } from '@/lib/api'
 import type { ProductCardShape } from '@/lib/api'
@@ -10,499 +9,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import BlurFilterBar from './components/BlurFilterBar'
 import SortDropdown from './components/SortDropdown'
 import CatalogueDropdown from './components/CatalogueDropdown'
-
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const CATEGORIES = [
-  { id: 'alle',        label: 'Alle ansehen'          },
-  { id: 'oberteile',   label: 'Oberteile'             },
-  { id: 'hoodies',     label: 'Hoodies & Sweatshirts' },
-  { id: 'jacken',      label: 'Jacken'                },
-  { id: 'tshirts',     label: 'T-Shirts'              },
-  { id: 'strick',      label: 'Pullover & Strick'     },
-  { id: 'hemden',      label: 'Hemden'                },
-  { id: 'hosen',       label: 'Hosen'                 },
-  { id: 'jeans',       label: 'Jeans'                 },
-  { id: 'jogger',      label: 'Jogger'                },
-  { id: 'shorts',      label: 'Shorts'                },
-  { id: 'accessoires', label: 'Accessoires'           },
-]
-
-const SIDEBAR_CATEGORIES = CATEGORIES.filter(c => c.id !== 'alle')
-
-const FARBEN = [
-  { name: 'Schwarz', hex: '#0A0A0A' },
-  { name: 'Weiß',    hex: '#F0EEE8', border: true },
-  { name: 'Beige',   hex: '#DCD5C1' },
-  { name: 'Braun',   hex: '#5C2E1F' },
-  { name: 'Grau',    hex: '#888888' },
-  { name: 'Blau',    hex: '#0011A5' },
-  { name: 'Lila',    hex: '#6C169C' },
-  { name: 'Grün',    hex: '#1A5A3C' },
-  { name: 'Rot',     hex: '#C01B1B' },
-]
-
-const GROESSEN = ['XS','S','M','L','XL','XXL','28','30','32','34','36','38','40','42','44','46']
-
-const SORT_OPTIONS = [
-  { id: 'neu',       label: 'Neuheiten'         },
-  { id: 'preis-auf', label: 'Preis aufsteigend' },
-  { id: 'preis-ab',  label: 'Preis absteigend'  },
-  { id: 'name',      label: 'Name A–Z'          },
-]
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function parsePriceNum(price: string): number {
-  return parseFloat(price.replace('€', '').replace(',', '.').trim()) || 0
-}
-
-function catMatchesProduct(catId: string, p: ProductCardShape): boolean {
-  const sub = p.subcategory ?? ''
-  const cat = p.catalogue ?? []
-  const MAP: Record<string, string[]> = {
-    hoodies:     ['hoodie', 'hoodies'],
-    tshirts:     ['tshirts', 't-shirts', 'tshirt'],
-    strick:      ['sweater', 'strick', 'pullover'],
-    hemden:      ['hemden', 'hemd'],
-    jeans:       ['jeans', 'denim'],
-    jogger:      ['jogging', 'jogger'],
-    shorts:      ['shorts'],
-    oberteile:   ['oberteile'],
-    jacken:      ['jacken', 'jacket'],
-    hosen:       ['hosen', 'pants'],
-    accessoires: ['accessoires', 'accessory'],
-  }
-  const aliases = MAP[catId] ?? [catId]
-  return aliases.some(a => sub === a || cat.includes(a))
-}
-
-// ── Filter State Type ─────────────────────────────────────────────────────────
-
-interface FilterState {
-  kategorien: string[]
-  farben:     string[]
-  groessen:   string[]
-  marken:     string[]
-  sortieren:  string
-  catalogue:  string
-}
-
-// ── Filter Sidebar ────────────────────────────────────────────────────────────
-
-interface FilterSidebarProps {
-  open:           boolean
-  onClose:        () => void
-  filters:        FilterState
-  setFilters:     React.Dispatch<React.SetStateAction<FilterState>>
-  openSections:   string[]
-  toggleSection:  (id: string) => void
-  toggleFilter:   (key: keyof FilterState, val: string) => void
-  resetFilters:   () => void
-  resultCount:    number
-  availableMarken: string[]
-}
-
-// Custom checkbox / radio row — defined outside to preserve useState between renders
-function CheckRow({ checked, onToggle, label, radio = false }: {
-  checked: boolean
-  onToggle: () => void
-  label: string
-  radio?: boolean
-}) {
-  const [hov, setHov] = useState(false)
-  return (
-    <div
-      onClick={onToggle}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        padding: '11px 32px',
-        cursor: 'pointer',
-        background: hov ? '#F5F5F0' : 'transparent',
-        transition: 'background 200ms ease',
-        userSelect: 'none',
-      }}
-    >
-      {/* Custom box / circle */}
-      <div style={{
-        width: 14,
-        height: 14,
-        flexShrink: 0,
-        border: `1px solid ${checked ? '#0A0A0A' : hov ? '#888888' : '#CCCCCC'}`,
-        borderRadius: radio ? '50%' : 0,
-        background: (!radio && checked) ? '#0A0A0A' : 'transparent',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transition: 'border-color 180ms ease, background 180ms ease',
-      }}>
-        {!radio && checked && (
-          <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-            <path d="M1 3.5L3.5 6L8 1" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        )}
-        {radio && checked && (
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#0A0A0A' }} />
-        )}
-      </div>
-      <span style={{
-        fontSize: 13,
-        color: '#0A0A0A',
-        letterSpacing: '0.01em',
-        lineHeight: 1.4,
-        flex: 1,
-      }}>
-        {label}
-      </span>
-    </div>
-  )
-}
-
-// Color swatch button — large square like Gucci reference
-function SwatchBtn({ name, hex, border, selected, onClick }: {
-  name: string
-  hex: string
-  border?: boolean
-  selected: boolean
-  onClick: () => void
-}) {
-  const [hov, setHov] = useState(false)
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      title={name}
-      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
-    >
-      <div style={{
-        width: '100%',
-        aspectRatio: '1 / 1',
-        background: hex,
-        transform: hov && !selected ? 'scale(1.04)' : 'scale(1)',
-        outline: selected
-          ? '2px solid #0A0A0A'
-          : border ? '1px solid #CCCCCC' : '1px solid transparent',
-        outlineOffset: selected ? 2 : 0,
-        transition: 'transform 280ms cubic-bezier(0.16,1,0.3,1), outline 160ms ease, outline-offset 160ms ease',
-      }} />
-      <span style={{
-        display: 'block',
-        marginTop: 7,
-        fontSize: 11,
-        color: selected ? '#0A0A0A' : '#6B6B6B',
-        letterSpacing: '0.02em',
-        lineHeight: 1.3,
-        transition: 'color 160ms ease',
-      }}>
-        {name}
-      </span>
-    </button>
-  )
-}
-
-function FilterSidebar({
-  open, onClose, filters, setFilters,
-  openSections, toggleSection, toggleFilter, resetFilters,
-  resultCount, availableMarken,
-}: FilterSidebarProps) {
-
-  // Accordion section — stagger-animates on open via `open` closure + animDelay prop
-  function Section({ id, label, children, animDelay = 0 }: { id: string; label: string; children: React.ReactNode; animDelay?: number }) {
-    const isOpen = openSections.includes(id)
-    const hasActive =
-      (id === 'kategorien' && filters.kategorien.length > 0) ||
-      (id === 'farben'     && filters.farben.length > 0)     ||
-      (id === 'groessen'   && filters.groessen.length > 0)   ||
-      (id === 'marken'     && filters.marken.length > 0)
-
-    return (
-      <div style={{
-        borderBottom: '1px solid #EBEBEB',
-        opacity: open ? 1 : 0,
-        transform: open ? 'translateY(0)' : 'translateY(10px)',
-        transition: open
-          ? `opacity 420ms cubic-bezier(0.16,1,0.3,1) ${animDelay}ms, transform 420ms cubic-bezier(0.16,1,0.3,1) ${animDelay}ms`
-          : 'opacity 120ms ease, transform 120ms ease',
-      }}>
-        <button
-          onClick={() => toggleSection(id)}
-          style={{
-            width: '100%',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '19px 32px',
-            fontFamily: 'inherit',
-          }}
-        >
-          <span style={{
-            fontSize: 13,
-            color: '#0A0A0A',
-            letterSpacing: '0.02em',
-            fontWeight: hasActive ? 600 : 400,
-          }}>
-            {label}
-          </span>
-          <svg
-            width="10" height="6" viewBox="0 0 10 6" fill="none"
-            style={{
-              transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 380ms cubic-bezier(0.16,1,0.3,1)',
-              flexShrink: 0,
-            }}
-          >
-            <path d="M1 1l4 4 4-4" stroke="#0A0A0A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
-
-        {/* maxHeight transition for smooth open/close */}
-        <div style={{
-          overflow: 'hidden',
-          maxHeight: isOpen ? 1200 : 0,
-          transition: `max-height ${isOpen ? '520ms' : '300ms'} cubic-bezier(0.16,1,0.3,1)`,
-        }}>
-          {/* Fade + slight upward slide on open */}
-          <div style={{
-            opacity: isOpen ? 1 : 0,
-            transform: isOpen ? 'translateY(0)' : 'translateY(-6px)',
-            transition: `opacity 260ms ease ${isOpen ? '90ms' : '0ms'}, transform 300ms cubic-bezier(0.16,1,0.3,1) ${isOpen ? '60ms' : '0ms'}`,
-            paddingBottom: 8,
-          }}>
-            {children}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <>
-      {/* Scrim */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 998,
-          background: 'rgba(10,8,14,0.36)',
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? 'auto' : 'none',
-          transition: 'opacity 420ms cubic-bezier(0.16,1,0.3,1)',
-          backdropFilter: 'blur(3px)',
-          WebkitBackdropFilter: 'blur(3px)',
-        }}
-      />
-
-      {/* Panel */}
-      <div style={{
-        position: 'fixed',
-        top: 0, right: 0, bottom: 0,
-        zIndex: 999,
-        width: 'min(420px, 92vw)',
-        background: '#fff',
-        display: 'flex',
-        flexDirection: 'column',
-        transform: open ? 'translateX(0)' : 'translateX(100%)',
-        transition: 'transform 620ms cubic-bezier(0.16,1,0.3,1)',
-        boxShadow: '-4px 0 56px rgba(0,0,0,0.07)',
-      }}>
-
-        {/* ── Header ── */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '30px 32px 26px',
-          borderBottom: '1px solid #EBEBEB',
-          flexShrink: 0,
-          opacity: open ? 1 : 0,
-          transform: open ? 'translateY(0)' : 'translateY(-4px)',
-          transition: open
-            ? 'opacity 350ms cubic-bezier(0.16,1,0.3,1) 50ms, transform 350ms cubic-bezier(0.16,1,0.3,1) 50ms'
-            : 'opacity 100ms ease',
-        }}>
-          <span style={{
-            fontFamily: "'League Spartan', sans-serif",
-            fontSize: 11,
-            letterSpacing: '0.24em',
-            textTransform: 'uppercase',
-            fontWeight: 700,
-            color: '#0A0A0A',
-          }}>
-            Filtern &amp; Sortieren
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-            <button
-              onClick={resetFilters}
-              onMouseEnter={e => { e.currentTarget.style.color = '#0A0A0A' }}
-              onMouseLeave={e => { e.currentTarget.style.color = '#888888' }}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: 0,
-                fontFamily: 'inherit',
-                fontSize: 12,
-                color: '#888888',
-                textDecoration: 'underline',
-                textUnderlineOffset: 3,
-                transition: 'color 180ms ease',
-              }}
-            >
-              Alle löschen
-            </button>
-            <button
-              onClick={onClose}
-              onMouseEnter={e => { e.currentTarget.style.background = '#2D2D2D' }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#0A0A0A' }}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: '50%',
-                background: '#0A0A0A',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                transition: 'background 200ms ease',
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* ── Scrollable body — rows manage their own horizontal padding ── */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-
-          <Section id="kategorien" label="Kategorien" animDelay={90}>
-            {SIDEBAR_CATEGORIES.map(k => (
-              <CheckRow
-                key={k.id}
-                checked={filters.kategorien.includes(k.id)}
-                onToggle={() => toggleFilter('kategorien', k.id)}
-                label={k.label}
-              />
-            ))}
-          </Section>
-
-          <Section id="farben" label="Farben" animDelay={130}>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: 10,
-              padding: '4px 32px 0',
-            }}>
-              {FARBEN.map(f => (
-                <SwatchBtn
-                  key={f.name}
-                  name={f.name}
-                  hex={f.hex}
-                  border={f.border}
-                  selected={filters.farben.includes(f.name)}
-                  onClick={() => toggleFilter('farben', f.name)}
-                />
-              ))}
-            </div>
-          </Section>
-
-          <Section id="groessen" label="Größen" animDelay={170}>
-            {GROESSEN.map(g => (
-              <CheckRow
-                key={g}
-                checked={filters.groessen.includes(g)}
-                onToggle={() => toggleFilter('groessen', g)}
-                label={g}
-              />
-            ))}
-          </Section>
-
-          <Section id="marken" label="Marken" animDelay={210}>
-            {availableMarken.length === 0
-              ? (
-                <p style={{
-                  fontSize: 13,
-                  color: '#9B9B9B',
-                  padding: '10px 32px',
-                  fontStyle: 'italic',
-                  margin: 0,
-                }}>
-                  Keine verfügbar
-                </p>
-              )
-              : availableMarken.map(m => (
-                <CheckRow
-                  key={m}
-                  checked={filters.marken.includes(m)}
-                  onToggle={() => toggleFilter('marken', m)}
-                  label={m}
-                />
-              ))
-            }
-          </Section>
-
-          <Section id="sortieren" label="Sortieren nach" animDelay={250}>
-            {SORT_OPTIONS.map(s => (
-              <CheckRow
-                key={s.id}
-                checked={filters.sortieren === s.id}
-                onToggle={() => setFilters(prev => ({ ...prev, sortieren: s.id }))}
-                label={s.label}
-                radio
-              />
-            ))}
-          </Section>
-
-        </div>
-
-        {/* ── CTA ── */}
-        <div style={{
-          padding: '20px 32px 32px',
-          flexShrink: 0,
-          opacity: open ? 1 : 0,
-          transform: open ? 'translateY(0)' : 'translateY(6px)',
-          transition: open
-            ? 'opacity 380ms cubic-bezier(0.16,1,0.3,1) 320ms, transform 380ms cubic-bezier(0.16,1,0.3,1) 320ms'
-            : 'opacity 100ms ease',
-        }}>
-          <button
-            onClick={onClose}
-            onMouseEnter={e => { e.currentTarget.style.background = '#1E1E1E' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#0A0A0A' }}
-            style={{
-              width: '100%',
-              padding: '17px 0',
-              background: '#0A0A0A',
-              color: '#fff',
-              border: 'none',
-              cursor: 'pointer',
-              fontFamily: "'League Spartan', sans-serif",
-              fontSize: 10,
-              letterSpacing: '0.28em',
-              textTransform: 'uppercase',
-              fontWeight: 600,
-              transition: 'background 220ms ease',
-            }}
-          >
-            {resultCount} Artikel anzeigen
-          </button>
-        </div>
-      </div>
-    </>
-  )
-}
+import FilterSidebar, { FilterState, CATEGORIES, catMatchesProduct, parsePriceNum } from './components/FilterSidebar'
 
 // ── Loading Skeletons ─────────────────────────────────────────────────────────
 
@@ -536,20 +43,14 @@ function BekleidungContent() {
 
   const filterBarRef = useRef<HTMLDivElement>(null)
 
-  // Measure the fixed navbar height at runtime so the category strip
-  // sticks flush beneath it with zero gap.
   const [navH, setNavH] = useState(60)
-
   useEffect(() => {
     const header = document.querySelector('header')
     if (header) setNavH(header.getBoundingClientRect().height)
   }, [])
 
-  // Product data
   const [allProducts, setAllProducts]   = useState<ProductCardShape[]>([])
   const [loading, setLoading]           = useState(true)
-
-  // Filter state
   const [activeCat, setActiveCat]       = useState('alle')
   const [gender, setGender]             = useState<('damen' | 'herren')[]>([])
   const [filterOpen, setFilterOpen]     = useState(false)
@@ -558,7 +59,6 @@ function BekleidungContent() {
     kategorien: [], farben: [], groessen: [], marken: [], sortieren: 'neu', catalogue: '',
   })
 
-  // Fetch
   useEffect(() => {
     setLoading(true)
     const p = searchQuery
@@ -567,27 +67,29 @@ function BekleidungContent() {
     p.then(setAllProducts).catch(() => setAllProducts([])).finally(() => setLoading(false))
   }, [searchQuery])
 
-  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = filterOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
   }, [filterOpen])
 
-  // Derived options
   const availableMarken = useMemo(
     () => [...new Set(allProducts.map(p => p.brandName))].sort(),
     [allProducts]
   )
 
-  // Client-side filtering + sorting
   const visibleProducts = useMemo(() => {
     let r = allProducts
     if (activeCat !== 'alle')           r = r.filter(p => catMatchesProduct(activeCat, p))
     if (filters.kategorien.length > 0)  r = r.filter(p => filters.kategorien.some(k => catMatchesProduct(k, p)))
-    if (filters.farben.length > 0)      r = r.filter(p => p.colours.some(c => filters.farben.includes(c.name)))
+    if (filters.farben.length > 0)      r = r.filter(p => p.colours.some(c =>
+      filters.farben.some(f =>
+        (c.colorFamily ? c.colorFamily.toUpperCase() === f.toUpperCase() : false) ||
+        c.name.toLowerCase() === f.toLowerCase()
+      )
+    ))
     if (filters.groessen.length > 0)    r = r.filter(p => p.sizes?.some(s => filters.groessen.includes(s)))
     if (filters.marken.length > 0)      r = r.filter(p => filters.marken.includes(p.brandName))
-    if (filters.catalogue)              r = r.filter(p => (p.catalogue ?? []).includes(filters.catalogue))
+    if (filters.catalogue)              r = r.filter(p => (p.catalogue ?? []).some(c => c.toLowerCase() === filters.catalogue.toLowerCase()))
     if (filters.sortieren === 'preis-auf') return [...r].sort((a, b) => parsePriceNum(a.price) - parsePriceNum(b.price))
     if (filters.sortieren === 'preis-ab')  return [...r].sort((a, b) => parsePriceNum(b.price) - parsePriceNum(a.price))
     if (filters.sortieren === 'name')      return [...r].sort((a, b) => a.productName.localeCompare(b.productName))
