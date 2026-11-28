@@ -6,6 +6,8 @@ import { useBottomBarGlass } from '@/hooks/use-bottom-bar-glass'
 interface StickyAddToCartProps {
   productName: string
   formattedPrice: string
+  /** A reduced price shows in the same red as in the product details. */
+  onSale?: boolean
   selectedSize: string | null
   ctaLabel: string
   isOutOfStock: boolean
@@ -22,6 +24,7 @@ interface StickyAddToCartProps {
 export default function StickyAddToCart({
   productName,
   formattedPrice,
+  onSale = false,
   selectedSize,
   ctaLabel,
   isOutOfStock,
@@ -74,7 +77,7 @@ export default function StickyAddToCart({
           </p>
           <div className="flex items-center gap-3 mt-0.5">
             <span
-              className="text-xs text-enunas-gray-dark"
+              className={`text-xs ${onSale ? 'text-[#B3261E]' : 'text-enunas-gray-dark'}`}
               style={{ fontFamily: 'var(--font-league-spartan)' }}
             >
               {formattedPrice}

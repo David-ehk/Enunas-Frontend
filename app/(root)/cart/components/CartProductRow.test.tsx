@@ -31,6 +31,20 @@ const row = () => render(
 
 beforeEach(() => addToCart.mockClear())
 
+describe('wishlist row', () => {
+  it('shows the saved colour straight away, once', () => {
+    render(
+      <CartProductRow image="/black.jpg" brand="Acme" name="Terra Tee" price="44,00 €"
+        href="/bekleidung/acme/terra-tee?color=Black" product={product} onNavigate={() => {}} lockColour />,
+    )
+    expect(screen.getByLabelText('Ausgewählte Farbe: Black')).toHaveTextContent('Black')
+
+    // Opening the sizes does not repeat the colour.
+    fireEvent.click(screen.getByRole('button', { name: '+ Hinzufügen' }))
+    expect(screen.getAllByText(/Black/)).toHaveLength(1)
+  })
+})
+
 describe('upsell row', () => {
   it('offers only sizes, straight away', () => {
     row()

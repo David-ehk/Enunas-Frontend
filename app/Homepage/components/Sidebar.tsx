@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { productApi } from '@/lib/api'
 import { useAuth } from '@/app/context/AuthContext'
+import { useBottomBarGlass } from '@/hooks/use-bottom-bar-glass'
 
 /* ─── Types ─────────────────────────────────────────────────── */
 interface TileData  { video?: boolean; kicker: string; name: string; img: string }
@@ -309,6 +310,16 @@ const MEGA_CSS = `
 }
 .mn-mega[data-open="true"] { transform: translateX(0); }
 
+/* The panel clips its own edges, so the glass strip under it (.bottom-bar-glass in globals.css)
+   hangs from this line along its bottom, which slides with it. */
+.mn-underlap {
+  position: fixed; top: 100vh; top: 100dvh; left: 0; z-index: 9999;
+  width: min(672px, 94vw); height: 0; pointer-events: none;
+  transform: translateX(-101%);
+  transition: transform 760ms cubic-bezier(0.16,1,0.3,1);
+}
+.mn-underlap[data-open="true"] { transform: translateX(0); }
+
 /* ── Column 1 · ink rail ── */
 .mn-rail {
   display: flex; flex-direction: column;
@@ -612,6 +623,9 @@ const MEGA_CSS = `
     width: 100vw;
     max-width: 100vw;
   }
+  .mn-underlap { width: 100vw; }
+  /* Dark under the ink rail; the cream sub-menu keeps the light glass. */
+  .mn-underlap[data-panel="rail"]::after { background: rgba(10,10,10,0.55); }
   /* Rail and sub are stacked, full-panel slides */
   .mn-rail {
     position: absolute; inset: 0; z-index: 1;
@@ -648,7 +662,7 @@ const MEGA_CSS = `
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .mn-mega, .mn-scrim, .mn-rail, .mn-sub { transition-duration: 1ms !important; }
+  .mn-mega, .mn-underlap, .mn-scrim, .mn-rail, .mn-sub { transition-duration: 1ms !important; }
   .mn-tile      { animation: none !important; opacity: 1 !important; transform: none !important; }
   .mn-fade-enter { animation: none !important; }
   .mn-kb img    { animation: none !important; }
@@ -665,6 +679,7 @@ function pad(n: number) { return String(n).padStart(2, '0') }
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { isAuthenticated, customer, user } = useAuth()
+  const glass = useBottomBarGlass()
   const [mounted,      setMounted]     = useState(false)
   const [activeKey,    setActiveKey]   = useState('women')
   const [tileKey,      setTileKey]     = useState(0)
@@ -745,6 +760,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       <div
         className={`mn-scrim${isOpen ? ' mn-open' : ''}`}
         onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className={`mn-underlap ${glass}`}
+        data-open={isOpen ? 'true' : 'false'}
+        data-panel={mobilePanel}
         aria-hidden="true"
       />
       <nav

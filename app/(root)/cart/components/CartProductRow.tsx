@@ -56,6 +56,9 @@ export default function CartProductRow({ image, brand, name, price, href, produc
     : null
   const canAdd = !!product && !status && product.available && colours.length > 0
 
+  // The colour a tap would add: the photo's on a suggestion, the saved one on a favourite.
+  const shownColour = pictured ? (canAdd ? pictured.colour : null) : lockColour && product ? colour : null
+
   async function add(size: string, fromColour: string) {
     if (!product || busy.current) return
     busy.current = true
@@ -89,7 +92,7 @@ export default function CartProductRow({ image, brand, name, price, href, produc
   return (
     <div ref={rowRef} className="enu-pick">
       <Link href={productHref} onClick={onNavigate} className="enu-pick-media" tabIndex={-1} aria-hidden>
-        {photo && <Image src={photo} alt="" fill sizes="72px" className="object-cover" />}
+        {photo && <Image src={photo} alt="" fill sizes="120px" className="object-cover" />}
       </Link>
 
       <div className="enu-pick-main">
@@ -101,18 +104,21 @@ export default function CartProductRow({ image, brand, name, price, href, produc
           {price && <div className="enu-pick-price">{price}</div>}
         </div>
 
+        {shownColour && (
+          <div className="enu-picked" role="group" aria-label={`Ausgewählte Farbe: ${shownColour}`}>
+            <span
+              className="enu-picked-swatch"
+              style={{ background: product?.colours.find(c => c.name === shownColour)?.hex ?? '#999999' }}
+              aria-hidden
+            />
+            <span className="enu-picked-name">{shownColour}</span>
+          </div>
+        )}
+
         {status && <div className="enu-pick-status">{status}</div>}
 
         {canAdd && pictured && (
           <>
-            <div className="enu-picked" role="group" aria-label={`Ausgewählte Farbe: ${pictured.colour}`}>
-              <span
-                className="enu-picked-swatch"
-                style={{ background: product.colours.find(c => c.name === pictured.colour)?.hex ?? '#999999' }}
-                aria-hidden
-              />
-              {pictured.colour}
-            </div>
             <div className="enu-sizes" role="group" aria-label={`${name}: Größe antippen zum Hinzufügen`}>
               {pictureSizes.map(s => (
                 <button
@@ -146,7 +152,6 @@ export default function CartProductRow({ image, brand, name, price, href, produc
 
         {canAdd && choosing && (
           <div className="enu-pick-choice">
-            {lockColour && colours.length > 1 && <div className="enu-pick-colour">Farbe: {colour}</div>}
             {!lockColour && colours.length > 1 && (
               <div className="enu-pick-options" role="group" aria-label="Farbe">
                 {colours.map(c => (

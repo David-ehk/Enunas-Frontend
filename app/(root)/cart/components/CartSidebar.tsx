@@ -7,6 +7,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { estimateShipping } from '@/lib/pricing'
 import { pickSuggestions } from '@/lib/cartSuggestions'
+import { useBottomBarGlass } from '@/hooks/use-bottom-bar-glass'
 import { hasMoreBelow } from '@/lib/scrollHint'
 import { generateSlug } from '@/lib/product'
 import { useCartShelf } from './useCartShelf'
@@ -199,12 +200,14 @@ const css = `
   color: var(--muted); margin: 8px 0 4px; font-weight: 400;
 }
 .enu-pick {
-  display: grid; grid-template-columns: 72px 1fr; gap: 14px;
+  display: grid; grid-template-columns: 78px 1fr; gap: 12px;
   padding: 12px; border: 1px solid var(--hair-c);
 }
 .enu-pick-media {
-  position: relative; display: block; width: 72px; height: 96px;
-  align-self: start; overflow: hidden; background: var(--panel);
+  /* Fills the row's height and reaches into its padding, leaving 6px to the border: a bigger
+     photo without a bigger box or a narrower text column. */
+  position: relative; display: block; width: 84px; min-height: 96px; margin: -6px 0 -6px -6px;
+  align-self: stretch; overflow: hidden; background: var(--panel);
 }
 .enu-pick-media img { transition: transform 800ms var(--ease); }
 .enu-pick:hover .enu-pick-media img { transform: scale(1.05); }
@@ -246,7 +249,15 @@ const css = `
 .enu-pick a:focus-visible, .enu-pick button:focus-visible {
   outline: 1px solid var(--acc); outline-offset: 2px;
 }
-.enu-pick-colour { font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+/* The picked colour, on suggestions and favourites. */
+.enu-picked {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 12px;
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #2D2D2D;
+}
+.enu-picked-swatch { width: 12px; height: 12px; flex: none; border: 1px solid #0A0A0A; }
+/* League Spartan sits high in its line: this centres the capitals on the square. */
+.enu-picked-name { line-height: 12px; position: relative; top: 1.5px; }
 
 /* Upsell rows with their sizes under the name, in the drawer and on /cart */
 .enu-upsell {
@@ -256,17 +267,14 @@ const css = `
   font-family: var(--font-league-spartan), system-ui, sans-serif;
 }
 .enu-upsell .enu-picks-title { font-size: 13px; color: #2D2D2D; }
+/* 14px padding here, so 8px more photo keeps the same 6px to the border. */
+.enu-upsell .enu-pick-media { width: 86px; margin: -8px 0 -8px -8px; }
 .enu-upsell .enu-pick {
   border-color: #0A0A0A; padding: 14px; transition: border-color 240ms var(--ease-q);
   /* A row that replaces an added one arrives softly. */
   animation: enuPickIn 520ms var(--ease) backwards;
 }
 @keyframes enuPickIn { from { opacity: 0; transform: translateY(6px); } }
-.enu-picked {
-  display: flex; align-items: center; gap: 8px; margin-top: 8px;
-  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #2D2D2D;
-}
-.enu-picked-swatch { width: 12px; height: 12px; flex: none; border: 1px solid #0A0A0A; }
 /* The outline turns purple while the row is in use. */
 .enu-upsell .enu-pick:focus-within, .enu-upsell .enu-pick:active { border-color: var(--acc); }
 .enu-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -576,6 +584,7 @@ export default function CartSidebar() {
   const total     = totalPrice + shipping
 
   const shelf = useCartShelf(isCartOpen && (cartItems.length > 0 || wishlistItems.length > 0))
+  const glass = useBottomBarGlass()
   const suggestions = shelf ? pickSuggestions(cartItems, shelf.products, shelf.curation) : []
 
   // The "more below" arrow over the list, only while there are recommendations to scroll to.
@@ -651,7 +660,7 @@ export default function CartSidebar() {
 
       {/* Drawer */}
       <aside
-        className={`enu-cart${isCartOpen ? ' is-open' : ''}`}
+        className={`enu-cart ${glass}${isCartOpen ? ' is-open' : ''}`}
         aria-label="Warenkorb"
         // Closed drawers stay in the DOM off-screen; inert keeps their controls out of the Tab order.
         inert={!isCartOpen}

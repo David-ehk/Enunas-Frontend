@@ -24,6 +24,24 @@ describe('StickyAddToCart inline', () => {
     expect(onCta).toHaveBeenCalledTimes(1)
   })
 
+  it.each([[true, true], [false, false]])('shows the price in the sale red only for a sale (%s)', (onSale, red) => {
+    render(
+      <StickyAddToCart
+        inline
+        onSale={onSale}
+        productName="Hoodie"
+        formattedPrice="69,95 €"
+        selectedSize={null}
+        ctaLabel="Größe wählen"
+        isOutOfStock={false}
+        onCta={() => {}}
+        watchRef={{ current: null }}
+      />,
+    )
+
+    expect(screen.getByText('69,95 €').classList.contains('text-[#B3261E]')).toBe(red)
+  })
+
   it('is gone once dismissed, so only one buy button is left', () => {
     render(
       <StickyAddToCart
