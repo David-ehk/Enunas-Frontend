@@ -413,6 +413,7 @@ export default function ProductDetails({
                 dismissed={!atTop}
                 productName={product.name}
                 formattedPrice={livePreview && product.releaseDate ? `Kommt am ${formatReleaseDate(product.releaseDate)}` : formattedPrice}
+                onSale={!livePreview && hasDiscount}
                 selectedSize={livePreview ? null : selectedSize}
                 ctaLabel={ctaLabel}
                 isOutOfStock={ctaDisabled}
@@ -709,6 +710,7 @@ export default function ProductDetails({
       <StickyAddToCart
         productName={product.name}
         formattedPrice={livePreview && product.releaseDate ? `Kommt am ${formatReleaseDate(product.releaseDate)}` : formattedPrice}
+        onSale={!livePreview && hasDiscount}
         selectedSize={livePreview ? null : selectedSize}
         ctaLabel={ctaLabel}
         isOutOfStock={ctaDisabled}
