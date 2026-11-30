@@ -22,6 +22,11 @@ describe('matchesProductSearch', () => {
     expect(matchesProductSearch({ ...noSku, sku: 'E2E-P1-BLK' }, 'p1-blk')).toBe(true)
   })
 
+  it('matches on a variant sku, case-insensitively', () => {
+    const withVariants = { ...noSku, variants: [{ sku: '6TAITLRJ' }, { sku: '3RF05V2K' }] }
+    expect(matchesProductSearch(withVariants, '3rf05')).toBe(true)
+  })
+
   it('rejects a query that matches nothing', () => {
     expect(matchesProductSearch(noSku, 'zzz')).toBe(false)
   })

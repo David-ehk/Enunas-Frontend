@@ -8,6 +8,8 @@ import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Penci
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { isProductLive } from '@/lib/product'
 import { matchesProductSearch } from '@/lib/adminProductSearch'
+import { adminProductCover } from '@/lib/adminProductCover'
+import { adminProductSkus, adminProductPrice, adminProductSales, type AdminProductPrice } from '@/lib/adminProductColumns'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEACTIVATED' | 'ARCHIVED'
 type Queue  = 'all' | 'moderation'
@@ -182,6 +184,7 @@ function MediaEditor({ productId }: { productId: string }) {
 export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [loading, setLoading]   = useState(true)
+  const [prices, setPrices]     = useState<Map<string, AdminProductPrice | null>>(new Map())
   const [filter, setFilter]     = useState<Filter>('all')
   const [queue, setQueue]       = useState<Queue>('all')
   const [search, setSearch]     = useState('')
@@ -217,6 +220,17 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     adminApi.products.getAll().catch(() => []).then(setProducts).finally(() => setLoading(false))
   }, [])
 
+  // The admin product list carries no price, so it is read from each product's listings.
+  // A failed lookup stays absent and renders as "—".
+  useEffect(() => {
+    for (const p of products) {
+      const id = String(p.id)
+      brandApi.listings.list(id)
+        .then(listings => setPrices(prev => new Map(prev).set(id, adminProductPrice(listings))))
+        .catch(() => {})
+    }
+  }, [products])
+
   // Persist the local archive set. The mount run writes back the value the initializer just
   // read (a no-op), so there's no race to guard against.
   useEffect(() => {
@@ -233,20 +247,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     [...new Set(products.map(p => p.brandName))].filter(Boolean).sort()
   , [products])
 
-  const salesMap = useMemo(() => {
-    const m = new Map<string, { count: number; revenue: number }>()
-    for (const order of orders) {
-      for (const item of (order.items ?? [])) {
-        if (!item.productId) continue
-        const prev = m.get(item.productId) ?? { count: 0, revenue: 0 }
-        m.set(item.productId, {
-          count:   prev.count   + (item.quantity ?? 1),
-          revenue: prev.revenue + (item.price ?? 0) * (item.quantity ?? 1),
-        })
-      }
-    }
-    return m
-  }, [orders])
+  const salesMap = useMemo(() => adminProductSales(orders, products), [orders, products])
 
   const visible = useMemo(() => {
     const result = products.filter(p => {
@@ -266,13 +267,13 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     })
     return [...result].sort((a, b) => {
       if (sortBy === 'oldest')     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      if (sortBy === 'price_desc') return (b.price ?? 0) - (a.price ?? 0)
-      if (sortBy === 'price_asc')  return (a.price ?? 0) - (b.price ?? 0)
+      if (sortBy === 'price_desc') return (prices.get(String(b.id))?.amount ?? 0) - (prices.get(String(a.id))?.amount ?? 0)
+      if (sortBy === 'price_asc')  return (prices.get(String(a.id))?.amount ?? 0) - (prices.get(String(b.id))?.amount ?? 0)
       if (sortBy === 'name')       return a.name.localeCompare(b.name, 'de')
-      if (sortBy === 'sales_desc') return (salesMap.get(b.id)?.count ?? 0) - (salesMap.get(a.id)?.count ?? 0)
+      if (sortBy === 'sales_desc') return (salesMap.get(String(b.id))?.count ?? 0) - (salesMap.get(String(a.id))?.count ?? 0)
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
-  }, [products, search, filter, queue, brandFilter, catFilter, sortBy, archivedIds, salesMap])
+  }, [products, search, filter, queue, brandFilter, catFilter, sortBy, archivedIds, salesMap, prices])
 
   async function act(id: string, action: 'approve' | 'hide') {
     setActing(id)
@@ -481,25 +482,39 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
             <tbody>
               {visible.map(p => {
                 const isArch = archivedIds.has(p.id)
+                const cover = adminProductCover(p.images)
+                const price = prices.get(String(p.id))
+                const skus = adminProductSkus(p)
                 return (
                 <React.Fragment key={p.id}>
                   <TableRow>
                     <TD>
                       <div className="flex items-center gap-2.5">
-                        {p.images?.[0] && (
-                          <img src={p.images[0]} alt="" className="w-8 h-10 object-cover rounded-lg bg-[#F5F5F0] shrink-0" />
+                        {cover && (
+                          <img src={cover} alt="" className="w-8 h-10 object-cover rounded-lg bg-[#F5F5F0] shrink-0" />
                         )}
                         <span className="font-medium text-[#0A0A0A]">{p.name}</span>
                       </div>
                     </TD>
                     <TD className="text-[#6B6B6B]">{p.brandName}</TD>
-                    <TD className="font-mono text-[11px] text-[#9B9B9B]">{p.sku}</TD>
-                    <TD className="font-medium text-[#0A0A0A]">{p.price != null ? fmtEur(p.price) : '—'}</TD>
+                    <TD className="font-mono text-[11px] text-[#9B9B9B]">
+                      {skus.length > 0 ? skus.map(sku => <div key={sku}>{sku}</div>) : '—'}
+                    </TD>
+                    <TD className="font-medium text-[#0A0A0A] whitespace-nowrap">
+                      {price ? (
+                        <>
+                          {price.varies && 'ab '}{fmtEur(price.amount)}
+                          {price.originalAmount != null && (
+                            <span className="block text-[11px] font-normal text-[#9B9B9B] line-through">{fmtEur(price.originalAmount)}</span>
+                          )}
+                        </>
+                      ) : '—'}
+                    </TD>
                     <TD className="text-[#6B6B6B] capitalize">{p.category}</TD>
                     <TD><StatusBadge status={p.status} /></TD>
                     <TD>
                       {(() => {
-                        const s = salesMap.get(p.id)
+                        const s = salesMap.get(String(p.id))
                         return s ? (
                           <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             <span className="text-[12px] font-medium text-[#0A0A0A]">{s.count}×</span>

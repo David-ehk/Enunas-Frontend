@@ -17,8 +17,6 @@ const heroSummary = [
 
 const deliveryTimes = [
   { region: 'Deutschland', time: '2–4 Werktage' },
-  { region: 'Österreich & Schweiz', time: '3–6 Werktage' },
-  { region: 'EU (sonstige)', time: '4–8 Werktage' },
 ]
 
 const returnSteps = [
@@ -80,6 +78,13 @@ export default function LieferungRuecksendungPage() {
               </p>
             </div>
           ))}
+          <p
+            className="text-center font-light italic leading-[1.55] text-[#2D2D2D] m-0 mt-10"
+            style={{ ...serif, fontSize: 'clamp(1.2rem, 1.8vw, 1.5rem)' }}
+          >
+            Derzeit liefern wir ausschließlich innerhalb Deutschlands. Künftig ist auch die Lieferung
+            in weitere Länder möglich.
+          </p>
         </div>
       </section>
 

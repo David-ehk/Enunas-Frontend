@@ -414,6 +414,7 @@ export default function ProductDetails({
                 productName={product.name}
                 formattedPrice={livePreview && product.releaseDate ? `Kommt am ${formatReleaseDate(product.releaseDate)}` : formattedPrice}
                 onSale={!livePreview && hasDiscount}
+                originalPrice={formattedOriginalPrice}
                 selectedSize={livePreview ? null : selectedSize}
                 ctaLabel={ctaLabel}
                 isOutOfStock={ctaDisabled}
@@ -711,6 +712,7 @@ export default function ProductDetails({
         productName={product.name}
         formattedPrice={livePreview && product.releaseDate ? `Kommt am ${formatReleaseDate(product.releaseDate)}` : formattedPrice}
         onSale={!livePreview && hasDiscount}
+        originalPrice={formattedOriginalPrice}
         selectedSize={livePreview ? null : selectedSize}
         ctaLabel={ctaLabel}
         isOutOfStock={ctaDisabled}

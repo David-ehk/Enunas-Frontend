@@ -1,6 +1,7 @@
 import React from 'react'
 import ProductDetails from './components/ProductDetails'
 import CompleteTheLook from './components/CompleteTheLook'
+import ServiceStrip from './components/ServiceStrip'
 import MoreFromBrand from './components/MoreFromBrand'
 import CuratedRecommendations from '@/components/CuratedRecommendations'
 import { notFound } from 'next/navigation'
@@ -199,6 +200,7 @@ async function ProductPage({ params, searchParams }: ProductPageProps) {
       <CompleteTheLook items={relatedItems} heroImage={product.images[0]} />
       <MoreFromBrand brand={product.brandName} items={brandItems} />
       <CuratedRecommendations excludeId={resolved.id} quickAdd />
+      <ServiceStrip />
     </div>
   )
 }

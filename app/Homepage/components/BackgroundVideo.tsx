@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type VideoHTMLAttributes } from 'react'
+import { useCallback, useEffect, useRef, useState, type VideoHTMLAttributes } from 'react'
 import { useRobustAutoplay } from '@/hooks/use-robust-autoplay'
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' | 'aria-hidden'> & {
   src: string
+  /** The same clip as an animated image, for phones that refuse to autoplay video. */
+  fallbackSrc: string
   /** Above the fold only: downloads from the server HTML on. Everything else waits until it is
    *  nearly on screen, so it cannot take bandwidth from the video the visitor is looking at. */
   priority?: boolean
@@ -15,10 +17,12 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' |
  * The one muted, looping video of the homepage. Loading and autoplay are decided here and
  * nowhere else; homepageVideos.test.tsx fails if a section renders its own <video>.
  */
-export default function BackgroundVideo({ src, priority = false, pauseOnReducedMotion = false, ...rest }: Props) {
+export default function BackgroundVideo({ src, fallbackSrc, priority = false, pauseOnReducedMotion = false, ...rest }: Props) {
   const ref = useRef<HTMLVideoElement>(null)
   const [near, setNear] = useState(false)
   const load = priority || near
+  const [blocked, setBlocked] = useState(false)
+  const showFallback = useCallback(() => setBlocked(true), [])
 
   useEffect(() => {
     const video = ref.current
@@ -33,7 +37,13 @@ export default function BackgroundVideo({ src, priority = false, pauseOnReducedM
     return () => observer.disconnect()
   }, [priority])
 
-  useRobustAutoplay(ref, { enabled: load, pauseOnReducedMotion })
+  useRobustAutoplay(ref, { enabled: load && !blocked, pauseOnReducedMotion, onBlocked: showFallback })
+
+  if (blocked) {
+    // A plain <img>: next/image would not keep the animation without opting out of everything it does.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img {...rest} src={fallbackSrc} alt="" />
+  }
 
   return (
     <video
