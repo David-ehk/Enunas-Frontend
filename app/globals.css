@@ -646,3 +646,10 @@ main {
 }
 @keyframes sizeCardIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes sizeCardOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
+
+/* Safari draws a big play button on a video it refuses to autoplay. Background videos never
+   show it: BackgroundVideo swaps in an animated image instead. */
+video[autoplay]::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}

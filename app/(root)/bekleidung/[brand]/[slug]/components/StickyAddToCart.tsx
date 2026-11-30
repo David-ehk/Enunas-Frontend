@@ -8,6 +8,8 @@ interface StickyAddToCartProps {
   formattedPrice: string
   /** A reduced price shows in the same red as in the product details. */
   onSale?: boolean
+  /** The price before the reduction, shown crossed out. */
+  originalPrice?: string | null
   selectedSize: string | null
   ctaLabel: string
   isOutOfStock: boolean
@@ -25,6 +27,7 @@ export default function StickyAddToCart({
   productName,
   formattedPrice,
   onSale = false,
+  originalPrice = null,
   selectedSize,
   ctaLabel,
   isOutOfStock,
@@ -82,6 +85,14 @@ export default function StickyAddToCart({
             >
               {formattedPrice}
             </span>
+            {originalPrice && (
+              <s
+                className="-ml-1.5 text-xs text-[#8A8780] whitespace-nowrap"
+                style={{ fontFamily: 'var(--font-league-spartan)', textDecorationThickness: '1px' }}
+              >
+                {originalPrice}
+              </s>
+            )}
             {selectedSize && (
               <span
                 className="text-[10px] text-enunas-gray-medium uppercase tracking-[0.1em]"

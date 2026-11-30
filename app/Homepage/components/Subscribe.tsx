@@ -88,6 +88,7 @@ const Subscribe = () => {
         <div className="relative h-[400px] md:h-[450px] lg:h-[400px] overflow-hidden flex items-center justify-center pt-5">
           <BackgroundVideo
             src="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbAKylyM1QupCLYd3cO7264E8yxM5iFaTvjNgG"
+            fallbackSrc="/assets/video-fallback/subscribe.webp"
             className="w-full h-full object-contain"
           />
         </div>
