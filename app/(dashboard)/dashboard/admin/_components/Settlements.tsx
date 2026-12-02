@@ -3,7 +3,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { settlementApi, adminApi, FetchError } from '@/lib/api'
 import type { SettlementRow, SettlementDashboard } from '@/lib/api'
-import type { AdminPayout } from '@/types/api'
+import type { AdminPayout, ApiOrder } from '@/types/api'
+import { paymentAlertsApi, alertsByBrand, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
+import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
+import { AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
 import {
   PageHeader, SectionCard, EmptyState, Loader, TH, TD, TableRow,
   KPIGrid, KPICell, StatusBadge, fmt,
@@ -737,7 +740,12 @@ function CommissionTrend({ data }: { data: typeof TREND_DATA }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function Settlements() {
+export default function Settlements({
+  paymentAlerts = [], orders = [],
+}: {
+  paymentAlerts?: PaymentAlert[]
+  orders?: ApiOrder[]
+} = {}) {
   const [period, setPeriod]         = useState(getDefaultPeriod())
   const [view, setView]             = useState<'open' | 'settled' | 'payouts'>('open')
   const [rows, setRows]             = useState<SettlementRow[]>([])
@@ -757,6 +765,8 @@ export default function Settlements() {
   const [generating, setGenerating]       = useState(false)
   const [payingId, setPayingId]           = useState<string | null>(null)
   const [payRef, setPayRef]               = useState('')
+  // Orders behind open payment alerts that the admin page's order list doesn't include
+  const [alertOrders, setAlertOrders]     = useState<ApiOrder[]>([])
   const [guideOpen, setGuideOpen]     = useState(false)
   const [trendOpen, setTrendOpen]     = useState(true)
   const [trendData]                   = useState(() => {
@@ -834,6 +844,16 @@ export default function Settlements() {
     // this effect deliberately re-fetches only when the tab or period changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, view])
+
+  useEffect(() => {
+    if (paymentAlerts.length === 0) return
+    paymentAlertsApi.missingOrders(paymentAlerts, orders).then(setAlertOrders).catch(() => {})
+  }, [paymentAlerts, orders])
+
+  const alertsForBrand = useMemo(
+    () => alertsByBrand(paymentAlerts, [...orders, ...alertOrders]),
+    [paymentAlerts, orders, alertOrders],
+  )
 
   // Load global payout dashboard stats once on mount
   useEffect(() => {
@@ -1295,6 +1315,29 @@ export default function Settlements() {
         const sum = (list: AdminPayout[]) => list.reduce((s, p) => s + p.amount, 0)
         return (
           <>
+            {paymentAlerts.length > 0 && (
+              <div className="rounded-xl border px-4 py-3.5 space-y-2.5"
+                style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)' }}>
+                <p className="flex items-center gap-2 text-[12px] font-semibold text-[#8B1E3F]">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  {paymentAlerts.length} offene Zahlungswarnung{paymentAlerts.length > 1 ? 'en' : ''} — vor dem Genehmigen prüfen
+                </p>
+                <p className="text-[11px] text-[#2D2D2D]">
+                  Nicht gebucht: Guthaben und Auszahlung der Brand enthalten diese Beträge noch, die Auszahlung ist nicht gesperrt.
+                </p>
+                <ul className="space-y-1.5">
+                  {paymentAlerts.map(a => (
+                    <li key={a.id} className="flex items-center gap-3 flex-wrap text-[11px] text-[#2D2D2D]">
+                      <AlertTypeBadge type={a.type} />
+                      <span className="font-mono">{a.orderNumber}</span>
+                      <span className="font-semibold tabular-nums">{fmtEurDe(a.amount)}</span>
+                      <span className="text-[#6B6B6B]">{fmtDetectedAt(a.detectedAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)' }}>
                 <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
@@ -1343,7 +1386,9 @@ export default function Settlements() {
                       </tr>
                     </thead>
                     <tbody>
-                      {payouts.map(p => (
+                      {payouts.map(p => {
+                        const brandAlerts = p.brandPartnerId != null ? alertsForBrand[String(p.brandPartnerId)] ?? [] : []
+                        return (
                         <React.Fragment key={p.id}>
                           <TableRow>
                             <TD className="font-medium text-[#0A0A0A]">{payoutBrandName(p)}</TD>
@@ -1362,6 +1407,15 @@ export default function Settlements() {
                             <TD className="font-mono text-[11px] text-[#9B9B9B]">{p.externalReference ?? '—'}</TD>
                             <TD>
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                {p.status === 'PENDING' && brandAlerts.length > 0 && (
+                                  <span
+                                    title={brandAlerts.map(a => `${paymentAlertCopy(a.type).label} · ${a.orderNumber} · ${fmtEurDe(a.amount)}`).join(' | ')}
+                                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[11px] font-medium text-[#8B1E3F]"
+                                    style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)' }}>
+                                    <AlertTriangle className="w-3 h-3" />
+                                    {brandAlerts.length} Warnung{brandAlerts.length > 1 ? 'en' : ''}
+                                  </span>
+                                )}
                                 {p.status === 'PENDING' && (
                                   <button
                                     onClick={() => approvePayout(p.id)}
@@ -1423,7 +1477,8 @@ export default function Settlements() {
                             </tr>
                           )}
                         </React.Fragment>
-                      ))}
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -15,6 +15,7 @@ import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
+import { garmentKind } from '@/lib/fitFinder'
 import { usePdpSnap } from '@/hooks/use-pdp-snap'
 import ComingSoonCountdown from '@/components/ComingSoonCountdown'
 import { formatReleaseDate, previewReleaseMs } from '@/lib/preview'
@@ -591,9 +592,18 @@ export default function ProductDetails({
             {/* 8. Catalogue tags */}
             <CatalogueTags categories={product.catalogueCategory} />
 
-            {/* 9. Size guide row — hidden for beta, too much work to finish now
-            <SizeGuideRow />
-            */}
+            {/* 9. Size guide row */}
+            <SizeGuideRow
+              sizes={sortedSizes(product.variants)}
+              onSelectSize={setSelectedSize}
+              productGender={product.gender}
+              kind={garmentKind(product.category, product.name)}
+              offered={sortedSizes(product.variants).map(size => ({
+                size,
+                unavailable: !effectiveAvailable || showsSoldOut || isSizeUnavailable(findVariant(product.variants, selectedColor?.name ?? null, size), livePreview),
+              }))}
+              onAddToCart={size => { setSelectedSize(size); handleAddToCart(size) }}
+            />
 
             {/* 10. CTA */}
             {listingsFailed && (

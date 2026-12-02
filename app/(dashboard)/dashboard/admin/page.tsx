@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/context/AuthContext'
 import { adminApi } from '@/lib/api'
+import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
+import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import {
   LayoutDashboard, Users, Store, Package,
   ShoppingBag, RotateCcw, BarChart2,
-  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro,
+  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro, AlertTriangle, ArrowRight,
 } from 'lucide-react'
 
 import Overview    from './_components/Overview'
@@ -22,10 +24,11 @@ import Analytics    from './_components/Analytics'
 import Storefront   from './_components/Storefront'
 import Discounts    from './_components/Discounts'
 import Settlements  from './_components/Settlements'
+import PaymentAlerts from './_components/PaymentAlerts'
 
 type Tab =
   | 'overview' | 'customers' | 'brands' | 'products'
-  | 'orders'   | 'returns'   | 'refunds'   | 'discounts' | 'settlements'
+  | 'orders'   | 'returns'   | 'refunds'   | 'discounts' | 'settlements' | 'alerts'
   | 'analytics'| 'content'   | 'support'   | 'storefront'
 
 interface NavItem { id: Tab; label: string; icon: React.ElementType; phase2?: boolean }
@@ -50,6 +53,7 @@ const NAV_SECTIONS: { group: string; items: NavItem[] }[] = [
   {
     group: 'Finanzen',
     items: [
+      { id: 'alerts',       label: 'Zahlungswarnungen', icon: AlertTriangle },
       { id: 'returns',      label: 'Rückgaben',      icon: RotateCcw },
       { id: 'refunds',      label: 'Erstattungen',   icon: Euro },
       { id: 'discounts',    label: 'Rabattcodes',    icon: Tag },
@@ -76,6 +80,7 @@ const TITLES: Record<Tab, string> = {
   refunds:     'Erstattungen',
   discounts:   'Rabattcodes',
   settlements: 'Abrechnung',
+  alerts:      'Zahlungswarnungen',
   analytics:   'Analytics',
   content:     'Content Moderation',
   support:     'Support',
@@ -92,6 +97,7 @@ const SUBTITLES: Record<Tab, string> = {
   refunds:     'Freigabe, Status und Abgleich der Erstattungen',
   discounts:   'Plattform- & Marken-Rabattcodes',
   settlements: 'Monatliche Provisionsabrechnung & Auszahlungen je Brand',
+  alerts:      'Rückbuchungen & Erstattungen außerhalb des Dashboards',
   analytics:   'Phase 2',
   content:     'Phase 2',
   support:     'Phase 2',
@@ -121,6 +127,7 @@ export default function AdminPage() {
   const [products, setProducts]   = useState<AdminApiProduct[]>([])
   const [orders, setOrders]       = useState<ApiOrder[]>([])
   const [customers, setCustomers] = useState<AdminCustomer[]>([])
+  const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[]>([])
   const [loading, setLoading]     = useState(true)
 
   useEffect(() => {
@@ -131,8 +138,9 @@ export default function AdminPage() {
       adminApi.products.getAll().catch(() => []),
       adminApi.orders.getAll().catch(() => []),
       adminApi.customers.getAll().catch(() => []),
-    ]).then(([b, p, o, c]) => {
-      setBrands(b); setProducts(p); setOrders(o); setCustomers(c)
+      paymentAlertsApi.list().catch(() => []),
+    ]).then(([b, p, o, c, a]) => {
+      setBrands(b); setProducts(p); setOrders(o); setCustomers(c); setPaymentAlerts(a)
     }).finally(() => setLoading(false))
   }, [isLoading, user, router])
 
@@ -156,12 +164,15 @@ export default function AdminPage() {
   const pendingBrands   = brands.filter(b => b.status === 'PENDING').length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const pendingReturns  = orders.filter(o => o.status === 'RETURN_REQUESTED').length
-  const totalAlerts     = pendingBrands + pendingProducts + pendingReturns
+  const openPaymentAlerts = paymentAlerts.length
+  const totalAlerts     = pendingBrands + pendingProducts + pendingReturns + openPaymentAlerts
+  const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev.filter(a => a.id !== id))
 
   const BADGES: Partial<Record<Tab, number>> = {
     brands:   pendingBrands,
     products: pendingProducts,
     returns:  pendingReturns,
+    alerts:   openPaymentAlerts,
   }
 
   return (
@@ -335,6 +346,22 @@ export default function AdminPage() {
 
         {/* Content */}
         <div className="p-7 max-w-[1600px]">
+          {openPaymentAlerts > 0 && activeTab !== 'alerts' && (
+            <button
+              onClick={() => setActiveTab('alerts')}
+              className="group w-full mb-5 flex items-center gap-3 text-left rounded-xl px-4 py-3 border transition-colors duration-200 hover:bg-[rgba(139,30,63,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E3F]/40"
+              style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)', color: '#8B1E3F' }}
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span className="flex-1 text-[12px]">
+                <strong className="font-semibold">
+                  {openPaymentAlerts} offene Zahlungswarnung{openPaymentAlerts > 1 ? 'en' : ''}
+                </strong>
+                {' '}— Geld ging ohne das Dashboard an Kunden zurück. Vor dem Genehmigen von Auszahlungen prüfen.
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-out-quart group-hover:translate-x-0.5" />
+            </button>
+          )}
           {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} />}
           {activeTab === 'customers' && <Customers orders={orders} />}
           {activeTab === 'brands'    && <Brands />}
@@ -343,7 +370,8 @@ export default function AdminPage() {
           {activeTab === 'returns'   && <Returns customers={customers} />}
           {activeTab === 'refunds'   && <Refunds />}
           {activeTab === 'discounts'   && <Discounts />}
-          {activeTab === 'settlements' && <Settlements />}
+          {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={orders} />}
+          {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
           {activeTab === 'analytics'   && <Analytics />}
           {activeTab === 'storefront'  && <Storefront products={products} />}
           {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}
