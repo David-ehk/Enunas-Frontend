@@ -647,6 +647,16 @@ main {
 @keyframes sizeCardIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes sizeCardOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
 
+/* Fit finder slider (FitFinderSheet): a hairline track with a purple dot. */
+.fit-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: pointer; }
+.fit-range::-webkit-slider-runnable-track { height: 1px; background: rgba(10, 10, 10, 0.3); }
+.fit-range::-moz-range-track { height: 1px; background: rgba(10, 10, 10, 0.3); }
+.fit-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: var(--enunas-purple, #370E4D); border: 0; transition: transform 300ms var(--ease-out-expo); }
+.fit-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #370E4D; border: 0; transition: transform 300ms var(--ease-out-expo); }
+.fit-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.fit-range:active::-moz-range-thumb { transform: scale(1.15); }
+.fit-range:focus-visible { outline: 2px solid #370E4D; outline-offset: 4px; }
+
 /* Safari draws a big play button on a video it refuses to autoplay. Background videos never
    show it: BackgroundVideo swaps in an animated image instead. */
 video[autoplay]::-webkit-media-controls-start-playback-button {
