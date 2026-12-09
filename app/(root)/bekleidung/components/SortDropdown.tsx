@@ -4,8 +4,8 @@ import { useState, useRef, useEffect } from 'react'
 import { STANDARD_SORTS, type ProductSort } from '@/lib/productSorts'
 
 interface SortDropdownProps {
-  /** Defaults to STANDARD_SORTS. */
-  sorts?: ProductSort[]
+  /** Defaults to STANDARD_SORTS. Only id and label are read, so any sort list fits. */
+  sorts?: Pick<ProductSort, 'id' | 'label'>[]
   value: string
   onChange: (id: string) => void
   align?: 'left' | 'right'

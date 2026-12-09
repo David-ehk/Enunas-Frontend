@@ -3,6 +3,7 @@ import {
   requestUpsellOffer,
   msLeft,
   formatCountdown,
+  formatOfferEnd,
   rememberAppliedOffer,
   readAppliedOffer,
   forgetAppliedOffer,
@@ -175,5 +176,17 @@ describe('offer sizes', () => {
 
   it('applies the percent to a size that is priced differently', () => {
     expect(offerPriceForListing(offered, listing(455, 1, 500))).toEqual({ listPrice: 500, offerPrice: 450 })
+  })
+})
+
+describe('formatOfferEnd', () => {
+  it('shows the wall-clock end of the offer in German time (CET in December)', () => {
+    const now = Date.UTC(2026, 11, 8, 10, 0, 0) // 11:00 in Berlin
+    expect(formatOfferEnd(10 * 60 * 1000, now)).toBe('11:10')
+  })
+
+  it('uses summer time (CEST) in July and rounds down to the minute', () => {
+    const now = Date.UTC(2026, 6, 8, 10, 0, 0) // 12:00 in Berlin
+    expect(formatOfferEnd(90 * 1000, now)).toBe('12:01') // 12:01:30, never promises more time than there is
   })
 })

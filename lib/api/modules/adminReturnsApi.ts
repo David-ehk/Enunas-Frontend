@@ -65,11 +65,18 @@ export const adminReturnsApi = {
    * (goods not confirmed) needs an override reason. Synchronous: callers disable the button
    * while in flight and never retry automatically.
    */
-  async releaseRefund(returnNumber: string, overrideReason?: string): Promise<ApiOrder> {
+  async releaseRefund(
+    returnNumber: string,
+    overrideReason?: string,
+    opts: { reimbursePostage?: boolean } = {},
+  ): Promise<ApiOrder> {
     const reason = overrideReason?.trim()
     return fetcher<ApiOrder>(ret(returnNumber, 'release-refund'), {
       method: 'POST',
-      body: JSON.stringify(reason ? { overrideReason: reason } : {}),
+      body: JSON.stringify({
+        ...(reason ? { overrideReason: reason } : {}),
+        ...(opts.reimbursePostage ? { reimbursePostage: true } : {}),
+      }),
     })
   },
 

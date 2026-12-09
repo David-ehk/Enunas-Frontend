@@ -39,6 +39,16 @@ export function formatCountdown(ms: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** Wall-clock end of the offer as HH:mm in German time. Rounded down: never promises more time than there is. */
+export function formatOfferEnd(remainingMs: number, now: number = Date.now()): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(now + remainingMs))
+}
+
 // Carries the accepted offer from /angebot to the checkout, and through a failed payment. Only
 // the id: expiry, ownership and product are checked by the backend on every preview and order.
 const APPLIED_OFFER_STORAGE_KEY = 'enunas_upsell_offer'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { orderApi, FetchError } from '@/lib/api'
@@ -15,6 +15,13 @@ import { returnableLines, buildReturnRequest, toReturnsWithOrder, customerRefund
 import { returnRequestErrorMessage } from '@/lib/api/errorCopy'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import AccountButton from './AccountButton'
+import ReturnShipment from './ReturnShipment'
+import { isPostageReimbursable } from '@/lib/returnShipment'
+import SortDropdown from '@/app/(root)/bekleidung/components/SortDropdown'
+import {
+  ORDER_FILTERS, ORDER_SORTS, ORDERS_PER_PAGE, applyOrderView, orderFilterCounts, pageOf,
+  type OrderFilterId, type OrderSortId,
+} from '@/lib/orderListView'
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -62,11 +69,14 @@ function getStatusMeta(status: string) {
 function OrderRow({
   order,
   onUpdated,
+  focusReturn = null,
 }: {
   order: ApiOrder
   onUpdated: (updated: ApiOrder) => void
+  /** Return to jump to from the overview reminder: opens this order and that return's tracking form. */
+  focusReturn?: string | null
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(focusReturn != null)
   const [returnOpen, setReturnOpen] = useState(false)
   const [returnReason, setReturnReason] = useState<ReturnReason>('WRONG_SIZE')
   const [returnDesc, setReturnDesc] = useState('')
@@ -129,7 +139,7 @@ function OrderRow({
       {/* Header row */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex flex-wrap gap-y-3 gap-x-6 md:grid md:grid-cols-[1fr_140px_120px_100px_40px] items-center p-5 md:p-6 text-left hover:bg-enunas-off-white transition-colors duration-200"
+        className="w-full flex flex-wrap gap-y-3 gap-x-6 lg:grid lg:grid-cols-[1fr_140px_120px_100px_40px] items-center p-5 md:p-6 text-left hover:bg-enunas-off-white transition-colors duration-200"
       >
         <div>
           <p className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium mb-1">Bestellung</p>
@@ -151,7 +161,7 @@ function OrderRow({
           <p className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium mb-1">Gesamt</p>
           <p className="font-league-spartan text-sm font-medium text-enunas-black">{formatEuroDecimal(total)}</p>
         </div>
-        <span className={cn('hidden md:block text-enunas-gray-medium transition-transform duration-300', open && 'rotate-90')} aria-hidden>
+        <span className={cn('hidden lg:block text-enunas-gray-medium transition-transform duration-300', open && 'rotate-90')} aria-hidden>
           →
         </span>
       </button>
@@ -373,6 +383,11 @@ function OrderRow({
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
+                {isPostageReimbursable(returnReason) && (
+                  <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
+                    Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.
+                  </p>
+                )}
               </div>
               <div>
                 <label className="font-league-spartan text-[11px] text-enunas-gray-medium mb-1 block">
@@ -448,6 +463,7 @@ function OrderRow({
                         {r.shipToAddress}
                       </pre>
                     )}
+                    <ReturnShipment r={r} onUpdated={onUpdated} focus={r.returnNumber === focusReturn} />
                   </div>
                 )
               })}
@@ -460,8 +476,8 @@ function OrderRow({
                   <ol className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed list-decimal pl-4 space-y-1">
                     <li>Artikel ungetragen, ungewaschen und mit Originaletiketten einpacken — nach Möglichkeit im Originalkarton.</li>
                     <li>Die Retourennummer außen am Paket vermerken oder gut sichtbar beilegen.</li>
-                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. Die unmittelbaren Kosten der Rücksendung trägst du selbst.</li>
-                    <li>Einlieferungsbeleg und Sendungsnummer bis zum Abschluss der Erstattung aufbewahren.</li>
+                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. Die unmittelbaren Kosten der Rücksendung trägst du selbst — bei beschädigter, defekter oder abweichender Ware erstatten wir sie dir.</li>
+                    <li>Sendungsnummer hier eintragen und den Einlieferungsbeleg bis zum Abschluss der Erstattung aufbewahren.</li>
                   </ol>
                   <p className="font-league-spartan text-[11px] text-enunas-gray-medium mt-2">
                     Ein vorfrankiertes Retourenlabel bieten wir derzeit nicht an.
@@ -478,21 +494,28 @@ function OrderRow({
 
 // ── Bestellungen ──────────────────────────────────────────────
 
-export default function Bestellungen() {
+export default function Bestellungen({ focusReturn = null }: { focusReturn?: string | null } = {}) {
   const { user, isLoading: authLoading } = useAuth()
   const [orders, setOrders] = useState<ApiOrder[]>([])
   const [page, setPage] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
+  const [filter, setFilter] = useState<OrderFilterId>('alle')
+  const [sort, setSort] = useState<OrderSortId>('neueste')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (p: number) => {
+  // The whole history at once: /orders/me ignores `sort`, so filter, sort and paging run here.
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const result = await orderApi.getMyOrders(p, 10)
+      const result = await orderApi.getMyOrders(0, 100)
       setOrders(result.content)
-      setTotalPages(result.totalPages)
+      // Arriving from the overview reminder: open the page that holds that return's order.
+      if (focusReturn) {
+        const sorted = applyOrderView(result.content, 'alle', 'neueste')
+        const i = sorted.findIndex((o) => (o.returns ?? []).some((r) => r.returnNumber === focusReturn))
+        if (i >= 0) setPage(Math.floor(i / ORDERS_PER_PAGE))
+      }
     } catch (err) {
       setError(
         err instanceof FetchError ? err.message : 'Bestellungen konnten nicht geladen werden.'
@@ -500,14 +523,18 @@ export default function Bestellungen() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [focusReturn])
 
   useEffect(() => {
-    // Re-fetches the order page once auth resolves and whenever the page changes.
+    // Fetches the order history once auth resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!authLoading && user?.role === 'CUSTOMER') load(page)
+    if (!authLoading && user?.role === 'CUSTOMER') load()
     else if (!authLoading) setLoading(false)
-  }, [authLoading, user, load, page])
+  }, [authLoading, user, load])
+
+  const counts = useMemo(() => orderFilterCounts(orders), [orders])
+  const view = useMemo(() => pageOf(applyOrderView(orders, filter, sort), page), [orders, filter, sort, page])
+  const visibleFilters = ORDER_FILTERS.filter((f) => f.id === 'alle' || f.id === filter || counts[f.id] > 0)
 
   const handleUpdated = (updated: ApiOrder) => {
     setOrders((prev) =>
@@ -517,9 +544,49 @@ export default function Bestellungen() {
 
   return (
     <section>
-      <h2 className="font-cormorant text-2xl md:text-[28px] font-normal text-enunas-black mb-8">
-        Meine Bestellungen
-      </h2>
+      <div className="flex items-baseline justify-between gap-6 mb-6">
+        <h2 className="font-cormorant text-2xl md:text-[28px] font-normal text-enunas-black">
+          Meine Bestellungen
+        </h2>
+        {!loading && orders.length > 1 && (
+          <SortDropdown
+            sorts={ORDER_SORTS}
+            value={sort}
+            onChange={(id) => { setSort(id as OrderSortId); setPage(0) }}
+          />
+        )}
+      </div>
+
+      {!loading && orders.length > 1 && (
+        <div role="group" aria-label="Bestellungen filtern" className="-mx-4 px-4 md:mx-0 md:px-0 mb-8 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+          <div className="flex gap-6 border-b border-enunas-gray-light min-w-max">
+            {visibleFilters.map((f) => {
+              const active = f.id === filter
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => { setFilter(f.id); setPage(0) }}
+                  className={cn(
+                    'relative pb-3 font-league-spartan text-[11px] tracking-[0.15em] uppercase whitespace-nowrap',
+                    'transition-colors duration-300 ease-out-expo focus-visible:outline-2 focus-visible:outline-enunas-purple',
+                    active ? 'text-enunas-black' : 'text-enunas-gray-medium hover:text-enunas-black',
+                  )}
+                >
+                  {f.label}
+                  <span className="ml-1.5 text-enunas-gray-medium tabular-nums">{counts[f.id]}</span>
+                  <span
+                    aria-hidden
+                    className="absolute left-0 right-0 -bottom-px h-px bg-enunas-black origin-left transition-transform duration-500 ease-out-expo"
+                    style={{ transform: active ? 'scaleX(1)' : 'scaleX(0)' }}
+                  />
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {loading && (
         <div className="flex flex-col gap-3">
@@ -535,7 +602,7 @@ export default function Bestellungen() {
       {!loading && error && (
         <div className="border border-enunas-error/30 bg-enunas-error/5 p-6 text-center">
           <p className="font-league-spartan text-sm text-enunas-error mb-4">{error}</p>
-          <AccountButton onClick={() => load(page)}>Erneut versuchen</AccountButton>
+          <AccountButton onClick={() => load()}>Erneut versuchen</AccountButton>
         </div>
       )}
 
@@ -553,27 +620,37 @@ export default function Bestellungen() {
 
       {!loading && !error && orders.length > 0 && (
         <>
+          {view.items.length === 0 && (
+            <p className="font-league-spartan text-sm text-enunas-gray-medium py-10 text-center">
+              Keine Bestellungen in dieser Ansicht.
+            </p>
+          )}
           <div className="flex flex-col gap-3">
-            {orders.map((order) => (
-              <OrderRow key={order.id} order={order} onUpdated={handleUpdated} />
+            {view.items.map((order) => (
+              <OrderRow
+                key={order.id}
+                order={order}
+                onUpdated={handleUpdated}
+                focusReturn={(order.returns ?? []).some((r) => r.returnNumber === focusReturn) ? focusReturn : null}
+              />
             ))}
           </div>
 
-          {totalPages > 1 && (
+          {view.totalPages > 1 && (
             <div className="flex items-center justify-center gap-4 mt-8">
               <button
-                disabled={page === 0}
-                onClick={() => setPage((p) => p - 1)}
+                disabled={view.page === 0}
+                onClick={() => setPage(view.page - 1)}
                 className="font-league-spartan text-[11px] tracking-[0.15em] uppercase text-enunas-gray-medium hover:text-enunas-black disabled:opacity-30 transition-colors duration-200"
               >
                 ← Vorherige
               </button>
               <span className="font-league-spartan text-[11px] text-enunas-gray-medium">
-                Seite {page + 1} / {totalPages}
+                Seite {view.page + 1} / {view.totalPages}
               </span>
               <button
-                disabled={page >= totalPages - 1}
-                onClick={() => setPage((p) => p + 1)}
+                disabled={view.page >= view.totalPages - 1}
+                onClick={() => setPage(view.page + 1)}
                 className="font-league-spartan text-[11px] tracking-[0.15em] uppercase text-enunas-gray-medium hover:text-enunas-black disabled:opacity-30 transition-colors duration-200"
               >
                 Nächste →

@@ -3,7 +3,7 @@ import type { LegalSection } from '../components/LegalPage'
 
 const sections: LegalSection[] = [
   {
-    id: 'anbieter', num: '01', label: 'Anbieter gemäß § 5 TMG', title: 'Anbieter',
+    id: 'anbieter', num: '01', label: 'Anbieter gemäß § 5 DDG', title: 'Anbieter',
     paras: [
       ['Diensteanbieter', 'David Emmanuel Hod Konan (Einzelunternehmen „Enunas")', 'Appenzellerstr. 113, 81475 München, Deutschland'],
     ],
@@ -24,16 +24,15 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    id: 'os', num: '04', label: 'EU-Streitschlichtung', title: 'Online-Streitbeilegung',
+    id: 'os', num: '04', label: 'Streitbeilegung', title: 'Verbraucherstreitbeilegung',
     paras: [
-      'Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit, erreichbar unter https://ec.europa.eu/consumers/odr/. Unsere E-Mail-Adresse finden Sie oben.',
       'Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
     ],
   },
   {
     id: 'inhalte', num: '05', label: 'Haftung für Inhalte', title: 'Haftung für Inhalte',
     paras: [
-      'Als Diensteanbieter sind wir gemäß § 7 Abs. 1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen.',
+      'Als Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 DDG sind wir jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen.',
       'Eine Haftung ist erst ab dem Zeitpunkt der Kenntnis einer konkreten Rechtsverletzung möglich. Bei Bekanntwerden entsprechender Rechtsverletzungen entfernen wir diese Inhalte umgehend.',
     ],
   },
@@ -59,7 +58,7 @@ export default function ImpressumPage() {
       kicker="Rechtliches — Impressum"
       title="Impressum"
       lede="Transparenz ist die Grundlage von Vertrauen. Hier finden Sie alle gesetzlich vorgeschriebenen Angaben zu Enunas."
-      meta={['Angaben gemäß § 5 TMG', 'Stand Juni 2026']}
+      meta={['Angaben gemäß § 5 DDG', 'Stand Juni 2026']}
       sections={sections}
       contact={{
         aside: 'Fragen zu diesem Dokument beantworten wir gern persönlich.',

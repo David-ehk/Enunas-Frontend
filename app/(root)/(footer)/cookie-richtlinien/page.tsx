@@ -50,8 +50,8 @@ export default function CookieRichtlinienPage() {
               Analyse-Cookies
             </p>
             <p>
-              Mit Ihrer Einwilligung setzen wir Analyse-Cookies ein, um die Nutzung der Website zu verstehen
-              und zu verbessern. Diese Daten werden anonymisiert verarbeitet.
+              Wir setzen keine Analyse-Cookies ein. Die Nutzung der Website messen wir cookielos und ohne
+              geräteübergreifendes Profil, um sie zu verstehen und zu verbessern.
             </p>
           </div>
 

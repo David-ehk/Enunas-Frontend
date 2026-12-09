@@ -74,7 +74,7 @@ function OfferCard({ firstName, percent, countdown, fraction }: {
     >
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 [overflow-wrap:anywhere] text-[11px] font-semibold uppercase tracking-[0.12em] text-enunas-purple">
-          {firstName ? `${firstName}, du wurdest ausgewählt` : 'Du wurdest ausgewählt'}
+          {firstName ? `${firstName}, dein Angebot` : 'Dein Angebot'}
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-enunas-gray-medium">
           Noch{' '}

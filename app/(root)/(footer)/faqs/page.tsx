@@ -1,5 +1,7 @@
 'use client'
 
+import { SERVICE_FACTS } from '@/app/constants'
+
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import Link from 'next/link'
 
@@ -32,7 +34,7 @@ const faqs = [
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: 'Bei den meisten Zahlungsmethoden wird Ihre Karte oder Ihr Konto zum Zeitpunkt der Bestellung autorisiert. Die endgültige Abbuchung erfolgt jedoch erst mit dem Versand Ihrer Bestellung. Bitte beachten Sie, dass bei einigen Zahlungsarten (z.B. SEPA-Lastschrift) eine Abbuchung auch nach der Autorisierung noch fehlschlagen kann.',
+        a: 'Der Rechnungsbetrag wird mit Abschluss Ihrer Bestellung fällig und zu diesem Zeitpunkt abgebucht. Bitte beachten Sie, dass bei einigen Zahlungsarten (z.B. SEPA-Lastschrift) eine Abbuchung auch nach der Autorisierung noch fehlschlagen kann.',
       },
       {
         q: 'Ist meine Zahlung sicher?',
@@ -50,7 +52,7 @@ const faqs = [
       },
       {
         q: 'Wie lange dauert die Lieferung?',
-        a: 'Die Lieferzeit hängt vom jeweiligen Brandpartner ab. In der Regel rechnen wir mit 2–7 Werktagen innerhalb Deutschlands. Bei einzelnen Partnern kann es auch etwas länger dauern. Sollte es zu Verzögerungen oder Komplikationen kommen, informieren wir dich selbstverständlich sofort.',
+        a: `Die Lieferzeit hängt vom jeweiligen Brandpartner ab. In der Regel rechnen wir mit ${SERVICE_FACTS.deliveryDays} Werktagen innerhalb Deutschlands. Bei einzelnen Partnern, zum Beispiel bei Artikeln, die auf Bestellung angefertigt werden, kann es auch länger dauern. Eine Expresslieferung bieten wir nicht an. Sollte es zu Verzögerungen oder Komplikationen kommen, informieren wir dich selbstverständlich sofort.`,
       },
       {
         q: 'Wie viel kostet der Versand?',
@@ -72,7 +74,7 @@ const faqs = [
       },
       {
         q: 'Ich habe mein Passwort vergessen. Was tun?',
-        a: 'Klicken Sie auf „Passwort vergessen" auf der Anmeldeseite. Wir senden Ihnen einen Link zur Zurücksetzung an Ihre hinterlegte E-Mail-Adresse.',
+        a: 'Klicken Sie auf „Passwort vergessen?" auf der Anmeldeseite. Wir senden Ihnen einen 6-stelligen Code an Ihre hinterlegte E-Mail-Adresse, mit dem Sie ein neues Passwort festlegen können.',
       },
       {
         q: 'Wie kann ich meine persönlichen Daten ändern?',
@@ -94,7 +96,7 @@ const faqs = [
       },
       {
         q: 'Wann erhalte ich meine Rückerstattung?',
-        a: 'Nach Eingang und Prüfung der Rücksendung erfolgt die Rückerstattung innerhalb von 5–10 Werktagen über die ursprüngliche Zahlungsmethode.',
+        a: `Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von ${SERVICE_FACTS.refundDays} Tagen über die ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde.`,
       },
     ],
   },

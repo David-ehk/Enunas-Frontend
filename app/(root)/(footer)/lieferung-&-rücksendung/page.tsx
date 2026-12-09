@@ -1,3 +1,4 @@
+import { SERVICE_FACTS } from '@/app/constants'
 import Image from 'next/image'
 import Link from 'next/link'
 import HorizontalHero from '@/app/(root)/ueber-uns/components/HorizontalHero'
@@ -10,13 +11,13 @@ const BANNER_IMAGE = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUFTrjg0CkowKO0cMZU
 const serif = { fontFamily: 'var(--font-Cormorant-Garamond)', fontVariantNumeric: 'lining-nums' as const }
 
 const heroSummary = [
-  'Innerhalb von Deutschland ist deine Bestellung in 2–4 Werktagen bei dir.',
+  `Innerhalb von Deutschland ist deine Bestellung in der Regel in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir. Bei Artikeln, die auf Bestellung angefertigt werden, kann es länger dauern.`,
   'Nach Erhalt der Ware hast du 14 Tage Zeit für eine Rücksendung.',
-  'Nach Eingang und Prüfung erstatten wir innerhalb von 5–10 Werktagen über deine ursprüngliche Zahlungsmethode.',
+  `Im Falle eines Widerrufs erstatten wir innerhalb von ${SERVICE_FACTS.refundDays} Tagen über deine ursprüngliche Zahlungsmethode.`,
 ]
 
 const deliveryTimes = [
-  { region: 'Deutschland', time: '2–4 Werktage' },
+  { region: 'Deutschland', time: `${SERVICE_FACTS.deliveryDays} Werktage, je nach Marke` },
 ]
 
 const returnSteps = [
@@ -33,7 +34,7 @@ const returnSteps = [
   {
     n: '03',
     title: 'Selbst versenden',
-    body: 'Du organisierst die Rücksendung über einen Versanddienst deiner Wahl und trägst die unmittelbaren Kosten selbst. Ein vorfrankiertes Retourenlabel stellen wir derzeit nicht bereit. Bewahre den Einlieferungsbeleg bis zum Abschluss der Erstattung auf.',
+    body: 'Du organisierst die Rücksendung über einen Versanddienst deiner Wahl und trägst die unmittelbaren Kosten selbst. Ist die Ware beschädigt, defekt oder nicht wie beschrieben, erstatten wir dir die Rücksendekosten. Trage die Sendungsnummer in deinem Konto ein und bewahre den Einlieferungsbeleg bis zum Abschluss der Erstattung auf.',
   },
 ]
 
@@ -129,8 +130,8 @@ export default function LieferungRuecksendungPage() {
           className="max-w-[720px] mx-auto text-center font-light italic leading-[1.55] text-[#2D2D2D] m-0 mt-12 lg:mt-16"
           style={{ ...serif, fontSize: 'clamp(1.3rem, 2vw, 1.75rem)' }}
         >
-          Nach Eingang und Prüfung der Rücksendung erfolgt die Rückerstattung innerhalb von 5–10
-          Werktagen über die ursprüngliche Zahlungsmethode.
+          Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von {SERVICE_FACTS.refundDays} Tagen über die
+          ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde.
         </p>
       </section>
 
@@ -152,7 +153,7 @@ export default function LieferungRuecksendungPage() {
             Noch Fragen?
           </h2>
           <p className="text-[18px] lg:text-[20px] font-medium m-0 mt-6">
-            info@enunas.com · Mo–Sa · 10:00–18:00 Uhr
+            info@enunas.com · {SERVICE_FACTS.supportDays} · {SERVICE_FACTS.supportHours}
           </p>
           <Link
             href="/kundenservice"

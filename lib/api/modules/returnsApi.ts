@@ -5,6 +5,7 @@ import type {
 import type { ReturnRequestDto } from './orderApi'
 import { isItemActive } from '@/lib/orderItemCancellation'
 import { formatEuro } from '@/lib/format'
+import type { ReturnShipmentDto } from '@/lib/returnShipment'
 
 /**
  * Adapter boundary for the returns subsystem.
@@ -150,6 +151,14 @@ export const returnsApi = {
     const res = await fetcher<{ content?: ApiOrder[] } | ApiOrder[]>('/brand/orders?page=0&size=100')
     const orders = Array.isArray(res) ? res : (res.content ?? [])
     return flattenReturns(orders)
+  },
+
+  /** Customer adds or corrects the carrier, tracking number and (faulty goods) postage of their return parcel. */
+  async updateShipment(orderId: string | number, returnNumber: string, dto: ReturnShipmentDto): Promise<ApiOrder> {
+    return fetcher<ApiOrder>(`/orders/${orderId}/returns/${encodeURIComponent(returnNumber)}/shipment`, {
+      method: 'PUT',
+      body: JSON.stringify(dto),
+    })
   },
 
   /** "Ware erhalten": APPROVED → RECEIVED (restores stock). Answers with the brand-scoped order. */

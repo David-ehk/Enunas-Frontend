@@ -294,8 +294,8 @@ function DropPanel({ open, drop, onClose }: { open: boolean; drop: Drop | null; 
                 {[
                   { l: 'Release format', v: 'First-come, first-served' },
                   { l: 'Authentication', v: 'Each piece individually numbered' },
-                  { l: 'Shipping',       v: 'Express worldwide, 2–3 business days' },
-                  { l: 'Returns',        v: 'Final sale — no returns on drops' },
+                  { l: 'Shipping',       v: 'Germany only' },
+                  { l: 'Returns',        v: '14-day right of withdrawal' },
                 ].map(d => (
                   <div key={d.l} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',

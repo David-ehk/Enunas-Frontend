@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { authApi, FetchError } from '@/lib/api'
+import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
 import { useAuth } from '@/app/context/AuthContext'
 import type { UserRole } from '@/types/api'
 
@@ -165,6 +166,8 @@ export default function DashboardLoginPage() {
               </button>
             </div>
           </div>
+
+          <ForgotPasswordLink />
 
           {/* Error */}
           {error && (

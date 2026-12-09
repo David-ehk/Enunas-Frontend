@@ -10,7 +10,7 @@ import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/typ
 import {
   LayoutDashboard, Users, Store, Package,
   ShoppingBag, RotateCcw, BarChart2,
-  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro, AlertTriangle, ArrowRight,
+  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro, AlertTriangle, ArrowRight, Wallet,
 } from 'lucide-react'
 
 import Overview    from './_components/Overview'
@@ -25,10 +25,11 @@ import Storefront   from './_components/Storefront'
 import Discounts    from './_components/Discounts'
 import Settlements  from './_components/Settlements'
 import PaymentAlerts from './_components/PaymentAlerts'
+import Business      from './_components/business/Business'
 
 type Tab =
   | 'overview' | 'customers' | 'brands' | 'products'
-  | 'orders'   | 'returns'   | 'refunds'   | 'discounts' | 'settlements' | 'alerts'
+  | 'orders'   | 'returns'   | 'refunds'   | 'discounts' | 'settlements' | 'alerts' | 'business'
   | 'analytics'| 'content'   | 'support'   | 'storefront'
 
 interface NavItem { id: Tab; label: string; icon: React.ElementType; phase2?: boolean }
@@ -58,6 +59,7 @@ const NAV_SECTIONS: { group: string; items: NavItem[] }[] = [
       { id: 'refunds',      label: 'Erstattungen',   icon: Euro },
       { id: 'discounts',    label: 'Rabattcodes',    icon: Tag },
       { id: 'settlements',  label: 'Abrechnung',     icon: Receipt },
+      { id: 'business',     label: 'Geschäftszahlen', icon: Wallet },
     ],
   },
   {
@@ -81,6 +83,7 @@ const TITLES: Record<Tab, string> = {
   discounts:   'Rabattcodes',
   settlements: 'Abrechnung',
   alerts:      'Zahlungswarnungen',
+  business:    'Geschäftszahlen',
   analytics:   'Analytics',
   content:     'Content Moderation',
   support:     'Support',
@@ -98,6 +101,7 @@ const SUBTITLES: Record<Tab, string> = {
   discounts:   'Plattform- & Marken-Rabattcodes',
   settlements: 'Monatliche Provisionsabrechnung & Auszahlungen je Brand',
   alerts:      'Rückbuchungen & Erstattungen außerhalb des Dashboards',
+  business:    'Kosten, Einnahmen, Provision und was übrig bleibt — Orientierung, keine Buchhaltung',
   analytics:   'Phase 2',
   content:     'Phase 2',
   support:     'Phase 2',
@@ -372,6 +376,7 @@ export default function AdminPage() {
           {activeTab === 'discounts'   && <Discounts />}
           {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={orders} />}
           {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
+          {activeTab === 'business'    && <Business orders={orders} onNavigate={setActiveTab} />}
           {activeTab === 'analytics'   && <Analytics />}
           {activeTab === 'storefront'  && <Storefront products={products} />}
           {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}

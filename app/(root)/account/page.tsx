@@ -16,8 +16,11 @@ import { authApi } from '@/lib/api/modules/authApi'
 import { customerApi } from '@/lib/api/modules/customerApi'
 import { resolveAccountName } from '@/lib/accountName'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
+import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
 import { useWishlist } from '@/app/context/WishlistContext'
 import type { ApiOrder } from '@/types/api'
+import ReturnReminder from './components/ReturnReminder'
+import { returnsAwaitingShipment, type ReturnAwaitingShipment } from '@/lib/returnShipment'
 
 const SECTION_TITLES: Record<AccountSection, string> = {
   uebersicht:    'Übersicht',
@@ -105,6 +108,7 @@ function AuthGate({ onSuccess }: { onSuccess: () => void }) {
         <form onSubmit={handleLogin} className="space-y-4">
           <input type="email" placeholder="E-Mail" value={form.email} onChange={set('email')} required className={inputClass} />
           <input type="password" placeholder="Passwort" value={form.password} onChange={set('password')} required className={inputClass} />
+          <ForgotPasswordLink />
           {error && <p className="text-[13px] text-[#8B1E3F]">{error}</p>}
           <button
             type="submit"
@@ -178,6 +182,9 @@ function AuthGate({ onSuccess }: { onSuccess: () => void }) {
 export default function AccountPage() {
   const [activeSection, setActiveSection] = useState<AccountSection>('uebersicht')
   const [lastOrder, setLastOrder] = useState<ApiOrder | null | undefined>(undefined)
+  const [awaitingShipment, setAwaitingShipment] = useState<ReturnAwaitingShipment[]>([])
+  // Set by the overview reminder: Bestellungen opens this return's order and its tracking form.
+  const [focusReturn, setFocusReturn] = useState<string | null>(null)
 
   const { user, customer, isAuthenticated, isLoading, refreshUser } = useAuth()
   const { items: wishlistItems } = useWishlist()
@@ -204,8 +211,10 @@ export default function AccountPage() {
       return
     }
     try {
-      const orderPage = await orderApi.getMyOrders(0, 1).catch(() => null)
+      // 10 recent orders: enough to catch every return still inside the 14-day window.
+      const orderPage = await orderApi.getMyOrders(0, 10).catch(() => null)
       setLastOrder(orderPage?.content[0] ?? null)
+      setAwaitingShipment(returnsAwaitingShipment(orderPage?.content ?? []))
     } catch {
       setLastOrder(null)
     }
@@ -214,8 +223,9 @@ export default function AccountPage() {
   useEffect(() => {
     // Loads the account overview once auth resolves / when the user changes.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!isLoading) loadOverview()
-  }, [isLoading, loadOverview])
+    // Also on returning to the overview, so a tracking number just saved clears its reminder.
+    if (!isLoading && activeSection === 'uebersicht') loadOverview()
+  }, [isLoading, loadOverview, activeSection])
 
   if (!isLoading && !isAuthenticated) {
     return (
@@ -276,9 +286,10 @@ export default function AccountPage() {
 
           {/* Layout: sidebar + content */}
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-10 lg:gap-12">
-            <AccountSidebar active={activeSection} onChange={setActiveSection} />
+            <AccountSidebar active={activeSection} onChange={(s) => { setFocusReturn(null); setActiveSection(s) }} />
 
-            <div>
+            {/* min-w-0: lets the order filter row scroll inside the column instead of widening it. */}
+            <div className="min-w-0">
               {/* Section heading for non-overview sections */}
               {activeSection !== 'uebersicht' && (
                 <div className="mb-8 pb-6 border-b border-enunas-gray-light md:hidden">
@@ -290,6 +301,10 @@ export default function AccountPage() {
 
               {activeSection === 'uebersicht' && (
                 <>
+                  <ReturnReminder
+                    returns={awaitingShipment}
+                    onOpen={(returnNumber) => { setFocusReturn(returnNumber); setActiveSection('bestellungen') }}
+                  />
                   <StatCards
                     ordersCount={customer?.totalOrders ?? 0}
                     wishlistCount={wishlistItems.length}
@@ -305,7 +320,7 @@ export default function AccountPage() {
                 </>
               )}
 
-              {activeSection === 'bestellungen'  && <Bestellungen />}
+              {activeSection === 'bestellungen'  && <Bestellungen focusReturn={focusReturn} />}
               {activeSection === 'wunschliste'   && <WishlistPreview items={wishlistItems} />}
               {activeSection === 'adressen'      && <Adressen />}
               {activeSection === 'einstellungen' && <Einstellungen />}

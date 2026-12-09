@@ -5,12 +5,13 @@ import { adminReturnsApi, releaseRefundErrorMessage } from '@/lib/api/modules/ad
 import { FetchError } from '@/lib/api'
 import type { ApiOrder, RefundPreview } from '@/types/api'
 import { ActionDialog, fmtEur } from './shared'
+import { releaseTotal } from '@/lib/returnShipment'
 
 const LABEL = 'text-[9.5px] uppercase tracking-[0.18em] font-medium'
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
 /** Items, shipping and total of one brand return, exactly as the backend will (or did) refund them. */
-export function RefundPreviewBreakdown({ preview }: { preview: RefundPreview }) {
+export function RefundPreviewBreakdown({ preview, total }: { preview: RefundPreview; total?: number }) {
   return (
     <div className="space-y-2 text-[12px]" style={{ ...FONT, color: '#2D2D2D' }}>
       <ul className="space-y-1.5">
@@ -28,9 +29,15 @@ export function RefundPreviewBreakdown({ preview }: { preview: RefundPreview }) 
         <span>Versand {preview.shippingAmount > 0 ? '(letzte Einheit dieser Marke)' : ''}</span>
         <span className="tabular-nums">{fmtEur(preview.shippingAmount)}</span>
       </div>
+      {preview.stored && !!preview.postageAmount && (
+        <div className="flex justify-between" style={{ color: '#6B6B6B' }}>
+          <span>Rücksendekosten</span>
+          <span className="tabular-nums">{fmtEur(preview.postageAmount)}</span>
+        </div>
+      )}
       <div className="flex justify-between font-medium" style={{ color: '#0A0A0A' }}>
         <span>{preview.stored ? 'Erstattet / freigegeben' : 'Wird erstattet'}</span>
-        <span className="tabular-nums">{fmtEur(preview.total)}</span>
+        <span className="tabular-nums">{fmtEur(total ?? preview.total)}</span>
       </div>
     </div>
   )
@@ -52,8 +59,12 @@ export default function RefundReleaseDialog({
   const [preview, setPreview] = useState<RefundPreview | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const [includePostage, setIncludePostage] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A resend repeats the stored amount, so postage is only decided on the first release.
+  const canAddPostage = mode !== 'resend' && !!preview && !preview.stored && !!preview.postageClaimed
+  const total = preview ? releaseTotal(preview, canAddPostage && includePostage) : null
 
   useEffect(() => {
     let cancelled = false
@@ -74,7 +85,11 @@ export default function RefundReleaseDialog({
     setSubmitting(true)
     setError(null)
     try {
-      onDone(await adminReturnsApi.releaseRefund(returnNumber, mode === 'override' ? reason : undefined))
+      onDone(await adminReturnsApi.releaseRefund(
+        returnNumber,
+        mode === 'override' ? reason : undefined,
+        { reimbursePostage: canAddPostage && includePostage },
+      ))
     } catch (err) {
       setError(err instanceof FetchError ? releaseRefundErrorMessage(err.status, err.message) : 'Erstattung fehlgeschlagen.')
       setSubmitting(false)
@@ -89,15 +104,31 @@ export default function RefundReleaseDialog({
         ? 'Der Wareneingang ist noch nicht bestätigt. Der Lagerbestand wird nicht zurückgebucht — Marke oder Admin können „Ware erhalten" später nachholen.'
         : undefined}
       error={error ?? loadError}
-      submitLabel={preview ? `${fmtEur(preview.total)} erstatten` : 'Erstatten'}
+      submitLabel={total != null ? `${fmtEur(total)} erstatten` : 'Erstatten'}
       busyLabel="Wird an Mollie gesendet…"
       submitting={submitting || !preview}
       submitColor="#370E4D"
       onSubmit={submit}
       onClose={submitting ? () => {} : onClose}
     >
-      {preview ? <RefundPreviewBreakdown preview={preview} /> : !loadError && (
+      {preview ? <RefundPreviewBreakdown preview={preview} total={total ?? undefined} /> : !loadError && (
         <p className="text-[12px]" style={{ ...FONT, color: '#9B9B9B' }}>Vorschau wird geladen…</p>
+      )}
+      {canAddPostage && (
+        <label className="flex items-start gap-2.5 cursor-pointer text-[12px]" style={{ ...FONT, color: '#2D2D2D' }}>
+          <input
+            type="checkbox"
+            checked={includePostage}
+            onChange={e => setIncludePostage(e.target.checked)}
+            className="mt-0.5 accent-[#370E4D]"
+          />
+          <span>
+            Rücksendekosten des Kunden erstatten (+{fmtEur(preview.postageClaimed!)})
+            <span className="block text-[11px] mt-0.5" style={{ color: '#9B9B9B' }}>
+              Nur bei beschädigter, defekter oder abweichender Ware. Du entscheidest.
+            </span>
+          </span>
+        </label>
       )}
       {mode === 'override' && preview && (
         <div>

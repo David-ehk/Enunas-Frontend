@@ -75,6 +75,13 @@ export interface ReturnSummary {
   approvedAt?: string;
   receivedAt?: string | null;
   refundedAt?: string;
+  // The customer's own return parcel (PUT /orders/{id}/returns/{n}/shipment). postage only on
+  // faulty-goods reasons; refundPostageAmount is what the admin chose to pay back on release.
+  customerCarrier?: string | null;
+  customerTrackingNumber?: string | null;
+  customerPostageCost?: number | null;
+  customerShipmentAt?: string | null;
+  refundPostageAmount?: number | null;
   labelStatus?: ReturnLabelStatus;
   labelCarrier?: string;
   labelTrackingNumber?: string;
@@ -118,6 +125,10 @@ export interface RefundPreview {
   total: number;
   // false = not released yet (what WILL be sent); true = released (what WAS sent).
   stored: boolean;
+  // Return postage the customer entered (faulty goods only). Not in `total` until the admin
+  // releases with reimbursePostage; once stored, postageAmount is the part of `total` it took.
+  postageClaimed?: number | null;
+  postageAmount?: number | null;
 }
 
 // GET /admin/orders/{orderId}/refund-preview — one entry per brand return not yet REFUNDED.

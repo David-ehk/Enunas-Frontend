@@ -33,6 +33,11 @@ describe('adminReturnsApi.releaseRefund', () => {
     expect(JSON.parse(String(call().init.body))).toEqual({ overrideReason: 'Kunde hat Einlieferungsbeleg' })
   })
 
+  it('asks to add the customer return postage when the admin includes it', async () => {
+    await adminReturnsApi.releaseRefund('RET-1', undefined, { reimbursePostage: true })
+    expect(JSON.parse(String(call().init.body))).toEqual({ reimbursePostage: true })
+  })
+
   it('never calls the removed /refund endpoint', () => {
     expect('refundReturn' in adminReturnsApi).toBe(false)
   })
@@ -74,6 +79,15 @@ describe('returnsApi.confirmReceived (brand)', () => {
     await returnsApi.confirmReceived('RET-2026-1FVC6C')
     expect(call().url).toBe('https://api.test/brand/returns/RET-2026-1FVC6C/receive')
     expect(call().init.method).toBe('POST')
+  })
+})
+
+describe('returnsApi.updateShipment (customer)', () => {
+  it('puts the return tracking number on the customer order route', async () => {
+    await returnsApi.updateShipment('27', 'RET-2026-1FVC6C', { carrier: 'DHL', trackingNumber: '0034', postageCost: 5.49 })
+    expect(call().url).toBe('https://api.test/orders/27/returns/RET-2026-1FVC6C/shipment')
+    expect(call().init.method).toBe('PUT')
+    expect(JSON.parse(String(call().init.body))).toEqual({ carrier: 'DHL', trackingNumber: '0034', postageCost: 5.49 })
   })
 })
 

@@ -7,6 +7,15 @@ export const shieldTick = "/assets/icons/shieldTick.svg";
 export const support = "/assets/icons/support.svg";
 export const truckFast = "/assets/icons/truckFast.svg";
 
+// Service promises shown on several pages (terms, delivery page, FAQ, customer service).
+// Change a value here, not in the page texts, so the pages cannot drift apart.
+export const SERVICE_FACTS = {
+  deliveryDays: '2–7',
+  refundDays: 14,
+  supportDays: 'Mo–Sa',
+  supportHours: '10:00–18:00 Uhr',
+} as const;
+
 //2 Teil 
 
 

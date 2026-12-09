@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import Image from 'next/image'
 import GlassCursor from '@/components/GlassCursor'
 
 interface ImageGalleryProps {
@@ -182,11 +183,13 @@ function ZoomViewer({ images, productName, start, onClose }: {
         style={{ touchAction: 'pan-x pan-y pinch-zoom', scrollbarWidth: 'none' }}
       >
         {images.map((image, index) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             key={index}
             src={image}
             alt={`${productName} - Ansicht ${index + 1}`}
+            width={0}
+            height={0}
+            sizes="100vw"
             onClick={close}
             className="block w-full h-auto cursor-zoom-out"
           />
@@ -202,12 +205,11 @@ function ZoomViewer({ images, productName, start, onClose }: {
               onClick={() => goTo(index)}
               aria-label={`Zu Bild ${index + 1}`}
               aria-current={current === index}
-              className={`h-[60px] w-[44px] overflow-hidden border transition-opacity duration-300 ease-out-expo ${
+              className={`relative h-[60px] w-[44px] overflow-hidden border transition-opacity duration-300 ease-out-expo ${
                 current === index ? 'border-enunas-black opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image} alt="" className="h-full w-full object-cover" />
+              <Image src={image} alt="" fill sizes="44px" className="object-cover" />
             </button>
           ))}
         </div>
@@ -367,11 +369,14 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
           <div
             key={index}
             ref={setImageRef(index)}
-            className="w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50"
+            className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50"
           >
-            <img
+            <Image
               src={image}
               alt={`${productName} - Ansicht ${index + 1}`}
+              fill
+              sizes="(min-width: 1024px) 60vw, 100vw"
+              priority={index === 0}
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
                 setZoomStart({

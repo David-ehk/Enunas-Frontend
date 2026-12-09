@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '@/app/context/AuthContext'
 import { authApi, FetchError } from '@/lib/api'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
+import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
 
 // Mirrors the inline login/register pattern already established on the account page
 // (app/(root)/account/page.tsx's AuthGate) — not extracted into a shared component since that
@@ -90,6 +91,7 @@ export default function CheckoutAuthGate() {
         <form onSubmit={handleLogin} className="space-y-4">
           <input type="email" name="email" placeholder="E-Mail" value={form.email} onChange={set('email')} required autoComplete="email" className={inputClass} />
           <input type="password" name="password" placeholder="Passwort" value={form.password} onChange={set('password')} required autoComplete="current-password" className={inputClass} />
+          <ForgotPasswordLink />
           {error && <p className="font-league-spartan text-xs text-enunas-error">{error}</p>}
           <button
             type="submit"

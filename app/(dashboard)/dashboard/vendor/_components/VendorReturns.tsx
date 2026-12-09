@@ -179,6 +179,23 @@ function ReturnCard({ r, onConfirmReceipt, busy, error }: {
           <div className="mt-4 pt-4 border-t border-[#E8E8E8]">
             <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-2"
               style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+              Sendung des Kunden
+            </p>
+            {r.customerTrackingNumber ? (
+              <div className="space-y-0.5 text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+                {r.customerCarrier && <p>Versanddienst: {r.customerCarrier}</p>}
+                <p>Sendungsnummer: <span className="font-mono">{r.customerTrackingNumber}</span></p>
+              </div>
+            ) : (
+              <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#C9C9C9' }}>
+                Noch keine Sendungsnummer angegeben.
+              </p>
+            )}
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-[#E8E8E8]">
+            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-2"
+              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
               Retourenlabel
             </p>
             {hasLabel ? (

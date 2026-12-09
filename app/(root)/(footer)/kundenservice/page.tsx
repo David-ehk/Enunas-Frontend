@@ -1,3 +1,5 @@
+import { SERVICE_FACTS } from '@/app/constants'
+
 export default function KundenservicePage() {
   return (
     <div className="max-w-3xl mx-auto px-6 py-16 lg:py-24">
@@ -26,7 +28,7 @@ export default function KundenservicePage() {
       >
         <div className="border border-[#E8E8E8] p-6">
           <h2 className="text-[11px] uppercase tracking-[0.15em] text-[#0A0A0A] mb-2">E-Mail</h2>
-          <p className="text-[#6B6B6B] mb-3">Antwort innerhalb von 24 Stunden (Mo–Fr)</p>
+          <p className="text-[#6B6B6B] mb-3">Antwort innerhalb von 24 Stunden ({SERVICE_FACTS.supportDays})</p>
           <a
             href="mailto:info@enunas.com"
             className="text-[#370E4D] underline hover:text-[#4A1566] transition-colors"

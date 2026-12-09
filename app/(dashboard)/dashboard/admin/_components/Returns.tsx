@@ -141,6 +141,22 @@ function ReturnRow({
             </div>
           )}
 
+          <div className="mt-3">
+            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-1"
+              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>Sendung des Kunden</p>
+            <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: r.customerTrackingNumber ? '#2D2D2D' : '#C9C9C9' }}>
+              {r.customerTrackingNumber
+                ? <>{r.customerCarrier ? `${r.customerCarrier} · ` : ''}<span className="font-mono">{r.customerTrackingNumber}</span></>
+                : 'Noch keine Sendungsnummer angegeben.'}
+            </p>
+            {r.customerPostageCost != null && (
+              <p className="text-[12px] mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
+                Rücksendekosten beansprucht: {fmtEur(r.customerPostageCost)}
+                {r.refundPostageAmount != null && ` · erstattet ${fmtEur(r.refundPostageAmount)}`}
+              </p>
+            )}
+          </div>
+
           {r.labelStatus && (
             <div className="mt-3">
               <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-1"

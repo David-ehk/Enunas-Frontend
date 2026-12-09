@@ -3,7 +3,7 @@ import Link from 'next/link'
 import Navbar from '@/app/Homepage/components/navbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import { generateSlug } from '@/lib/product'
-import { formatCountdown } from '@/lib/upsellOffer'
+import { formatCountdown, formatOfferEnd, msLeft } from '@/lib/upsellOffer'
 import { formatEuro } from '@/lib/format'
 import type { LiveOffer } from '@/types/api'
 import PrimaryLink from './PrimaryLink'
@@ -20,7 +20,7 @@ function SmallCheckmark() {
 
 // ── Offer countdown ────────────────────────────────────────────────────────────
 
-function CountdownBanner({ display, expired, discountPct }: { display: string; expired: boolean; discountPct: number }) {
+function CountdownBanner({ display, expired, discountPct, endsAt }: { display: string; expired: boolean; discountPct: number; endsAt: string }) {
   return (
     <div className="text-center mb-14">
       <p className="font-league-spartan text-[10px] tracking-[0.32em] uppercase text-enunas-gray-medium mb-4">
@@ -49,7 +49,7 @@ function CountdownBanner({ display, expired, discountPct }: { display: string; e
             {' '}— {discountPct}% Rabatt
           </h2>
           <p className="font-league-spartan text-xs sm:text-sm text-enunas-gray-medium max-w-xs sm:max-w-sm mx-auto leading-relaxed px-4 sm:px-0">
-            Diese Auswahl wird nicht jedem gemacht — sei schnell, das Angebot läuft ab.
+            Dieses Angebot wird nur ausgewählten Kunden angezeigt und endet um {endsAt} Uhr.
           </p>
         </>
       )}
@@ -145,8 +145,8 @@ export default function OfferConfirmation({
               Du erhältst in Kürze eine Bestätigung per E-Mail.
             </p>
             <p className="font-cormorant italic text-base text-enunas-gray-medium mt-5 max-w-md mx-auto leading-relaxed">
-              Als besonderen Dank für deine Bestellung haben wir dich für ein exklusives Angebot
-              ausgewählt — eine Gelegenheit, die nicht jeder erhält.
+              Zu deiner Bestellung gibt es ein exklusives Angebot für dich. Es wird nur einem Teil
+              unserer Kunden angezeigt.
             </p>
           </div>
 
@@ -156,6 +156,7 @@ export default function OfferConfirmation({
               display={formatCountdown(remaining)}
               expired={expired}
               discountPct={offer.percent}
+              endsAt={formatOfferEnd(msLeft(offer.deadline))}
             />
 
             {/* Product card — click to see full offer */}

@@ -21,7 +21,7 @@ const sections: LegalSection[] = [
     id: 'c', num: '03', label: 'Cookies & Tracking', title: 'Cookies und Tracking',
     paras: [
       'Technisch notwendige Cookies (Session, Warenkorb) werden ohne Einwilligung gesetzt, da sie für den Betrieb erforderlich sind (Art. 6 Abs. 1 lit. f DSGVO).',
-      'Mit Ihrer Einwilligung setzen wir Analyse-Cookies über PostHog ein — ein Open-Source-Analysetool, das selbstgehostet auf AWS Frankfurt betrieben wird. Es erfolgt keine Datenübertragung außerhalb der EU (Art. 6 Abs. 1 lit. a DSGVO). Widerruf jederzeit über die Cookie-Einstellungen.',
+      'Zur Reichweitenmessung nutzen wir PostHog in der EU-Cloud (eu.posthog.com). Die Messung erfolgt ohne Cookies und ohne geräteübergreifendes Profil; es werden keine Analyse-Cookies gesetzt (Art. 6 Abs. 1 lit. f DSGVO).',
       'Für Marketing und Retargeting holen wir Ihre ausdrückliche, gesonderte Einwilligung ein. Übermittlungen in Drittländer erfolgen auf Basis von Standardvertragsklauseln.',
     ],
   },
