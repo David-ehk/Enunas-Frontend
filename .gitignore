@@ -47,3 +47,6 @@ next-env.d.ts
 # playwright-mcp browser artifacts (screenshots, snapshots, console logs)
 .playwright-mcp/
 package-lock.json
+
+# Local Claude Code settings (contain machine-specific commands, never commit)
+.claude/settings.local.json
