@@ -1,4 +1,6 @@
 import { fetcher, FetchError } from '../fetcher'
+import { generateSlug } from '@/lib/product'
+import { DEFAULT_BRAND_SHIPPING, type BrandShipping } from '@/lib/pricing'
 
 // Mirrors backend BrandPublicProfileDto — GET /brands/slug/{slug}/public-profile (no auth),
 // the slug twin of /brands/{id}/public-profile. ACTIVE brands only; no email/address/VAT data.
@@ -14,6 +16,7 @@ export interface PublicBrand {
   websiteUrl: string | null
   instagramHandle: string | null
   tiktokHandle: string | null
+  shipping?: BrandShipping
 }
 
 export const publicBrandApi = {
@@ -25,5 +28,20 @@ export const publicBrandApi = {
       if (err instanceof FetchError && err.status === 404) return null
       throw err
     }
+  },
+
+  /** The brand's shipping block, or null when it cannot be determined (error, 404, old backend). */
+  async getShippingOrNull(brandName: string): Promise<BrandShipping | null> {
+    try {
+      const brand = await publicBrandApi.getBySlug(generateSlug(brandName))
+      return brand?.shipping ?? null
+    } catch {
+      return null
+    }
+  },
+
+  /** The brand's shipping rate and free-shipping threshold; the standard rate when unknown. */
+  async getShipping(brandName: string): Promise<BrandShipping> {
+    return (await publicBrandApi.getShippingOrNull(brandName)) ?? DEFAULT_BRAND_SHIPPING
   },
 }

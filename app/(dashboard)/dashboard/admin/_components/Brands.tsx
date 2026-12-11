@@ -5,6 +5,11 @@ import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand, AdminApiProduct, ApiOrder, AdminPayout } from '@/types/api'
 import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, TH, TD, TableRow, fmt, fmtEur, dailyCounts, dailySumByKey, weekDeltaStr } from './shared'
 import { ChevronDown, ChevronUp, X, TrendingUp, ShoppingBag, Package, Banknote } from 'lucide-react'
+import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile'
+import { FLabel, FInput } from './brandFormFields'
+import BrandStammdatenEditor from './BrandStammdatenEditor'
+import BrandIdentityRows from './BrandIdentityRows'
+import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
 
@@ -14,58 +19,11 @@ interface PayoutDraft {
   bankAccountHolder: string
 }
 
-// Form-string mirror of SetShippingProfileDto. shippingCost is kept as a string so the form can
-// tell "left blank" (→ null, not configured) apart from "typed 0" (→ explicit free shipping) —
-// collapsing those into one falsy value would lose a meaningful distinction.
-interface ShippingDraft {
-  shippingCost: string
-  originCountry: string
-  avgShippingDays: string
-}
-
 // Address fields are @NotBlank in the backend; `domestic` is derived server-side
 // from addressCountry === 'DE' and cannot be set independently.
-interface StammDraft {
-  legalName: string
-  addressStreet: string
-  addressPostalCode: string
-  addressCity: string
-  addressCountry: string
-  vatId: string
-  taxNumber: string
-}
-
 function isDomesticDerived(brand: { domestic?: boolean; isDomestic?: boolean; addressCountry?: string }): boolean {
   return brand.domestic ?? brand.isDomestic ?? brand.addressCountry === 'DE'
 }
-
-const COUNTRIES = [
-  { code: 'DE', name: 'Deutschland' },
-  { code: 'AT', name: 'Österreich' },
-  { code: 'CH', name: 'Schweiz' },
-  { code: 'FR', name: 'Frankreich' },
-  { code: 'IT', name: 'Italien' },
-  { code: 'ES', name: 'Spanien' },
-  { code: 'NL', name: 'Niederlande' },
-  { code: 'BE', name: 'Belgien' },
-  { code: 'LU', name: 'Luxemburg' },
-  { code: 'PL', name: 'Polen' },
-  { code: 'CZ', name: 'Tschechien' },
-  { code: 'HU', name: 'Ungarn' },
-  { code: 'RO', name: 'Rumänien' },
-  { code: 'SE', name: 'Schweden' },
-  { code: 'DK', name: 'Dänemark' },
-  { code: 'FI', name: 'Finnland' },
-  { code: 'NO', name: 'Norwegen' },
-  { code: 'PT', name: 'Portugal' },
-  { code: 'GR', name: 'Griechenland' },
-  { code: 'GB', name: 'Vereinigtes Königreich' },
-  { code: 'US', name: 'Vereinigte Staaten' },
-  { code: 'CA', name: 'Kanada' },
-  { code: 'JP', name: 'Japan' },
-  { code: 'CN', name: 'China' },
-  { code: 'AU', name: 'Australien' },
-]
 
 function ActionBtn({
   onClick, disabled, variant, children,
@@ -94,23 +52,6 @@ function ActionBtn({
   )
 }
 
-function FLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1.5"
-      style={{ fontFamily: 'var(--font-league-spartan)' }}>
-      {children}
-    </p>
-  )
-}
-function FInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return (
-    <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-      className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]"
-      style={{ fontFamily: 'var(--font-league-spartan)' }} />
-  )
-}
-
-/* ── Financial stat card (used inside the slide-over panel) ── */
 function FinStat({
   icon, label, value, sub, accent,
 }: {
@@ -491,17 +432,9 @@ export default function Brands() {
   const [payouts, setPayouts]           = useState<AdminPayout[]>([])
 
   // Shipping profile editing
-  const [editingShipping, setEditingShipping] = useState<string | null>(null)
-  const [shippingDraft, setShippingDraft] = useState<ShippingDraft>({ shippingCost: '', originCountry: 'DE', avgShippingDays: '' })
-  const [savingShipping, setSavingShipping] = useState(false)
-  const [shippingError, setShippingError]   = useState<string | null>(null)
 
   // Stammdaten editing
   const [editingStamm, setEditingStamm] = useState<string | null>(null)
-  const [stammDraft, setStammDraft]     = useState<StammDraft>({ legalName: '', addressStreet: '', addressPostalCode: '', addressCity: '', addressCountry: 'DE', vatId: '', taxNumber: '' })
-  const [savingStamm, setSavingStamm]   = useState(false)
-  const [stammError, setStammError]     = useState<string | null>(null)
-  const [confirmStamm, setConfirmStamm] = useState<string | null>(null)
 
   // §22f export
   const [export22fId, setExport22fId]     = useState<string | null>(null)
@@ -618,75 +551,13 @@ export default function Brands() {
     } finally { setSavingPayout(false) }
   }
 
-  async function saveShippingProfile(brandId: string) {
-    const country = shippingDraft.originCountry.trim().toUpperCase()
-    if (country.length !== 2) {
-      setShippingError('Herkunftsland muss ein 2-stelliger Ländercode sein (z. B. DE).')
-      return
-    }
-    const daysRaw = shippingDraft.avgShippingDays.trim()
-    const avgShippingDays = daysRaw === '' ? NaN : Number(daysRaw)
-    if (!Number.isFinite(avgShippingDays) || avgShippingDays < 0) {
-      setShippingError('Ø Versandtage sind erforderlich (Zahl ≥ 0).')
-      return
-    }
-    const costRaw = shippingDraft.shippingCost.trim()
-    // Blank is a deliberate choice — it unsets the override and falls back to the platform
-    // default — not an error, and not the same as "0" (explicit free shipping).
-    const shippingCost = costRaw === '' ? null : Number(costRaw)
-    if (shippingCost != null && (!Number.isFinite(shippingCost) || shippingCost < 0)) {
-      setShippingError('Versandkosten dürfen nicht negativ sein.')
-      return
-    }
-
-    setSavingShipping(true)
-    setShippingError(null)
-    try {
-      await adminApi.brands.setShippingProfile(brandId, { shippingCost, originCountry: country, avgShippingDays })
-      // Full-replace PATCH; response doesn't echo the shipping fields back — same gap as
-      // setPayoutProfile above — so show what was actually sent, not a round-trip confirmation.
-      setBrands(prev => prev.map(b => b.id === brandId
-        ? { ...b, shippingCost, originCountry: country, avgShippingDays }
-        : b))
-      setEditingShipping(null)
-    } catch {
-      setShippingError('Speichern fehlgeschlagen — bitte Eingaben prüfen und erneut versuchen.')
-    } finally { setSavingShipping(false) }
+  function applyShippingPatch(brandId: string, patch: ShippingPatch) {
+    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
   }
 
-  async function saveStammdaten(brandId: string) {
-    // Backend AdminBrandMasterDataDto: legalName + full address are @NotBlank
-    const missing = [
-      !stammDraft.legalName.trim() && 'Firmenbezeichnung',
-      !stammDraft.addressStreet.trim() && 'Straße',
-      !stammDraft.addressPostalCode.trim() && 'PLZ',
-      !stammDraft.addressCity.trim() && 'Ort',
-      !stammDraft.addressCountry.trim() && 'Land',
-    ].filter(Boolean)
-    if (missing.length > 0) {
-      setStammError(`Pflichtfelder fehlen: ${missing.join(', ')}.`)
-      setConfirmStamm(null)
-      return
-    }
-    setSavingStamm(true)
-    setStammError(null)
-    try {
-      const updated = await adminApi.brands.updateStammdaten(brandId, {
-        legalName: stammDraft.legalName.trim(),
-        addressStreet: stammDraft.addressStreet.trim(),
-        addressPostalCode: stammDraft.addressPostalCode.trim(),
-        addressCity: stammDraft.addressCity.trim(),
-        addressCountry: stammDraft.addressCountry.trim(),
-        vatId: stammDraft.vatId.trim() || undefined,
-        taxNumber: stammDraft.taxNumber.trim() || undefined,
-      })
-      setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...updated } : b))
-      setEditingStamm(null)
-      setConfirmStamm(null)
-    } catch {
-      setStammError('Speichern fehlgeschlagen — Änderungen wurden nicht übernommen.')
-      setConfirmStamm(null)
-    } finally { setSavingStamm(false) }
+  function applyVatPatch(brandId: string, patch: VatPatch) {
+    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
+    setSelectedBrand(prev => prev && prev.id === brandId ? { ...prev, ...patch } : prev)
   }
 
   async function download22f(brandId: string) {
@@ -906,20 +777,7 @@ export default function Brands() {
                               </p>
                               {editingStamm !== brand.id && (
                                 <button
-                                  onClick={() => {
-                                    setEditingStamm(brand.id)
-                                    setConfirmStamm(null)
-                                    setStammError(null)
-                                    setStammDraft({
-                                      legalName: brand.legalName ?? '',
-                                      addressStreet: brand.addressStreet ?? '',
-                                      addressPostalCode: brand.addressPostalCode ?? '',
-                                      addressCity: brand.addressCity ?? '',
-                                      addressCountry: brand.addressCountry ?? 'DE',
-                                      vatId: brand.vatId ?? '',
-                                      taxNumber: brand.taxNumber ?? '',
-                                    })
-                                  }}
+                                  onClick={() => setEditingStamm(brand.id)}
                                   className="text-[11px] font-medium hover:underline transition-all duration-200"
                                   style={{ color: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
                                 >
@@ -929,114 +787,7 @@ export default function Brands() {
                             </div>
 
                             {editingStamm === brand.id ? (
-                              <div className="space-y-3">
-                                <div>
-                                  <FLabel>Firmenbezeichnung</FLabel>
-                                  <FInput value={stammDraft.legalName} onChange={v => setStammDraft(d => ({ ...d, legalName: v }))} placeholder="z. B. Muster GmbH" />
-                                </div>
-                                <div>
-                                  <FLabel>Straße und Hausnummer</FLabel>
-                                  <FInput value={stammDraft.addressStreet} onChange={v => setStammDraft(d => ({ ...d, addressStreet: v }))} />
-                                </div>
-                                <div className="grid grid-cols-[100px_1fr] gap-2">
-                                  <div>
-                                    <FLabel>PLZ</FLabel>
-                                    <FInput value={stammDraft.addressPostalCode} onChange={v => setStammDraft(d => ({ ...d, addressPostalCode: v }))} />
-                                  </div>
-                                  <div>
-                                    <FLabel>Ort</FLabel>
-                                    <FInput value={stammDraft.addressCity} onChange={v => setStammDraft(d => ({ ...d, addressCity: v }))} />
-                                  </div>
-                                </div>
-                                <div>
-                                  <FLabel>Land</FLabel>
-                                  <select
-                                    value={stammDraft.addressCountry}
-                                    onChange={e => setStammDraft(d => ({ ...d, addressCountry: e.target.value }))}
-                                    className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
-                                    style={{ fontFamily: 'var(--font-league-spartan)' }}
-                                  >
-                                    {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-                                  </select>
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                  <div>
-                                    <FLabel>USt-IdNr.</FLabel>
-                                    <FInput value={stammDraft.vatId} onChange={v => setStammDraft(d => ({ ...d, vatId: v }))} placeholder="DE123456789" />
-                                  </div>
-                                  <div>
-                                    <FLabel>Steuernummer</FLabel>
-                                    <FInput value={stammDraft.taxNumber} onChange={v => setStammDraft(d => ({ ...d, taxNumber: v }))} />
-                                  </div>
-                                </div>
-
-                                {/* Steuertyp — read-only, server-seitig aus dem Land abgeleitet (DE ⇒ Inland) */}
-                                <div>
-                                  <FLabel>Steuertyp (abgeleitet aus Land)</FLabel>
-                                  <span
-                                    className="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold"
-                                    style={{
-                                      fontFamily: 'var(--font-league-spartan)',
-                                      letterSpacing: '0.04em',
-                                      background: stammDraft.addressCountry === 'DE' ? 'rgba(26,90,60,0.08)' : 'rgba(55,14,77,0.08)',
-                                      color: stammDraft.addressCountry === 'DE' ? '#1A5A3C' : '#370E4D',
-                                    }}
-                                  >
-                                    {stammDraft.addressCountry === 'DE' ? 'Inland · 19 % USt' : 'Ausland · Reverse Charge (§ 3a Abs. 2 UStG)'}
-                                  </span>
-                                  <p className="mt-1 text-[10px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                    Wird automatisch aus dem Land bestimmt — zum Ändern das Land anpassen.
-                                  </p>
-                                </div>
-
-                                {stammError && (
-                                  <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
-                                    {stammError}
-                                  </p>
-                                )}
-
-                                {confirmStamm === brand.id ? (
-                                  <div className="p-3 border border-[#E8C870]/60 rounded-lg" style={{ background: '#FFFBF0' }}>
-                                    <p className="text-[11px] text-[#7A5C1E] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                      Sie ändern Stammdaten einer anderen Partei. Bitte bestätigen Sie diese Aktion.
-                                    </p>
-                                    <div className="flex items-center gap-2">
-                                      <button
-                                        onClick={() => setConfirmStamm(null)}
-                                        className="h-7 px-3 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
-                                        style={{ fontFamily: 'var(--font-league-spartan)' }}
-                                      >
-                                        Abbrechen
-                                      </button>
-                                      <button
-                                        onClick={() => saveStammdaten(brand.id)}
-                                        disabled={savingStamm}
-                                        className="h-7 px-3 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
-                                        style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
-                                      >
-                                        {savingStamm ? 'Speichert…' : 'Bestätigen & Speichern'}
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center justify-end gap-2">
-                                    <button
-                                      onClick={() => setEditingStamm(null)}
-                                      className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
-                                      style={{ fontFamily: 'var(--font-league-spartan)' }}
-                                    >
-                                      Abbrechen
-                                    </button>
-                                    <button
-                                      onClick={() => setConfirmStamm(brand.id)}
-                                      className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200"
-                                      style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
-                                    >
-                                      Speichern
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
+                              <BrandStammdatenEditor brand={brand} onSaved={updated => { setBrands(prev => prev.map(b => b.id === brand.id ? { ...b, ...updated } : b)); setEditingStamm(null) }} onClose={() => setEditingStamm(null)} />
                             ) : brand.legalName ? (
                               <div className="grid grid-cols-2 gap-3">
                                 <div>
@@ -1063,20 +814,15 @@ export default function Brands() {
                                     </p>
                                   </div>
                                 )}
-                                {brand.vatId && (
-                                  <div>
-                                    <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                                      style={{ fontFamily: 'var(--font-league-spartan)' }}>USt-IdNr.</p>
-                                    <p className="font-mono text-[12px] text-[#0A0A0A]">{brand.vatId}</p>
-                                  </div>
-                                )}
-                                {brand.taxNumber && (
-                                  <div>
-                                    <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                                      style={{ fontFamily: 'var(--font-league-spartan)' }}>Steuernummer</p>
-                                    <p className="font-mono text-[12px] text-[#0A0A0A]">{brand.taxNumber}</p>
-                                  </div>
-                                )}
+                                <BrandIdentityRows rows={[{ label: 'USt-IdNr.', value: brand.vatId, mono: true }]} />
+                                <BrandVatCheck brand={brand} onUpdated={applyVatPatch} />
+                                <BrandIdentityRows rows={[
+                                  { label: 'Steuernummer', value: brand.taxNumber, mono: true },
+                                  { label: 'Verkäufertyp', value: brand.sellerType ? (brand.sellerType === 'ENTITY' ? 'Unternehmen' : 'Privatperson') : null },
+                                  { label: 'Geburtsdatum', value: brand.dateOfBirth, mono: true },
+                                  { label: 'Steuerliche Identifikationsnummer', value: brand.taxIdentificationNumber, mono: true },
+                                  { label: 'Handelsregisternummer', value: brand.businessRegistrationNumber, mono: true },
+                                ]} />
                                 {brand.updatedAt && (
                                   <div className="col-span-2">
                                     <p className="text-[10px] text-[#C0C0BC]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -1214,107 +960,7 @@ export default function Brands() {
                             )}
                           </div>
 
-                          {/* Versandprofil */}
-                          <div className="pt-4 mt-4 border-t border-[#EBEBEB]">
-                            <div className="flex items-center justify-between mb-3">
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium">Versandprofil</p>
-                              {editingShipping !== brand.id && (
-                                <button
-                                  onClick={() => {
-                                    setEditingShipping(brand.id)
-                                    setShippingError(null)
-                                    setShippingDraft({
-                                      shippingCost: brand.shippingCost != null ? String(brand.shippingCost) : '',
-                                      originCountry: brand.originCountry ?? 'DE',
-                                      avgShippingDays: brand.avgShippingDays != null ? String(brand.avgShippingDays) : '',
-                                    })
-                                  }}
-                                  className="text-[11px] font-medium hover:underline transition-all duration-200"
-                                  style={{ color: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
-                                >
-                                  Bearbeiten
-                                </button>
-                              )}
-                            </div>
-
-                            {editingShipping === brand.id ? (
-                              <div className="space-y-3">
-                                <div className="grid grid-cols-3 gap-3">
-                                  <div>
-                                    <FLabel>Versandkosten (€)</FLabel>
-                                    <FInput
-                                      value={shippingDraft.shippingCost}
-                                      onChange={v => setShippingDraft(d => ({ ...d, shippingCost: v }))}
-                                      placeholder="leer = Plattform-Standard"
-                                    />
-                                    <p className="text-[10px] text-[#9B9B9B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                      Leer = Standard · 0 = kostenlos · &gt;0 = Pauschale
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <FLabel>Herkunftsland</FLabel>
-                                    <FInput
-                                      value={shippingDraft.originCountry}
-                                      onChange={v => setShippingDraft(d => ({ ...d, originCountry: v.toUpperCase().slice(0, 2) }))}
-                                      placeholder="DE"
-                                    />
-                                  </div>
-                                  <div>
-                                    <FLabel>Ø Versandtage</FLabel>
-                                    <FInput
-                                      value={shippingDraft.avgShippingDays}
-                                      onChange={v => setShippingDraft(d => ({ ...d, avgShippingDays: v }))}
-                                      placeholder="3"
-                                    />
-                                  </div>
-                                </div>
-                                {shippingError && (
-                                  <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
-                                    {shippingError}
-                                  </p>
-                                )}
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => { setEditingShipping(null); setShippingError(null) }}
-                                    className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
-                                    style={{ fontFamily: 'var(--font-league-spartan)' }}
-                                  >
-                                    Abbrechen
-                                  </button>
-                                  <button
-                                    onClick={() => saveShippingProfile(brand.id)}
-                                    disabled={savingShipping}
-                                    className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
-                                    style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
-                                  >
-                                    {savingShipping ? 'Speichert…' : 'Speichern'}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : brand.shippingCost !== undefined || brand.originCountry || brand.avgShippingDays != null ? (
-                              <div className="grid grid-cols-3 gap-3">
-                                <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                                    style={{ fontFamily: 'var(--font-league-spartan)' }}>Versandkosten</p>
-                                  <p className="text-[12px] text-[#0A0A0A]">
-                                    {brand.shippingCost == null ? 'Standard (nicht konfiguriert)' : brand.shippingCost === 0 ? 'Kostenlos' : fmtEur(brand.shippingCost)}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                                    style={{ fontFamily: 'var(--font-league-spartan)' }}>Herkunftsland</p>
-                                  <p className="text-[12px] text-[#0A0A0A]">{brand.originCountry || '—'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                                    style={{ fontFamily: 'var(--font-league-spartan)' }}>Ø Versandtage</p>
-                                  <p className="text-[12px] text-[#0A0A0A]">{brand.avgShippingDays ?? '—'}</p>
-                                </div>
-                              </div>
-                            ) : (
-                              <p className="text-[11px] text-[#9B9B9B] italic">Kein Versandprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
-                            )}
-                          </div>
+                          <BrandShippingProfile brand={brand} onSaved={applyShippingPatch} />
                         </td>
                       </tr>
                     )}

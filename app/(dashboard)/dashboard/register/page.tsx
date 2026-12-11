@@ -4,34 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
-
-const COUNTRIES = [
-  { code: 'DE', name: 'Deutschland' },
-  { code: 'AT', name: 'Österreich' },
-  { code: 'CH', name: 'Schweiz' },
-  { code: 'FR', name: 'Frankreich' },
-  { code: 'IT', name: 'Italien' },
-  { code: 'ES', name: 'Spanien' },
-  { code: 'NL', name: 'Niederlande' },
-  { code: 'BE', name: 'Belgien' },
-  { code: 'LU', name: 'Luxemburg' },
-  { code: 'PL', name: 'Polen' },
-  { code: 'CZ', name: 'Tschechien' },
-  { code: 'HU', name: 'Ungarn' },
-  { code: 'RO', name: 'Rumänien' },
-  { code: 'SE', name: 'Schweden' },
-  { code: 'DK', name: 'Dänemark' },
-  { code: 'FI', name: 'Finnland' },
-  { code: 'NO', name: 'Norwegen' },
-  { code: 'PT', name: 'Portugal' },
-  { code: 'GR', name: 'Griechenland' },
-  { code: 'GB', name: 'Vereinigtes Königreich' },
-  { code: 'US', name: 'Vereinigte Staaten' },
-  { code: 'CA', name: 'Kanada' },
-  { code: 'JP', name: 'Japan' },
-  { code: 'CN', name: 'China' },
-  { code: 'AU', name: 'Australien' },
-]
+import { SellerIdentityFields } from '../_shared/SellerIdentityFields'
+import { identityPatch, EMPTY_IDENTITY } from '@/lib/brandSettingsValidation'
+import { useSellerIdentity } from '@/hooks/useSellerIdentity'
+import { COUNTRIES } from '@/lib/euCountries'
 
 interface FormState {
   email: string
@@ -52,6 +28,7 @@ export default function RegisterPage() {
   const [phase, setPhase] = useState<'form' | 'success'>('form')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { identity, setIdentity, errs: identityErrs, banner: identityBannerError, validate: validateIdentity, applyServerError } = useSellerIdentity(EMPTY_IDENTITY)
 
   const [form, setForm] = useState<FormState>({
     email: '',
@@ -76,6 +53,7 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!validateIdentity()) return
     setLoading(true)
     try {
       await brandApi.apply({
@@ -91,10 +69,12 @@ export default function RegisterPage() {
         addressCountry: form.addressCountry,
         ...(form.vatId.trim() ? { vatId: form.vatId.trim() } : {}),
         ...(form.taxNumber.trim() ? { taxNumber: form.taxNumber.trim() } : {}),
+        ...identityPatch(identity),
       })
       setPhase('success')
     } catch (err: unknown) {
       if (err instanceof FetchError) {
+        applyServerError(err)
         setError(err.message || 'Bewerbung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben.')
       } else {
         setError('Unbekannter Fehler. Bitte erneut versuchen.')
@@ -289,6 +269,12 @@ export default function RegisterPage() {
                 <input type="text" value={form.taxNumber} onChange={set('taxNumber')} className={inputBase} style={inputStyle} />
               </div>
             </div>
+          </div>
+
+          {/* Steuerliche Meldung (optional) */}
+          <div>
+            <p style={sectionLabel}>Steuerliche Angaben <span style={{ textTransform: 'none', fontSize: 10, letterSpacing: '0.04em', color: '#C0C0BC' }}>(optional)</span></p>
+            <SellerIdentityFields value={identity} onChange={setIdentity} errors={identityErrs} bannerError={identityBannerError} />
           </div>
 
           {error && (

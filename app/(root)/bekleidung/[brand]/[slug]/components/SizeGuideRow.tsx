@@ -4,6 +4,7 @@ import { useState } from 'react'
 import SizeGuideSheet from './SizeGuideSheet'
 import FitFinderSheet from './FitFinderSheet'
 import type { GarmentKind, ProductGender } from '@/lib/fitFinder'
+import type { SizeChart, ProductFit } from '@/lib/sizeChart'
 
 const linkClass = `
   font-league-spartan text-[12px] tracking-[0.08em]
@@ -23,9 +24,11 @@ interface SizeGuideRowProps {
   /** The sizes in the selected colour, for adding a row of the size table to the cart. */
   offered: { size: string; unavailable: boolean }[]
   onAddToCart: (size: string) => void
+  chart?: SizeChart | null
+  fit?: ProductFit | null
 }
 
-export default function SizeGuideRow({ sizes, onSelectSize, productGender, kind, offered, onAddToCart }: SizeGuideRowProps) {
+export default function SizeGuideRow({ sizes, onSelectSize, productGender, kind, offered, onAddToCart, chart, fit }: SizeGuideRowProps) {
   const [guideOpen, setGuideOpen] = useState(false)
   const [fitOpen, setFitOpen] = useState(false)
 
@@ -39,7 +42,7 @@ export default function SizeGuideRow({ sizes, onSelectSize, productGender, kind,
           Passform entdecken
         </button>
       </div>
-      <SizeGuideSheet open={guideOpen} onOpenChange={setGuideOpen} productGender={productGender} kind={kind} offered={offered} onAddToCart={onAddToCart} />
+      <SizeGuideSheet open={guideOpen} onOpenChange={setGuideOpen} productGender={productGender} kind={kind} offered={offered} onAddToCart={onAddToCart} chart={chart} fit={fit} />
       <FitFinderSheet open={fitOpen} onOpenChange={setFitOpen} sizes={sizes} onSelectSize={onSelectSize} productGender={productGender} kind={kind} />
     </>
   )

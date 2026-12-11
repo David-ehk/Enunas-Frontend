@@ -1,3 +1,6 @@
+import type { ProductSafety } from '@/types/api';
+import type { ChartKind, ProductFit, SizeChart } from '@/lib/sizeChart';
+
 export type Gender = 'UNISEX' | 'MEN' | 'WOMEN' | null;
 export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'DRAFT';
 
@@ -31,6 +34,13 @@ export interface Product {
   creatorId: number;
   description: string;
   gender: Gender;
+  /** Set by the brand. Null: guess from the name and category. */
+  garmentKind?: ChartKind | null;
+  fit?: ProductFit | null;
+  /** The brand's size chart that applies. Null: show the general Enunas chart. */
+  sizeChart?: SizeChart | null;
+  productSafety?: ProductSafety | null;
+  producerGuaranteeYears?: number | null;
   id: number;
   images: string[];
   /** Present once the backend returns per-image colour metadata; the gallery filters this by the

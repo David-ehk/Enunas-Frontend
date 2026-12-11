@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { footerLinks } from "../../constants";
+import { withdrawalCopy } from "@/lib/withdrawalCopy";
 import { PAYMENT_METHODS } from "@/app/(root)/cart/components/CartFooter";
 
 /* ─────────────────────────────────────────────────────────────────
@@ -111,6 +112,16 @@ const css = `
 }
 .locale:hover { border-color: var(--fg); }
 .locale .globe { display: flex; opacity: 0.8; }
+
+.foot-withdraw { padding-top: 22px; }
+.withdraw-link {
+  display: inline-block; padding: 6px 0;
+  font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--fg); text-decoration: underline; text-underline-offset: 5px;
+  transition: color 240ms var(--ease-q);
+}
+.withdraw-link:hover { color: var(--muted); }
+.withdraw-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 
 .foot-legal {
   display: flex; align-items: center; justify-content: space-between;
@@ -320,6 +331,11 @@ const Footer = () => {
               </span>
               Deutschland · EUR €
             </button>
+          </div>
+
+          {/* Withdrawal entry — own line above the legal bar */}
+          <div className="foot-withdraw">
+            <a href="/widerruf" className="withdraw-link">{withdrawalCopy.labels.action}</a>
           </div>
 
           {/* Legal bar */}

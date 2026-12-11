@@ -28,9 +28,6 @@ import { PdpAccordion } from '@/app/(root)/bekleidung/[brand]/[slug]/components/
 import type { Gender } from '@/app/(root)/bekleidung/[brand]/[slug]/types/product'
 import { effectiveReturnPeriodDays } from '@/lib/returnPolicy'
 
-// Length of the offer window; only used to draw the progress bar. The deadline is the API's.
-const OFFER_WINDOW_MS = 10 * 60 * 1000
-
 interface LoadedOffer {
   offer: LiveOffer
   options: OfferSizeOption[]
@@ -196,7 +193,7 @@ function AngebotContent() {
   const colour = product.colours.find(c => c.name === color)
   const images = colourwayGallery(product.imageObjects, colorId, product.images)
 
-  const progressPct = Math.min(100, Math.max(0, ((OFFER_WINDOW_MS - remaining) / OFFER_WINDOW_MS) * 100))
+  const progressPct = Math.min(100, Math.max(0, ((offer.windowMs - remaining) / offer.windowMs) * 100))
 
   const toggleAccordion = (key: string) => setOpenAccordion(prev => (prev === key ? null : key))
 

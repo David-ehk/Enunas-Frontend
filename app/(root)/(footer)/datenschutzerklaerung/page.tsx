@@ -22,6 +22,7 @@ const sections: LegalSection[] = [
     paras: [
       'Technisch notwendige Cookies (Session, Warenkorb) werden ohne Einwilligung gesetzt, da sie für den Betrieb erforderlich sind (Art. 6 Abs. 1 lit. f DSGVO).',
       'Zur Reichweitenmessung nutzen wir PostHog in der EU-Cloud (eu.posthog.com). Die Messung erfolgt ohne Cookies und ohne geräteübergreifendes Profil; es werden keine Analyse-Cookies gesetzt (Art. 6 Abs. 1 lit. f DSGVO).',
+      'Dabei erfassen wir zwei Ereignisse ohne Nutzerkennung und ohne Verknüpfung mit einem Konto: „search“ (Suchbegriff in Kleinbuchstaben, höchstens 100 Zeichen, und Anzahl der Treffer) sowie „add_to_cart“ (Produkt-ID, Marken-Kürzel, Preis und Größe des in den Warenkorb gelegten Artikels).',
       'Für Marketing und Retargeting holen wir Ihre ausdrückliche, gesonderte Einwilligung ein. Übermittlungen in Drittländer erfolgen auf Basis von Standardvertragsklauseln.',
     ],
   },

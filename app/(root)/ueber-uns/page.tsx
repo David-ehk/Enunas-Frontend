@@ -19,11 +19,6 @@ const values = [
     // Reused from CatalogueDescription's confirmed Star photo — presence in a room, being seen.
     image: 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUFTrjg0CkowKO0cMZUjxbWqG5AnJDLrlYgd9',
   },
- /* {
-    n: '03',
-    title: 'Verantwortung',
-    body: 'Nachhaltigkeit und ethische Produktion sind keine Optionen — sie sind Grundvoraussetzung für alle Marken auf unserer Plattform.',
-  }, */
 ]
 
 // The community Enunas wants to be: open to people of every background and belief.

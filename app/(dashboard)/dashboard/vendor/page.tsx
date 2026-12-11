@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/context/AuthContext'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { ApiBrandPartner } from '@/types/api'
-import { LayoutDashboard, Package, ShoppingBag, BarChart2, RotateCcw, CreditCard, Megaphone, Settings2, LogOut, Tag } from 'lucide-react'
+import { LayoutDashboard, Package, ShoppingBag, BarChart2, RotateCcw, CreditCard, Megaphone, Settings2, LogOut, Tag, Ruler } from 'lucide-react'
 import { StatusBadge } from '../admin/_components/shared'
 import Overview from './_components/Overview'
 import Products from './_components/Products'
@@ -16,8 +16,9 @@ import VendorReturns from './_components/VendorReturns'
 import Payouts from './_components/Payouts'
 import Marketing from './_components/Marketing'
 import Discounts from './_components/Discounts'
+import SizeCharts from './_components/SizeCharts'
 
-type Tab = 'overview' | 'orders' | 'products' | 'analytics' | 'returns' | 'payouts' | 'marketing' | 'discounts' | 'settings'
+type Tab = 'overview' | 'orders' | 'products' | 'analytics' | 'returns' | 'payouts' | 'marketing' | 'discounts' | 'sizecharts' | 'settings'
 
 const NAV: { id: Tab; label: string; icon: React.ElementType; phase2?: boolean }[] = [
   { id: 'overview',   label: 'Übersicht',     icon: LayoutDashboard },
@@ -28,6 +29,7 @@ const NAV: { id: Tab; label: string; icon: React.ElementType; phase2?: boolean }
   { id: 'payouts',    label: 'Auszahlungen',  icon: CreditCard },
   { id: 'marketing',  label: 'Marketing',     icon: Megaphone, phase2: true },
   { id: 'discounts',  label: 'Rabattcodes',   icon: Tag },
+  { id: 'sizecharts', label: 'Größentabellen', icon: Ruler },
   { id: 'settings',   label: 'Einstellungen', icon: Settings2 },
 ]
 
@@ -108,7 +110,7 @@ export default function VendorPage() {
         </div>
       </aside>
 
-      <main className="flex-1 min-h-screen" style={{ marginLeft: 220, background: '#F5F5F0' }}>
+      <main className="flex-1 min-w-0 min-h-screen" style={{ marginLeft: 220, background: '#F5F5F0' }}>
         <div className="bg-white border-b border-[#E8E8E8] px-8 h-14 flex items-center sticky top-0 z-10">
           <h2 className="text-[#0A0A0A] font-semibold" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 14, letterSpacing: '0.04em' }}>
             {NAV.find(n => n.id === tab)?.label}
@@ -123,6 +125,7 @@ export default function VendorPage() {
           {tab === 'payouts'    && <Payouts />}
           {tab === 'marketing'  && <Marketing />}
           {tab === 'discounts'  && <Discounts />}
+          {tab === 'sizecharts' && <SizeCharts />}
           {tab === 'settings'   && <SettingsTab brand={brand} onUpdate={setBrand} />}
         </div>
       </main>

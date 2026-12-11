@@ -300,7 +300,30 @@ PostHog is the one source until there is a reason for a second).
   goes into its own class: the withdrawal service in §5.5 is that feature). Other items only when
   touched.
 
-### 5.15 Not in this plan
+### 5.15 Restock: add a new size (owner request, 2026-12-10, no vault issue)
+
+Today "Wieder auffüllen" (`vendor/_components/products/RestockPanel.tsx`) only refills existing
+variants. A brand that wants to add a size it did not offer must go to the variants view in the edit
+panel.
+
+Found while checking: a product variant is only sellable with its own `ProductListing` (price,
+region, drop window; `ProductListingService.createListing` takes a `variantId`). The create wizard
+makes one listing per variant, but `VariantsPanel.addVariant` creates only the variant. **A size
+added there today has stock but cannot be bought in the shop.**
+
+Frontend only, the endpoints exist (`brandApi.variants.create`, `brandApi.listings.create`):
+- A pure function `listingTemplateFor(variant, listings)` that picks the listing to copy for a new
+  variant: the listing of an existing variant with the same colour, else any listing of the product.
+  It copies price, price input mode, discount price, currency, region, drop date and the
+  availability window. Unit-tested.
+- `RestockPanel`: a section "Neue Größe hinzufügen": size chips (sizes the product does not have
+  yet for the chosen colour), colour select (the product's existing colours), quantity. On save:
+  create the variant, then its listing from the template. If the listing call fails, show
+  "Größe angelegt, aber noch nicht im Shop: Preis im Bearbeiten-Bereich setzen" and keep the variant.
+- `VariantsPanel.addVariant`: the same variant-plus-listing step, fixing the bug above.
+- Weight of the new variant: taken from a sibling variant of the same colour, else 250 g.
+
+### 5.16 Not in this plan
 
 0002 (postponed), 0008 (intended, close), 0010 (later), 0014 (lawyer), 0018, 0019, 0020, 0022
 (no code).

@@ -10,6 +10,7 @@ import { useAuth } from '@/app/context/AuthContext'
 import { useWishlist } from '@/app/context/WishlistContext'
 import { productApi } from '@/lib/api'
 import { generateSlug } from '@/lib/product'
+import { trackSearch } from '@/lib/analyticsEvents'
 
 const STORAGE_KEY = 'enunas_recent_searches'
 const MAX_RECENT  = 6
@@ -142,6 +143,7 @@ const DropNavbar = () => {
           href: `/bekleidung/${generateSlug(p.brandName)}/${p.slug}`,
         }))
         setSearchResults(results)
+        trackSearch(q, res.content.length)
       } catch {
         setSearchResults([])
       } finally {

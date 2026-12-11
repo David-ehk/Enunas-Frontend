@@ -1,5 +1,5 @@
 import { fetcher, getBaseUrl } from '../fetcher';
-import type { AdminBrand, AdminCustomer, AdminPayout, ApiOrder, PayoutDashboard, AdminApiProduct, CancelReason } from '@/types/api';
+import type { AdminBrand, ManufacturerContact, SellerIdentity, AdminCustomer, AdminPayout, ApiOrder, PayoutDashboard, AdminApiProduct, CancelReason, SafetyIncompleteRow } from '@/types/api';
 
 interface Page<T> { content: T[] }
 function unpage<T>(res: Page<T> | T[]): T[] {
@@ -20,6 +20,9 @@ export const adminApi = {
     async suspend(id: string): Promise<void> {
       return fetcher<void>(`/admin/brands/${id}/suspend`, { method: 'POST' });
     },
+    async verifyVatId(id: string): Promise<AdminBrand> {
+      return fetcher<AdminBrand>(`/admin/brands/${id}/verify-vat-id`, { method: 'POST' });
+    },
     // Backend SetPayoutProfileDto = { iban, bankAccountHolder } — nothing else
     async setPayoutProfile(id: string, dto: { iban: string; bankAccountHolder: string }): Promise<AdminBrand> {
       return fetcher<AdminBrand>(`/admin/brands/${id}/payout-profile`, {
@@ -28,15 +31,16 @@ export const adminApi = {
       });
     },
 
-    // Backend SetShippingProfileDto = { shippingCost, originCountry, avgShippingDays }.
+    // Backend SetShippingProfileDto = { shippingCost, freeShippingThreshold, originCountry, avgShippingDays }.
     // ⚠️ Full-replace PATCH despite the verb — every field is written on every call, so callers
-    // must always submit all three (pre-filled with current values), never a partial object.
+    // must always submit all four (pre-filled with current values), never a partial object; an
+    // omitted field is cleared. freeShippingThreshold: null = none, never 0.
     // shippingCost: null unsets it (falls back to the platform default rate); 0 is an explicit
     // free-shipping override; a positive number is the brand's flat rate. originCountry is a
     // 2-letter ISO-3166 code. The response does not echo these fields back (same gap as
     // setPayoutProfile above) — callers must update their own state optimistically.
     async setShippingProfile(id: string, dto: {
-      shippingCost: number | null; originCountry: string; avgShippingDays: number;
+      shippingCost: number | null; freeShippingThreshold: number | null; originCountry: string; avgShippingDays: number;
     }): Promise<AdminBrand> {
       return fetcher<AdminBrand>(`/admin/brands/${id}/shipping-profile`, {
         method: 'PATCH',
@@ -49,11 +53,16 @@ export const adminApi = {
     async updateStammdaten(id: string, dto: {
       legalName: string; addressStreet: string; addressPostalCode: string;
       addressCity: string; addressCountry: string; vatId?: string; taxNumber?: string;
-    }): Promise<AdminBrand> {
+    } & ManufacturerContact & SellerIdentity): Promise<AdminBrand> {
       return fetcher<AdminBrand>(`/admin/brands/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(dto),
       });
+    },
+
+    // 204, no body. 409 when the brand has no incomplete products.
+    async safetyReminder(brandId: string | number): Promise<void> {
+      return fetcher<void>(`/admin/brands/${brandId}/safety-reminder`, { method: 'POST' });
     },
 
     async export22f(id: string, period: string, format: 'csv' | 'json'): Promise<Blob> {
@@ -90,6 +99,10 @@ export const adminApi = {
         method: 'POST',
         body: reason ? JSON.stringify({ reason }) : undefined,
       });
+    },
+    // Plain array (no page): active products with incomplete GPSR data.
+    async safetyIncomplete(): Promise<SafetyIncompleteRow[]> {
+      return fetcher<SafetyIncompleteRow[]>('/admin/products/safety-incomplete');
     },
     async hide(id: string): Promise<void> {
       return fetcher<void>(`/admin/products/${id}/hide`, { method: 'POST' });

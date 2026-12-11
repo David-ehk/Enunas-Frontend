@@ -13,6 +13,27 @@ These rules are absolute. Follow them on every task without exception.
 
 ---
 
+## Company Brain (Obsidian Vault)
+
+Business context, decisions, and known issues live in the Obsidian vault, not in this repo:
+
+`C:\Users\david\OneDrive\Dokumente\Obsidian\Business\Enunas AI Operating System\`
+
+| Need | Where |
+|------|-------|
+| Vault rules (read first) | `CLAUDE.md` in the vault root |
+| Find the right department | `00_HOME/Knowledge Index.md` |
+| Decisions made by the user | `Enunas.md` → `## Decisions` (binding) |
+| Known issues (`ISS-xxxx`) | `12_ISSUES/` — list in `12_ISSUES/Issues.md` |
+| Legal and tax rules (UWG, claims, consumer law) | `14_TAX_AND_LEGAL/` |
+| How the vault maps to this code | `03_ENGINEERING/Code Repositories.md` |
+
+- When the user names an issue ID (e.g. "ISS-009"), the file is `12_ISSUES/ISS-0009 <title>.md` (four digits). Read it before changing code; it states the problem, the file, and what would solve it.
+- Before writing customer-facing claims (sustainability, quality, delivery, prices, legal), check `14_TAX_AND_LEGAL/` and the brand notes. Only make claims that are specific and provable.
+- Read the vault, but do not change its notes unless the user asks. Report what should be updated there instead (e.g. an issue's `status`). Never touch `Raw/`.
+
+---
+
 ## Checklist
 
 Before generating any code, verify:

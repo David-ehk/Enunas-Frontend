@@ -71,7 +71,7 @@ export const authApi = {
     });
   },
 
-  async resetPassword(data: { token: string; newPassword: string }): Promise<void> {
+  async resetPassword(data: { email: string; token: string; newPassword: string }): Promise<void> {
     return fetcher<void>('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify(data),

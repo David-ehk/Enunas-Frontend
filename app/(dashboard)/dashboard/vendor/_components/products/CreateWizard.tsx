@@ -12,6 +12,14 @@ import {
   EMPTY_WIZARD, type WizardData, type VariantRow, type WizardStep,
 } from './constants'
 import { LookPicker, toggleLookSelection } from './LookPicker'
+import FitFields from './FitFields'
+import { useProductSuggestions, SuggestionList } from './useProductSuggestions'
+import { garmentKindForType } from '@/lib/sizeChart'
+import { SafetySection } from '../../../_shared/SafetyFields'
+import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { safetyServerError } from '@/lib/safetyServerErrors'
+import { useSafetyForm } from '@/hooks/useSafetyForm'
+import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { returnPeriodError, duplicateVariants, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
 
 function StepIndicator({ step }: { step: WizardStep }) {
@@ -132,6 +140,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [variants, setVariants] = useState<VariantRow[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr]           = useState<string | null>(null)
+  const safety = useSafetyForm()
 
   // Batch add state
   const [batchColor, setBatchColor]   = useState<string>('BLACK')
@@ -149,6 +158,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [price, setPrice]                 = useState('')
   const [discountPrice, setDiscountPrice] = useState('')
   const [region, setRegion]               = useState('DE')
+
+  const suggest = useProductSuggestions({ category: data.category, gender: data.gender })
 
   function setField<K extends keyof WizardData>(k: K, v: WizardData[K]) {
     setData(d => ({ ...d, [k]: v }))
@@ -196,6 +207,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
     if (!data.originCountry.trim()) { setErr('Herkunftsland ist erforderlich.'); return false }
     if (!data.careInstructions.trim()) { setErr('Pflegehinweise sind erforderlich.'); return false }
     if (data.catalogueCategory.length === 0) { setErr('Mindestens eine Katalogart wählen.'); return false }
+    if (!safety.validate()) { setErr(SAFETY_BANNER); return false }
     const periodErr = returnPeriodError(data.returnPeriodDays)
     if (periodErr) { setErr(periodErr); return false }
     return true
@@ -236,6 +248,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
         })),
         completeTheLookEnabled: lookEnabled,
         completeTheLookProductIds: lookEnabled ? lookSelected.map(Number) : [],
+        ...safety.patch(),
       }
       const created = await brandApi.products.create(dto)
 
@@ -260,8 +273,15 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
 
       onCreated(created)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Produkt konnte nicht erstellt werden.'
-      setErr(msg)
+      const serverErr = safetyServerError(e)
+      if (serverErr) {
+        safety.applyServerError(e)
+        const field = Object.keys(serverErr.fieldErrors)[0]
+        setErr(`Produktsicherheit: ${safetyFieldLabel(field)} ist ungültig (Schritt Grunddaten).`)
+      } else {
+        const msg = e instanceof Error ? e.message : 'Produkt konnte nicht erstellt werden.'
+        setErr(msg)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -320,7 +340,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                   Bilder nach Erstellung hochladen
                 </p>
                 <p className="text-[11px] text-[#C0C0BC] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                  JPG, PNG, WebP · max. 10 MB je Bild · bis zu 8 Bilder
+                  JPG, PNG, WebP · max. {MAX_PRODUCT_IMAGE_MB} MB je Bild · bis zu 8 Bilder
                 </p>
               </div>
             </div>
@@ -328,7 +348,16 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Produktname *</label>
-                <input className={INPUT} value={data.name} onChange={e => setField('name', e.target.value)} placeholder="z.B. Essentials Hoodie" style={{ fontFamily: 'var(--font-league-spartan)' }} />
+                <input className={INPUT} value={data.name} onChange={e => { setField('name', e.target.value); suggest.onType(e.target.value) }} placeholder="z.B. Essentials Hoodie" autoComplete="off" style={{ fontFamily: 'var(--font-league-spartan)' }} />
+                <SuggestionList
+                  suggestions={suggest.suggestions}
+                  onPick={s => { setData(d => ({ ...d, name: s.name, description: s.description })); suggest.clear() }}
+                />
+                {suggest.limited && (
+                  <p className="text-[11px] text-[#6B6B6B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    Das Tageslimit für Vorschläge ist erreicht. Du kannst Name und Beschreibung wie gewohnt eintippen.
+                  </p>
+                )}
               </div>
               <div className="col-span-2">
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Beschreibung *</label>
@@ -358,7 +387,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               </div>
               <div>
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Produkttyp</label>
-                <select className={INPUT} value={data.productType} onChange={e => setField('productType', e.target.value)} style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <select className={INPUT} value={data.productType} onChange={e => { const t = e.target.value; setData(d => ({ ...d, productType: t, garmentKind: garmentKindForType(t), sizeChartId: undefined })) }} style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {PRODUCT_TYPES.map(t => <option key={t} value={t}>{productTypeLabel(t)}</option>)}
                 </select>
               </div>
@@ -371,6 +400,14 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                 />
               </div>
             </div>
+
+            <FitFields
+              gender={data.gender}
+              value={{ garmentKind: data.garmentKind, fit: data.fit, sizeChartId: data.sizeChartId ?? null }}
+              onChange={({ sizeChartId, ...rest }) => setData(d => ({
+                ...d, ...rest, ...(sizeChartId !== undefined && { sizeChartId: sizeChartId ?? undefined }),
+              }))}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -434,6 +471,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Inspirationsgeschichte</label>
               <textarea rows={2} className={INPUT} value={data.inspirationStory} onChange={e => setField('inspirationStory', e.target.value)} placeholder="Was inspirierte dieses Produkt?" style={{ fontFamily: 'var(--font-league-spartan)', resize: 'vertical' }} />
             </div>
+
+            <SafetySection value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu />
 
             {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 

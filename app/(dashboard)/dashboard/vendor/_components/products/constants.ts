@@ -2,6 +2,7 @@
 // single 2,420-line Products.tsx (Sep 2026). See ../Products.tsx for how the pieces fit together.
 
 import type { PriceInputMode } from '@/types/api'
+import type { ChartKind, ProductFit } from '@/lib/sizeChart'
 
 export const CATALOGUE_OPTS = [
   { id: 'STREETWEAR',   label: 'Streetwear' },
@@ -82,6 +83,10 @@ export interface WizardData {
   releaseDate: string
   returnPeriodDays: number
   catalogueCategory: string[]
+  garmentKind: ChartKind
+  fit: ProductFit
+  /** Left out (undefined) means: the brand default applies. */
+  sizeChartId?: number
 }
 
 export interface VariantRow {
@@ -106,6 +111,8 @@ export const EMPTY_WIZARD: WizardData = {
   releaseDate: '',
   returnPeriodDays: 14,
   catalogueCategory: [],
+  garmentKind: 'TOP',
+  fit: 'REGULAR',
 }
 
 // The Look step is optional — it can be skipped straight through to the review.

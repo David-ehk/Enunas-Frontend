@@ -12,15 +12,17 @@ import type { NavTarget } from './BusinessOverview'
 import BusinessEntries from './BusinessEntries'
 import BusinessRecurring from './BusinessRecurring'
 import BusinessExcluded from './BusinessExcluded'
+import PstgReport from './PstgReport'
 import { cn } from '@/lib/utils'
 
-type View = 'overview' | 'entries' | 'recurring' | 'excluded'
+type View = 'overview' | 'entries' | 'recurring' | 'excluded' | 'pstg'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview',  label: 'Übersicht' },
   { id: 'entries',   label: 'Einträge' },
   { id: 'recurring', label: 'Wiederkehrende Kosten' },
   { id: 'excluded',  label: 'Ausgeschlossene Bestellungen' },
+  { id: 'pstg',      label: 'PStTG-Bericht' },
 ]
 
 function ExportControl() {
@@ -79,6 +81,7 @@ export default function Business({ orders, onNavigate }: { orders: ApiOrder[]; o
       {view === 'entries'   && <BusinessEntries />}
       {view === 'recurring' && <BusinessRecurring />}
       {view === 'excluded'  && <BusinessExcluded orders={orders} />}
+      {view === 'pstg'      && <PstgReport />}
     </div>
   )
 }

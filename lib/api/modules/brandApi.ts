@@ -1,6 +1,7 @@
+import type { ChartKind, ProductFit } from '@/lib/sizeChart'
 import { fetcher } from '../fetcher'
 import { isRevenueOrder } from '@/lib/brandRevenue'
-import type { ProductStatus, ApiBrandPartner, AdminApiProduct, AdminApiVariant, ApiOrder, ApiListing, ApiProductImage, AdminPayout } from '@/types/api'
+import type { ProductStatus, ApiBrandPartner, ManufacturerContact, SellerIdentity, AdminApiProduct, AdminApiVariant, ApiOrder, ApiListing, ApiProductImage, AdminPayout } from '@/types/api'
 
 export interface CreateProductVariantDto {
   color: string
@@ -10,7 +11,7 @@ export interface CreateProductVariantDto {
   weightGrams: number
 }
 
-export interface CreateProductDto {
+export interface CreateProductDto extends ManufacturerContact {
   name: string
   description: string
   inspirationStory?: string
@@ -24,17 +25,23 @@ export interface CreateProductDto {
   releaseDate?: string
   returnPeriodDays?: number
   catalogueCategory: string[]
+  /** Attach one of the brand's charts. Left out: the brand default applies. */
+  sizeChartId?: number
+  garmentKind?: ChartKind
+  fit?: ProductFit
   completeTheLookEnabled: boolean
   completeTheLookProductIds: number[]
   variants: CreateProductVariantDto[]
+  safetyInformation?: string
+  producerGuaranteeYears?: number
 }
 
 // `status` is not part of CreateProductDto, but PUT /products/update/{id} accepts it — the
 // backend's own 409 on delete tells the brand to "set its status to ARCHIVED instead".
 export type UpdateProductDto = Partial<
   Omit<CreateProductDto, 'variants' | 'gender' | 'productType' | 'category'>
-> & { status?: ProductStatus }
-export interface RegisterBrandPartnerDto {
+> & { status?: ProductStatus; /** Detach the chart: a missing sizeChartId means unchanged. */ clearSizeChart?: boolean }
+export interface RegisterBrandPartnerDto extends SellerIdentity {
   email: string
   password: string
   brandName: string
@@ -53,7 +60,7 @@ export interface RegisterBrandPartnerDto {
 // Logo/Hero werden NICHT über logoUrl/heroImageUrl gesetzt (Jackson verwirft unbekannte Felder
 // still, PATCH gibt 200 ohne Persistierung) — sondern über die storageKey aus dem Presign-Flow
 // (POST /brandpartner/media/upload-url). Live gegen Produktion verifiziert.
-export type UpdateBrandPartnerDto = {
+export type UpdateBrandPartnerDto = ManufacturerContact & SellerIdentity & {
   description?: string
   logoStorageKey?: string
   heroStorageKey?: string
@@ -88,6 +95,9 @@ export interface CreateListingDto {
   priceInputMode: 'GROSS' | 'NET'
   currency?: string
   region?: string
+  dropDate?: string
+  availableFrom?: string
+  availableUntil?: string
 }
 // Backend UpdateListingDto: kein variantId/currency — Preis, Modus, discountPrice, active, region.
 export interface UpdateListingDto {

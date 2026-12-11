@@ -5,6 +5,7 @@ import { brandApi } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, ApiProductColor, ApiProductImage } from '@/types/api'
 import { SectionCard, Loader } from '../../../admin/_components/shared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
+import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { Star, Trash2 } from 'lucide-react'
 import { COLOR_LABELS, COLOR_SWATCHES } from './constants'
 
@@ -131,6 +132,16 @@ export default function ImagesSection({
       <div className="p-6 space-y-6">
         {loading ? <Loader /> : (
           <>
+            <div className="border border-[#E8E8E8] bg-[#F5F5F0] px-3 py-2.5 text-[11px] text-[#2D2D2D] leading-relaxed"
+              style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              <p className="uppercase tracking-[0.12em] text-[10px] font-medium mb-1">Anforderungen an jedes Bild</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>Höchstens {MAX_PRODUCT_IMAGE_MB} MB pro Bild. Größere Dateien werden abgelehnt, das hält die Seite schnell.</li>
+                <li>JPG, PNG oder WebP. WebP oder JPG mit Qualität 80 sind meist klein genug.</li>
+                <li>Hochformat (3:4) passt am besten zur Produktseite. Etwa 1200 × 1600 px reicht.</li>
+              </ul>
+            </div>
+
             {showNudge && (
               <p className="text-[11px] text-[#7A5C1E] bg-[#7A5C1E]/8 border border-[#7A5C1E]/20 px-3 py-2"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -214,8 +225,8 @@ export default function ImagesSection({
                   <div className="max-w-xs">
                     <ImageDropzone
                       label={groupImages.length > 0 ? 'Weiteres Bild hinzufügen' : 'Bild hinzufügen'}
-                      hint="JPG, PNG, WebP · max. 10 MB"
-                      maxSizeMB={10}
+                      hint={`JPG, PNG, WebP · max. ${MAX_PRODUCT_IMAGE_MB} MB je Bild`}
+                      maxSizeMB={MAX_PRODUCT_IMAGE_MB}
                       aspect="aspect-[3/4]"
                       getUploadUrl={(contentType, contentLength) => brandApi.images.getUploadUrl(product.id, contentType, contentLength)}
                       onUploaded={uploadFor(group.id)}

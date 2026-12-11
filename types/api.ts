@@ -1,4 +1,6 @@
 export type UserRole = 'CUSTOMER' | 'BRAND_PARTNER' | 'ADMIN';
+import type { ChartKind, ProductFit, SizeChart } from '@/lib/sizeChart';
+
 export type BrandStatus = 'PENDING' | 'PENDING_REVIEW' | 'APPROVED' | 'ACTIVE' | 'REJECTED' | 'VERIFIED' | 'SUSPENDED';
 // The backend returns ACTIVE for a live product — APPROVED is a lifecycle event
 // (POST /admin/products/{id}/approve), not a resting state. Both are accepted
@@ -273,6 +275,26 @@ export interface ApiCompleteTheLookItem {
   images: string[];
 }
 
+export interface ProductSafety {
+  manufacturerName: string | null;
+  manufacturerAddress: string | null;
+  manufacturerEmail: string | null;
+  euResponsibleName: string | null;
+  euResponsibleAddress: string | null;
+  euResponsibleEmail: string | null;
+  safetyInformation: string | null;
+  complete: boolean;
+}
+
+export interface SafetyIncompleteRow {
+  productId: number;
+  productName: string;
+  brandId: number;
+  brandName: string;
+  missingFields: string[];
+  safetyReminderSentAt: string | null;
+}
+
 export interface ApiProduct {
   id: string;
   name: string;
@@ -303,6 +325,16 @@ export interface ApiProduct {
   /** Where it is worn, e.g. TOP, BOTTOM or OUTERWEAR. */
   outfitSlot?: string;
   gender?: string;
+  /** TOP or BOTTOM; null until the brand sets it. */
+  garmentKind?: ChartKind | null;
+  fit?: ProductFit | null;
+  /** Only the chart attached to this product. */
+  sizeChartId?: number | null;
+  /** The chart that applies. Filled on detail routes, null in lists. Null on a detail page: use the generic chart. */
+  sizeChart?: SizeChart | null;
+  /** GPSR data resolved by the backend. Detail responses only; null in lists. */
+  productSafety?: ProductSafety | null;
+  producerGuaranteeYears?: number | null;
   images: string[];
   /** Same images as `images`, but each carrying its colourway link + primary flag. Present only
    *  once the backend returns per-image colour metadata; consumers that only need URLs keep
@@ -374,7 +406,7 @@ export interface ApiOrderItem {
 // Why a shipping line has the amount it has: the brand has no config and the platform fallback
 // applied (GLOBAL_DEFAULT), the brand's own positive flat rate applied (BRAND_FLAT_RATE), or the
 // brand explicitly configured €0.00 (BRAND_FREE_SHIPPING).
-export type ShippingCalculationMethod = 'GLOBAL_DEFAULT' | 'BRAND_FLAT_RATE' | 'BRAND_FREE_SHIPPING';
+export type ShippingCalculationMethod = 'GLOBAL_DEFAULT' | 'BRAND_FLAT_RATE' | 'BRAND_FREE_SHIPPING' | 'BRAND_FREE_SHIPPING_THRESHOLD';
 
 // One brand's shipping line — a cart/order spanning multiple brands gets one of these per
 // brand, charged independently; never merged into a single flat fee. On an order this is
@@ -487,6 +519,8 @@ export interface LiveOffer {
   offerPrice: number;
   /** Monotonic time (performance.now()) at which it expires; already past for an expired one. */
   deadline: number;
+  /** Full length of the offer window, for the progress bar only. */
+  windowMs: number;
 }
 
 // 'pending' = not eligible yet (ask again); null = there is no offer to show.
@@ -499,7 +533,23 @@ export interface ApiWardrobeItem {
   addedAt: string;
 }
 
-export interface ApiBrandPartner {
+export interface ManufacturerContact {
+  manufacturerName?: string | null;
+  manufacturerAddress?: string | null;
+  manufacturerEmail?: string | null;
+  euResponsibleName?: string | null;
+  euResponsibleAddress?: string | null;
+  euResponsibleEmail?: string | null;
+}
+
+export interface SellerIdentity {
+  sellerType?: 'INDIVIDUAL' | 'ENTITY' | null;
+  dateOfBirth?: string | null;
+  taxIdentificationNumber?: string | null;
+  businessRegistrationNumber?: string | null;
+}
+
+export interface ApiBrandPartner extends ManufacturerContact, SellerIdentity {
   id: string;
   userId: string;
   brandName: string;
@@ -552,7 +602,7 @@ export interface BrandOrder {
 // Mirrors backend BrandPartnerResponseDto (email comes as userEmail/contactEmail).
 // iban/bankAccountHolder are NOT echoed by the backend — kept optional for local display
 // after the admin saves a payout profile.
-export interface AdminBrand {
+export interface AdminBrand extends ManufacturerContact, SellerIdentity {
   id: string;
   brandName: string;
   email?: string;
@@ -570,6 +620,8 @@ export interface AdminBrand {
   addressCity?: string;
   addressCountry?: string;
   vatId?: string;
+  vatIdVerifiedAt?: string | null;
+  vatIdVerificationResult?: string | null;
   taxNumber?: string;
   domestic?: boolean;
   updatedAt?: string;
@@ -579,6 +631,8 @@ export interface AdminBrand {
   // "not configured" (falls back to the platform default); 0 means explicit free shipping;
   // a positive number is the brand's flat rate. Three distinct states — never collapse them.
   shippingCost?: number | null;
+  // Free-shipping threshold in EUR; null = none. Same client-side-only origin as shippingCost.
+  freeShippingThreshold?: number | null;
   originCountry?: string;
   avgShippingDays?: number;
 }
@@ -694,6 +748,9 @@ export interface ApiListing {
   currency?: string;
   active?: boolean;
   region?: string;
+  dropDate?: string;
+  availableFrom?: string;
+  availableUntil?: string;
   createdAt: string;
 }
 

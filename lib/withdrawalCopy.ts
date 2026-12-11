@@ -1,0 +1,57 @@
+// All wording of the withdrawal function ("Vertrag widerrufen", ISS-0013). PLACEHOLDERS until the
+// lawyer has reviewed them — keep every string here so it changes in one place.
+export const withdrawalCopy = {
+  labels: {
+    action: 'Vertrag widerrufen',
+    confirm: 'Widerruf bestätigen',
+    received: 'Dein Widerruf ist eingegangen',
+  },
+  groups: {
+    recorded: 'Dein Widerruf ist erfasst. Wir melden uns zur Erstattung bzw. Rücksendung.',
+    // {returnNumbers} is replaced with the comma-separated return numbers.
+    returning: 'Rücksendung angelegt: {returnNumbers}. Die Anleitung zur Rücksendung findest du in der Bestätigungs-E-Mail.',
+  },
+  status: {
+    NOT_SHIPPED: 'noch nicht versendet, wir erstatten nach Prüfung',
+    SHIPPED: 'unterwegs',
+    DELIVERED: 'zugestellt, Rücksendung folgt',
+  },
+  // {date} is replaced with the formatted deadline.
+  reason: {
+    CANCELLED: 'Storniert',
+    ALREADY_WITHDRAWN: 'Bereits widerrufen',
+    ALREADY_RETURNED: 'Bereits zurückgegeben',
+    DEADLINE_PASSED: 'Widerrufsfrist abgelaufen am {date}',
+    unknown: 'Nicht widerrufbar',
+  },
+  page: {
+    title: 'Vertrag widerrufen',
+    intro: 'Gib deine Bestellnummer und die E-Mail-Adresse der Bestellung ein. Du brauchst dafür kein Kundenkonto.',
+    orderNumber: 'Bestellnummer',
+    email: 'E-Mail',
+    note: 'Anmerkung (optional)',
+    lookup: 'Bestellung suchen',
+    pickItems: 'Welche Artikel möchtest du widerrufen?',
+    next: 'Weiter',
+    back: 'Zurück',
+    summary: 'Dein Widerruf im Überblick',
+    noteLabel: 'Deine Anmerkung',
+    waiting: 'Bitte warten…',
+    confirmationMail: 'Wir haben dir eine Bestätigung per E-Mail geschickt.',
+    orderLabel: 'Bestellung',
+    quantity: 'Menge',
+  },
+  errors: {
+    notFound: 'Wir finden keine Bestellung zu diesen Angaben.',
+    unpaid: 'Die Bestellung ist noch nicht bezahlt.',
+    blocked: 'Mindestens ein Artikel kann nicht widerrufen werden.',
+    tooMany: 'Zu viele Versuche, bitte später erneut.',
+    generic: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+  },
+  admin: {
+    refunded: 'erstattet',
+    refundConfirm: 'Hat der Brand bestätigt, dass nichts versendet wurde?',
+    notFound: 'Dieser Widerruf existiert nicht mehr. Die Liste wird neu geladen.',
+    refundFailed: 'Erstattung fehlgeschlagen. Bitte versuche es erneut.',
+  },
+} as const

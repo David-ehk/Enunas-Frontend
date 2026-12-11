@@ -220,7 +220,7 @@ export function hasMeasurements(m: MeasurementTexts): boolean {
 }
 
 /** The product's size for a chart row, if it can go in the cart now (sold in it, not sold out). */
-export function addableSize(chartSize: FitSize, offered: { size: string; unavailable: boolean }[]): string | undefined {
-  const hit = offered.find(o => o.size.toUpperCase() === chartSize)
+export function addableSize(chartSize: string, offered: { size: string; unavailable: boolean }[]): string | undefined {
+  const hit = offered.find(o => o.size.toUpperCase() === chartSize.toUpperCase())
   return hit && !hit.unavailable ? hit.size : undefined
 }

@@ -75,6 +75,11 @@ function toNewProduct(p: ApiProduct): PdpProduct {
     // be hardcoded null, which silently blanked the badge and the "Geschlecht" spec row on every
     // product no matter what the brand picked at creation.
     gender: GENDERS.includes(p.gender as Gender) ? (p.gender as Gender) : null,
+    garmentKind: p.garmentKind ?? null,
+    fit: p.fit ?? null,
+    sizeChart: p.sizeChart ?? null,
+    productSafety: p.productSafety ?? null,
+    producerGuaranteeYears: p.producerGuaranteeYears ?? null,
     id: parseInt(p.id) || 0,
     images: p.images ?? [],
     imageObjects: p.imageObjects,

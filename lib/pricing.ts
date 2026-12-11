@@ -5,17 +5,74 @@
 /** The backend's GLOBAL_DEFAULT shipping rate, charged once per brand in the order. */
 export const STANDARD_SHIPPING = 5
 
+export interface BrandShipping { cost: number; freeShippingThreshold: number | null }
+
+/** What a brand is priced at when its own profile is unknown: the standard rate, no threshold. */
+export const DEFAULT_BRAND_SHIPPING: BrandShipping = { cost: STANDARD_SHIPPING, freeShippingThreshold: null }
+
 /**
- * Pre-address placeholder only. The backend prices shipping per brand
- * (GLOBAL_DEFAULT / BRAND_FLAT_RATE / BRAND_FREE_SHIPPING) and POST /orders/preview is the
- * authoritative answer the moment an address exists — this is what the summary shows before
- * then. It mirrors the default rule, one rate per brand, so a multi-brand cart does not jump
- * from one shipping line to several at checkout. A brand's own flat or free rate can still move
- * the confirmed figure. There is deliberately no order-value free-shipping threshold: the backend
- * has no such rule, and promising one the checkout will not honour is worse than an estimate.
+ * A brand's own flat rate from the public profile, which shows the platform default for a brand
+ * without one. The default therefore reads as "not set" (null): the admin form must not turn it
+ * into an explicit rate on save.
  */
-export function estimateShipping(items: { brand: string }[]): number {
-  return new Set(items.map(i => i.brand)).size * STANDARD_SHIPPING
+export function ownShippingCost(publicCost: number): number | null {
+  return publicCost === STANDARD_SHIPPING ? null : publicCost
+}
+
+export interface BrandShippingLine {
+  brand: string
+  subtotal: number
+  cost: number
+  free: boolean
+  /** Amount still missing for free shipping; 0 once reached, null when the brand has no threshold. */
+  remaining: number | null
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * One shipping line per brand in the cart. The brand's own rate applies, and its free-shipping
+ * threshold is reached at >= (subtotal equal to the threshold ships free). A brand without a
+ * loaded profile falls back to the standard rate and no threshold.
+ */
+export function brandShippingLines(
+  items: { brand: string; price: number; quantity: number }[],
+  profiles: Record<string, BrandShipping | undefined>,
+): BrandShippingLine[] {
+  const subtotals = new Map<string, number>()
+  for (const i of items) {
+    subtotals.set(i.brand, (subtotals.get(i.brand) ?? 0) + i.price * i.quantity)
+  }
+  return [...subtotals].map(([brand, raw]) => {
+    const subtotal = cents(raw)
+    const profile = profiles[brand] ?? DEFAULT_BRAND_SHIPPING
+    const threshold = profile.freeShippingThreshold
+    const reached = threshold != null && subtotal >= threshold
+    const free = reached || profile.cost === 0
+    return {
+      brand,
+      subtotal,
+      cost: free ? 0 : profile.cost,
+      free,
+      remaining: threshold == null ? null : reached ? 0 : cents(threshold - subtotal),
+    }
+  })
+}
+
+export interface ShippingEstimate { lines: BrandShippingLine[]; total: number }
+
+/**
+ * Pre-address estimate only. The backend prices shipping per brand and POST /orders/preview is
+ * the authoritative answer the moment an address exists. Lines are per brand (own rate and
+ * optional free-shipping threshold); a brand whose profile has not loaded counts at the standard
+ * rate, so a multi-brand cart does not jump from one shipping line to several at checkout.
+ */
+export function shippingEstimate(
+  items: { brand: string; price: number; quantity: number }[],
+  profiles: Record<string, BrandShipping | undefined>,
+): ShippingEstimate {
+  const lines = brandShippingLines(items, profiles)
+  return { lines, total: cents(lines.reduce((sum, l) => sum + l.cost, 0)) }
 }
 
 /**

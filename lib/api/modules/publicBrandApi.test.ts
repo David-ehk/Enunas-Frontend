@@ -50,3 +50,43 @@ describe('publicBrandApi.getBySlug', () => {
     await expect(publicBrandApi.getBySlug('claude-testmarke-0109')).rejects.toBeInstanceOf(FetchError)
   })
 })
+
+describe('publicBrandApi.getShipping', () => {
+  it('reads the shipping block from the slug of the brand name', async () => {
+    const spy = vi.fn().mockResolvedValue(jsonResponse({ ...brand, shipping: { cost: 4.9, freeShippingThreshold: 80 } }))
+    vi.stubGlobal('fetch', spy)
+    await expect(publicBrandApi.getShipping('Müller Mode')).resolves.toEqual({ cost: 4.9, freeShippingThreshold: 80 })
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/brands/slug/mueller-mode/public-profile')
+  })
+
+  it('falls back to the standard rate when the block is missing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(brand)))
+    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
+  })
+
+  it('falls back on 404', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 404, message: 'x' }, 404)))
+    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
+  })
+
+  it('falls back on server errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 500, message: 'x' }, 500)))
+    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
+  })
+})
+
+describe('publicBrandApi.getShippingOrNull', () => {
+  it('returns the shipping block', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ ...brand, shipping: { cost: 4.9, freeShippingThreshold: 80 } })))
+    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toEqual({ cost: 4.9, freeShippingThreshold: 80 })
+  })
+
+  it('returns null when the block is missing, on 404 and on server errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(brand)))
+    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 404, message: 'x' }, 404)))
+    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 500, message: 'x' }, 500)))
+    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
+  })
+})

@@ -69,4 +69,18 @@ describe('toUpsellOffer', () => {
   it('treats a lost roll as final', () => {
     expect(toUpsellOffer({ eligible: false, status: 'NOT_ELIGIBLE' }, 0)).toBeNull()
   })
+
+  // ISS-0032: the progress bar's full length is the server's window, not a frontend constant.
+  it('takes the window from expiresAt − offeredAt', () => {
+    expect(live({ ...offered, offeredAt: '2026-11-26T14:05:00Z' }).windowMs).toBe(5 * 60 * 1000)
+  })
+
+  it('falls back to 10 minutes when offeredAt is missing (old backend)', () => {
+    expect(live(offered).windowMs).toBe(10 * 60 * 1000)
+  })
+
+  it('falls back to 10 minutes when the window would not be positive', () => {
+    expect(live({ ...offered, offeredAt: '2026-11-26T14:10:00Z' }).windowMs).toBe(10 * 60 * 1000)
+    expect(live({ ...offered, offeredAt: 'not a date' }).windowMs).toBe(10 * 60 * 1000)
+  })
 })

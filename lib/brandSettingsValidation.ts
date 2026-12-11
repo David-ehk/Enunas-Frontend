@@ -1,3 +1,5 @@
+import { namesAfter } from '@/lib/api/serverMessages'
+
 /** The stored form of a VAT id: no whitespace, upper case. */
 export function normalizeVatId(value: string): string {
   return value.replace(/\s+/g, '').toUpperCase()
@@ -23,4 +25,92 @@ export function postalCodeError(value: string, country: string): string | null {
 /** Social handles are stored without the leading "@" the input's placeholder suggests. */
 export function normalizeSocialHandle(value: string): string {
   return value.trim().replace(/^@+/, '')
+}
+
+// ---- Seller identity for the platform tax report (ISS-0023/0024) ----
+
+/** Mirrors the backend flag app.tax.seller-identity-required; passed to identityErrors by the callers. */
+export const IDENTITY_REQUIRED = false
+
+export type SellerType = 'INDIVIDUAL' | 'ENTITY'
+
+export interface IdentityForm {
+  sellerType: SellerType | ''
+  dateOfBirth: string
+  taxIdentificationNumber: string
+  businessRegistrationNumber: string
+}
+
+export type IdentityField = keyof IdentityForm
+
+export const EMPTY_IDENTITY: IdentityForm = { sellerType: '', dateOfBirth: '', taxIdentificationNumber: '', businessRegistrationNumber: '' }
+
+const MISSING_PREFIX = 'Seller identity incomplete, missing: '
+
+/** Field names from a 400 "Seller identity incomplete, missing: a, b"; [] for any other message. */
+export function parseMissingIdentity(serverMessage: string): string[] {
+  if (!serverMessage.startsWith(MISSING_PREFIX)) return []
+  return namesAfter(serverMessage, MISSING_PREFIX)
+}
+
+/** Field errors keyed by field. `today` is YYYY-MM-DD. Fields are mandatory only when `required`. */
+export function identityErrors(f: IdentityForm, today: string, required = false): Partial<Record<IdentityField, string>> {
+  const errs: Partial<Record<IdentityField, string>> = {}
+  const tin = f.taxIdentificationNumber.trim()
+  const brn = f.businessRegistrationNumber.trim()
+  if (required) {
+    if (!f.sellerType) errs.sellerType = 'Bitte auswählen.'
+    if (!tin) errs.taxIdentificationNumber = 'Pflichtangabe.'
+    if (f.sellerType === 'INDIVIDUAL' && !f.dateOfBirth) errs.dateOfBirth = 'Pflichtangabe.'
+    if (f.sellerType === 'ENTITY' && !brn) errs.businessRegistrationNumber = 'Pflichtangabe.'
+  }
+  if (tin.length > 64) errs.taxIdentificationNumber = 'Maximal 64 Zeichen.'
+  if (f.sellerType === 'ENTITY' && brn.length > 64) errs.businessRegistrationNumber = 'Maximal 64 Zeichen.'
+  // The other type's value is not shown in the form, so it is ignored, never an error.
+  if (f.sellerType === 'INDIVIDUAL' && f.dateOfBirth > today) errs.dateOfBirth = 'Das Datum darf nicht in der Zukunft liegen.'
+  return errs
+}
+
+export type IdentityBody = Partial<Record<Exclude<IdentityField, 'sellerType'>, string>> & { sellerType?: SellerType }
+
+/** Whether the field belongs to the selected seller type (the other type's input is hidden). */
+function fieldApplies(k: IdentityField, form: IdentityForm): boolean {
+  if (k === 'dateOfBirth') return form.sellerType === 'INDIVIDUAL'
+  if (k === 'businessRegistrationNumber') return form.sellerType === 'ENTITY'
+  return true
+}
+
+export const IDENTITY_FIELDS: IdentityField[] = ['sellerType', 'dateOfBirth', 'taxIdentificationNumber', 'businessRegistrationNumber']
+
+/** Body with the filled fields that differ from `original` (default: nothing stored, i.e. every filled field). */
+export function identityPatch(form: IdentityForm, original: IdentityForm = EMPTY_IDENTITY): IdentityBody {
+  const out: IdentityBody = {}
+  for (const k of IDENTITY_FIELDS) {
+    if (!fieldApplies(k, form)) continue
+    const v = form[k].trim()
+    if (v && v !== original[k].trim()) Object.assign(out, { [k]: v })
+  }
+  return out
+}
+
+/** Splits a 400's missing names into fields the form has and names it does not (shown as a general error). */
+export function splitMissingIdentity(serverMessage: string): { known: IdentityField[]; unknown: string[] } {
+  const names = parseMissingIdentity(serverMessage)
+  const isField = (n: string): n is IdentityField => IDENTITY_FIELDS.some(f => f === n)
+  return { known: names.filter(isField), unknown: names.filter(n => !isField(n)) }
+}
+
+/** Field errors ("Bitte angeben.") for the fields a 400 reported missing, plus how many names the form lacks. */
+export function identityServerErrors(serverMessage: string): { fieldErrors: Partial<Record<IdentityField, string>>; unknownCount: number } {
+  const { known, unknown } = splitMissingIdentity(serverMessage)
+  return { fieldErrors: Object.fromEntries(known.map(f => [f, 'Bitte angeben.'])), unknownCount: unknown.length }
+}
+
+// Blank = no free-shipping threshold (null). Anything below 0.01 is invalid: 0 would mean "always free".
+export function parseFreeShippingThreshold(raw: string): { ok: true; value: number | null } | { ok: false } {
+  const cleaned = raw.trim().replace(',', '.')
+  if (cleaned === '') return { ok: true, value: null }
+  const value = Number(cleaned)
+  if (!Number.isFinite(value) || value < 0.01) return { ok: false }
+  return { ok: true, value }
 }

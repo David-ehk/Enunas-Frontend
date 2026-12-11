@@ -7,6 +7,8 @@ import {
   type ChartRow, type FitGender, type FitSize, type GarmentKind, type ProductGender,
 } from '@/lib/fitFinder'
 import { cn } from '@/lib/utils'
+import type { SizeChart, ProductFit } from '@/lib/sizeChart'
+import BrandChartTable from './BrandChartTable'
 
 const range = ([a, b]: [number, number]) => `${a}–${b}`
 
@@ -32,9 +34,12 @@ interface SizeGuideSheetProps {
   /** The product's sizes in the selected colour, to put a row straight in the cart. */
   offered: { size: string; unavailable: boolean }[]
   onAddToCart: (size: string) => void
+  /** The brand's chart for this product. Without one, the general Enunas chart is shown. */
+  chart?: SizeChart | null
+  fit?: ProductFit | null
 }
 
-export default function SizeGuideSheet({ open, onOpenChange, productGender, kind, offered, onAddToCart }: SizeGuideSheetProps) {
+export default function SizeGuideSheet({ open, onOpenChange, productGender, kind, offered, onAddToCart, chart: brandChart, fit }: SizeGuideSheetProps) {
   // Opens on the product's own chart; unisex runs like men's sizes.
   const ownChart = productGender ? chartFor('women', productGender) : null
   const [gender, setGender] = useState<FitGender>(() => ownChart ?? 'women')
@@ -46,6 +51,14 @@ export default function SizeGuideSheet({ open, onOpenChange, productGender, kind
   const add = (size: string) => {
     onOpenChange(false)
     onAddToCart(size)
+  }
+
+  if (brandChart) {
+    return (
+      <InfoSheet open={open} onOpenChange={onOpenChange} title="Größentabelle">
+        <BrandChartTable chart={brandChart} fit={fit} offered={offered} onAdd={add} />
+      </InfoSheet>
+    )
   }
 
   return (

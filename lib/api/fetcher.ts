@@ -44,6 +44,8 @@ export class FetchError extends Error {
     public readonly code?: string,
     /** Request path the backend echoed back, for logs. */
     public readonly path?: string,
+    /** The parsed JSON error body, for callers that need extra fields. Undefined when not JSON. */
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = 'FetchError';
@@ -62,6 +64,10 @@ export async function fetcher<T>(path: string, options: FetchOptions = {}): Prom
 
   if (extraHeaders) {
     Object.assign(headers, extraHeaders);
+  }
+  // A file upload: the browser has to set the multipart type itself, boundary included.
+  if (typeof FormData !== 'undefined' && rest.body instanceof FormData) {
+    delete headers['Content-Type'];
   }
 
   // Whether this request actually carried a token. The backend now answers an unauthenticated
@@ -93,8 +99,10 @@ export async function fetcher<T>(path: string, options: FetchOptions = {}): Prom
     let serverMessage: string | undefined;
     let code: string | undefined;
     let path: string | undefined;
+    let body: unknown;
     try {
       const json = JSON.parse(text);
+      body = json;
       serverMessage = json.message || json.error || undefined;
       // Absent, not null, on errors without one — so only a real non-empty string counts.
       code = typeof json.code === 'string' && json.code ? json.code : undefined;
@@ -106,6 +114,7 @@ export async function fetcher<T>(path: string, options: FetchOptions = {}): Prom
       serverMessage,
       code,
       path,
+      body,
     );
   }
 

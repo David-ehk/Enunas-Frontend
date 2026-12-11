@@ -6,13 +6,11 @@ import Navbar from '@/app/Homepage/components/navbar'
 import Footer from '@/app/Homepage/components/footer'
 import { authApi } from '@/lib/api/modules/authApi'
 import { FetchError } from '@/lib/api'
-import { validateResetInput } from '@/lib/passwordReset'
+import PrimaryButton from '@/components/ui/PrimaryButton'
+import { validateResetInput, resetErrorMessage } from '@/lib/passwordReset'
 
 const inputClass =
   'w-full border border-enunas-gray-light px-4 py-3 text-[14px] text-enunas-black placeholder-enunas-gray-medium focus:outline-none focus:border-enunas-purple transition-colors duration-200'
-
-const buttonClass =
-  'w-full bg-enunas-purple text-white py-4 font-cormorant text-[18px] tracking-[0.06em] hover:bg-enunas-purple-dark transition-colors duration-300 ease-out-expo disabled:opacity-60 disabled:cursor-not-allowed'
 
 type Step = 'email' | 'code' | 'done'
 
@@ -45,7 +43,7 @@ export default function PasswortVergessenPage() {
 
   const submitReset = async (e: React.FormEvent) => {
     e.preventDefault()
-    const problem = validateResetInput({ code, password, repeat })
+    const problem = validateResetInput({ email, code, password, repeat })
     if (problem) {
       setError(problem)
       return
@@ -53,10 +51,10 @@ export default function PasswortVergessenPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await authApi.resetPassword({ token: code.trim(), newPassword: password })
+      await authApi.resetPassword({ email: email.trim(), token: code.trim(), newPassword: password })
       setStep('done')
-    } catch {
-      setError('Der Code ist ungültig oder abgelaufen. Bitte fordere einen neuen Code an.')
+    } catch (err) {
+      setError(resetErrorMessage(err instanceof FetchError ? err.status : undefined))
     } finally {
       setSubmitting(false)
     }
@@ -65,7 +63,7 @@ export default function PasswortVergessenPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-white px-6 pb-24 font-league-spartan" style={{ paddingTop: '120px' }}>
+      <main className="min-h-screen bg-white px-6 pb-24 font-league-spartan" style={{ paddingTop: '120px', paddingInline: '24px' }}>
         <div className="max-w-md mx-auto">
           <h1 className="font-cormorant text-3xl sm:text-4xl font-light text-enunas-black mb-3" style={{ letterSpacing: '0.02em' }}>
             Passwort zurücksetzen
@@ -87,9 +85,9 @@ export default function PasswortVergessenPage() {
                 className={inputClass}
               />
               {error && <p role="alert" className="text-[13px] text-enunas-error">{error}</p>}
-              <button type="submit" disabled={submitting} className={buttonClass}>
+              <PrimaryButton type="submit" disabled={submitting}>
                 {submitting ? 'Bitte warten…' : 'Code senden'}
-              </button>
+              </PrimaryButton>
             </form>
           )}
 
@@ -132,9 +130,9 @@ export default function PasswortVergessenPage() {
                 className={inputClass}
               />
               {error && <p role="alert" className="text-[13px] text-enunas-error">{error}</p>}
-              <button type="submit" disabled={submitting} className={buttonClass}>
+              <PrimaryButton type="submit" disabled={submitting}>
                 {submitting ? 'Bitte warten…' : 'Passwort speichern'}
-              </button>
+              </PrimaryButton>
               <button
                 type="button"
                 onClick={() => { setStep('email'); setError(null); setCode('') }}

@@ -1,0 +1,215 @@
+'use client'
+
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { withdrawalApi, type AdminWithdrawal } from '@/lib/api/modules/withdrawalApi'
+import { formatReceivedAt, refundErrorText, adminItemStatusText } from '@/lib/withdrawal'
+import { withdrawalCopy } from '@/lib/withdrawalCopy'
+import { FetchError } from '@/lib/api'
+import { PageHeader, SectionCard, EmptyState, Loader, ActionDialog, TH, TD } from './shared'
+
+const FONT = { fontFamily: 'var(--font-league-spartan)' }
+
+export default function Withdrawals() {
+  const [rows, setRows] = useState<AdminWithdrawal[]>([])
+  const [page, setPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [confirmId, setConfirmId] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
+  const pageRef = useRef(0)
+
+  // Reloads pages 0..upTo so a reload keeps what the admin already scrolled through.
+  const load = useCallback(async (upTo = 0) => {
+    setLoadError(null)
+    try {
+      const all: AdminWithdrawal[] = []
+      let pages = 0
+      for (let p = 0; p <= upTo; p++) {
+        const res = await withdrawalApi.adminList(p)
+        all.push(...res.content)
+        pages = res.totalPages
+        if (p >= pages - 1) { upTo = p; break }
+      }
+      setRows(all)
+      setTotalPages(pages)
+      setPage(upTo)
+      pageRef.current = upTo
+    } catch (err) {
+      setLoadError(err instanceof FetchError ? err.message : withdrawalCopy.errors.generic)
+    }
+  }, [])
+
+  // Initial data load on mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { load(0).finally(() => setLoading(false)) }, [load])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const next = page + 1
+      const res = await withdrawalApi.adminList(next)
+      setRows(prev => [...prev, ...res.content])
+      setTotalPages(res.totalPages)
+      setPage(next)
+      pageRef.current = next
+    } catch (err) {
+      setLoadError(err instanceof FetchError ? err.message : withdrawalCopy.errors.generic)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  async function refund() {
+    if (confirmId == null) return
+    const id = confirmId
+    setBusy(true)
+    try {
+      const updated = await withdrawalApi.adminRefund(id)
+      setRows(prev => prev.map(r => (r.declarationId === id ? updated : r)))
+      setRowErrors(e => ({ ...e, [id]: '' }))
+      setConfirmId(null)
+    } catch (err) {
+      const text = refundErrorText(err)
+      setConfirmId(null)
+      setRowErrors(e => ({ ...e, [id]: text }))
+      // 404: the row is gone. Anything else: the state changed, so show it fresh.
+      await load(pageRef.current)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) return <Loader />
+
+  const confirmRow = rows.find(r => r.declarationId === confirmId)
+  const openCount = rows.filter(r => r.refundOpen).length
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Widerrufe"
+        sub="Erklärungen nach dem Widerrufsformular. Offene Erstattungen sind hervorgehoben."
+      />
+
+      {loadError && (
+        <div className="flex items-center justify-between gap-4 px-4 py-3 border border-[#8B1E3F]/30 bg-[#8B1E3F]/5">
+          <p className="text-[12px]" style={{ ...FONT, color: '#8B1E3F' }}>{loadError}</p>
+          <button
+            onClick={() => load(pageRef.current)}
+            className="text-[11px] underline underline-offset-4"
+            style={{ ...FONT, color: '#8B1E3F' }}
+          >
+            Erneut laden
+          </button>
+        </div>
+      )}
+
+      <SectionCard title="Widerrufe" count={rows.length}>
+        {rows.length === 0 ? (
+          <EmptyState message="Keine Widerrufe" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full" style={FONT}>
+              <thead>
+                <tr>
+                  <TH>Eingang</TH>
+                  <TH>Bestellung</TH>
+                  <TH>E-Mail</TH>
+                  <TH>Artikel</TH>
+                  <TH>Notiz</TH>
+                  <TH />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(r => (
+                  <tr
+                    key={r.declarationId}
+                    className="border-t border-[#F0F0EB] align-top"
+                    style={r.refundOpen ? { background: '#FFF7ED' } : undefined}
+                  >
+                    <TD className="whitespace-nowrap text-[12px]">{formatReceivedAt(r.receivedAt)}</TD>
+                    <TD className="whitespace-nowrap font-medium">{r.orderNumber}</TD>
+                    <TD className="text-[12px]">{r.email}</TD>
+                    <TD>
+                      <ul className="space-y-1.5">
+                        {r.items.map(it => (
+                          <li key={it.itemId} className="text-[12px] leading-[1.5]" style={{ color: '#2D2D2D' }}>
+                            {it.quantity > 1 ? `${it.quantity} × ` : ''}{it.productName}
+                            <span style={{ color: '#6B6B6B' }}>
+                              {` · ${it.brandName}`}
+                              {(it.size || it.color) ? ` · ${[it.color, it.size].filter(Boolean).join(' / ')}` : ''}
+                            </span>
+                            <span className="block text-[11px]" style={{ color: '#6B6B6B' }}>{adminItemStatusText(it)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </TD>
+                    <TD className="text-[12px] max-w-[220px]">
+                      {r.note ? r.note : <span style={{ color: '#C9C9C9' }}>—</span>}
+                    </TD>
+                    <TD>
+                      {r.refundOpen && (
+                        <button
+                          onClick={() => setConfirmId(r.declarationId)}
+                          disabled={busy}
+                          className="inline-flex items-center h-8 px-3 text-[11px] font-medium border transition-all duration-200 ease-out-quart disabled:opacity-40 hover:bg-[#370E4D] hover:text-white"
+                          style={{ borderColor: '#370E4D', color: '#370E4D' }}
+                        >
+                          Erstatten
+                        </button>
+                      )}
+                      {rowErrors[r.declarationId] && (
+                        <p className="text-[11px] mt-2 leading-[1.5] max-w-[220px]" style={{ color: '#8B1E3F' }}>
+                          {rowErrors[r.declarationId]}
+                        </p>
+                      )}
+                    </TD>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
+
+      {page < totalPages - 1 && (
+        <div className="flex justify-center">
+          <button
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="h-9 px-5 text-[12px] border border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] transition-all duration-200 disabled:opacity-40"
+            style={FONT}
+          >
+            {loadingMore ? 'Wird geladen…' : 'Mehr laden'}
+          </button>
+        </div>
+      )}
+
+      {openCount > 0 && (
+        <p className="text-[10.5px]" style={{ ...FONT, color: '#9B9B9B' }}>
+          {openCount} Widerruf{openCount > 1 ? 'e' : ''} mit offener Erstattung.
+        </p>
+      )}
+
+      {confirmRow && (
+        <ActionDialog
+          eyebrow="Widerruf erstatten"
+          orderLabel={confirmRow.orderNumber}
+          submitLabel="Erstatten"
+          busyLabel="Wird an Mollie gesendet…"
+          submitting={busy}
+          submitColor="#370E4D"
+          onSubmit={refund}
+          onClose={busy ? () => {} : () => setConfirmId(null)}
+        >
+          <p className="text-[13px] leading-[1.6]" style={{ ...FONT, color: '#2D2D2D' }}>
+            {withdrawalCopy.admin.refundConfirm}
+          </p>
+        </ActionDialog>
+      )}
+    </div>
+  )
+}

@@ -6,12 +6,21 @@ export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export class UploadValidationError extends Error {}
 
+// Product photos are capped well below the backend's 10 MB: every byte is stored in S3 and
+// served from it, and a fixed limit also tells brands what to export.
+export const MAX_PRODUCT_IMAGE_MB = 1
+
+const de = (n: number) => n.toFixed(1).replace('.', ',')
+const formatLimit = (mb: number) => (mb < 1 ? `${Math.round(mb * 1024)} KB` : `${mb} MB`)
+
 export function validateImageFile(file: File, maxSizeMB: number): void {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     throw new UploadValidationError('Nicht unterstütztes Format. Erlaubt: JPG, PNG, WebP.')
   }
   if (file.size > maxSizeMB * 1024 * 1024) {
-    throw new UploadValidationError(`Datei zu groß (max. ${maxSizeMB} MB).`)
+    throw new UploadValidationError(
+      `Datei zu groß (max. ${formatLimit(maxSizeMB)}, deine hat ${de(file.size / 1024 / 1024)} MB). Bitte das Bild komprimieren, z. B. als WebP.`,
+    )
   }
 }
 

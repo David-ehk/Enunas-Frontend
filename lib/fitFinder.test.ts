@@ -204,4 +204,9 @@ describe('addableSize (Größentabelle row → cart)', () => {
     expect(addableSize('L', offered)).toBeUndefined()
     expect(addableSize('XL', offered)).toBeUndefined()
   })
+  it('matches a brand chart’s own labels, whatever their case', () => {
+    const own = [{ size: 'One Size', unavailable: false }, { size: '36', unavailable: false }]
+    expect(addableSize('one size', own)).toBe('One Size')
+    expect(addableSize('36', own)).toBe('36')
+  })
 })

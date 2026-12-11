@@ -448,7 +448,7 @@ export function SectionCard({
         </CardTitle>
         {action}
       </CardHeader>
-      <CardContent className="p-0">{children}</CardContent>
+      <CardContent className="p-0 overflow-x-auto">{children}</CardContent>
     </Card>
   )
 }

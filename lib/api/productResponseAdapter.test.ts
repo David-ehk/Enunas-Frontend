@@ -186,3 +186,45 @@ describe('adaptProduct product type', () => {
     expect(adaptProduct(raw()).productType).toBeUndefined()
   })
 })
+
+describe('adaptProduct size chart', () => {
+  const sizeChart = {
+    id: 5, brandId: 2, name: 'Tops', gender: 'MEN', kind: 'TOP', measurementType: 'BODY', isDefault: false,
+    rows: [{ size: 'M', position: 0, chestMin: 96, chestMax: 103, waistMin: null, waistMax: null, hipsMin: null, hipsMax: null, shoulders: null, sleeve: null, inseam: null }],
+  }
+
+  it('carries the chart that applies, the attached chart id, the garment kind and the fit through', () => {
+    const p = adaptProduct(raw({ sizeChart, sizeChartId: 5, garmentKind: 'TOP', fit: 'OVERSIZED' } as Partial<RawProductResponse>))
+    expect(p.sizeChart?.rows[0].size).toBe('M')
+    expect(p.sizeChartId).toBe(5)
+    expect(p.garmentKind).toBe('TOP')
+    expect(p.fit).toBe('OVERSIZED')
+  })
+
+  it('reads a missing chart as null, which means: use the generic chart', () => {
+    const p = adaptProduct(raw())
+    expect(p.sizeChart).toBeNull()
+    expect(p.sizeChartId).toBeNull()
+    expect(p.garmentKind).toBeNull()
+  })
+})
+
+describe('adaptProduct product safety', () => {
+  const productSafety = {
+    manufacturerName: 'Muster GmbH', manufacturerAddress: 'Hauptstraße 1', manufacturerEmail: 'info@muster.de',
+    euResponsibleName: null, euResponsibleAddress: null, euResponsibleEmail: null,
+    safetyInformation: 'Hinweis', complete: false,
+  }
+
+  it('carries productSafety and producerGuaranteeYears through', () => {
+    const p = adaptProduct(raw({ productSafety, producerGuaranteeYears: 2 } as Partial<RawProductResponse>))
+    expect(p.productSafety).toEqual(productSafety)
+    expect(p.producerGuaranteeYears).toBe(2)
+  })
+
+  it('reads missing fields (old backend, list responses) as null', () => {
+    const p = adaptProduct(raw())
+    expect(p.productSafety).toBeNull()
+    expect(p.producerGuaranteeYears).toBeNull()
+  })
+})

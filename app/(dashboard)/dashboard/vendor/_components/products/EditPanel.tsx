@@ -9,6 +9,11 @@ import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST } from './constants'
 import ImagesSection from './ImagesSection'
 import ListingsSection from './ListingsSection'
 import CompleteTheLookSection from './CompleteTheLookSection'
+import FitFields, { type FitValue } from './FitFields'
+import { garmentKindForType, sizeChartUpdate } from '@/lib/sizeChart'
+import { SafetySection } from '../../../_shared/SafetyFields'
+import { SAFETY_BANNER } from '@/lib/productSafetyForm'
+import { useSafetyForm } from '@/hooks/useSafetyForm'
 
 export default function EditPanel({
   product,
@@ -29,6 +34,12 @@ export default function EditPanel({
     collectionName:   product.collectionName ?? '',
     inspirationStory: product.inspirationStory ?? '',
   })
+  const [fitValue, setFitValue] = useState<FitValue>({
+    garmentKind: product.garmentKind ?? garmentKindForType(product.productType ?? ''),
+    fit: product.fit ?? 'REGULAR',
+    sizeChartId: product.sizeChartId ?? null,
+  })
+  const safety = useSafetyForm()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved]   = useState(false)
   const [err, setErr]       = useState<string | null>(null)
@@ -39,6 +50,7 @@ export default function EditPanel({
 
   async function save() {
     if (!form.name.trim()) { setErr('Name ist erforderlich.'); return }
+    if (!safety.validate()) { setErr(SAFETY_BANNER); return }
     setSaving(true); setErr(null)
     try {
       const updated = await brandApi.products.update(product.id, {
@@ -48,11 +60,17 @@ export default function EditPanel({
         careInstructions: form.careInstructions,
         collectionName: form.collectionName,
         inspirationStory: form.inspirationStory,
+        garmentKind: fitValue.garmentKind,
+        fit: fitValue.fit,
+        ...sizeChartUpdate(product.sizeChartId, fitValue.sizeChartId),
+        ...safety.patch(),
       })
       onSaved(updated)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
-    } catch { setErr('Speichern fehlgeschlagen.') }
+    } catch (e) {
+      setErr(safety.applyServerError(e) ?? 'Speichern fehlgeschlagen.')
+    }
     finally { setSaving(false) }
   }
 
@@ -98,6 +116,7 @@ export default function EditPanel({
               <input className={INPUT} value={form.collectionName} onChange={e => set('collectionName', e.target.value)} placeholder="Sommer 2026" style={{ fontFamily: 'var(--font-league-spartan)' }} />
             </div>
           </div>
+          <FitFields gender={product.gender ?? 'UNISEX'} value={fitValue} onChange={patch => setFitValue(v => ({ ...v, ...patch }))} />
           <div>
             <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Pflegehinweise</label>
             <input className={INPUT} value={form.careInstructions} onChange={e => set('careInstructions', e.target.value)} placeholder="30°C Maschinenwäsche" style={{ fontFamily: 'var(--font-league-spartan)' }} />
@@ -106,6 +125,8 @@ export default function EditPanel({
             <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Inspirationsgeschichte</label>
             <textarea rows={3} className={INPUT} value={form.inspirationStory} onChange={e => set('inspirationStory', e.target.value)} style={{ fontFamily: 'var(--font-league-spartan)', resize: 'vertical' }} />
           </div>
+
+          <SafetySection value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu hints={{ ...product.productSafety, producerGuaranteeYears: product.producerGuaranteeYears }} />
 
           {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 

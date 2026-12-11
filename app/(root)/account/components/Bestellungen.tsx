@@ -17,6 +17,8 @@ import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import AccountButton from './AccountButton'
 import ReturnShipment from './ReturnShipment'
 import { isPostageReimbursable } from '@/lib/returnShipment'
+import { canWithdrawOrder } from '@/lib/canWithdrawOrder'
+import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import SortDropdown from '@/app/(root)/bekleidung/components/SortDropdown'
 import {
   ORDER_FILTERS, ORDER_SORTS, ORDERS_PER_PAGE, applyOrderView, orderFilterCounts, pageOf,
@@ -304,6 +306,14 @@ function OrderRow({
               >
                 Retoure einleiten
               </button>
+            )}
+            {order.orderNumber && canWithdrawOrder(order.status) && (
+              <Link
+                href={`/widerruf?order=${encodeURIComponent(order.orderNumber)}`}
+                className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-purple underline underline-offset-4 hover:text-enunas-purple-light transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+              >
+                {withdrawalCopy.labels.action}
+              </Link>
             )}
           </div>
 

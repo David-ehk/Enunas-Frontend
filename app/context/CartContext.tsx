@@ -1,5 +1,6 @@
 'use client'
 import { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react'
+import { trackAddToCart } from '@/lib/analyticsEvents'
 import { cartItemCount, cartTotal, addItem, updateQty, removeItem } from '@/lib/cart-logic'
 
 // Cart Item Type
@@ -85,6 +86,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Add Item to Cart
   const addToCart = (item: Omit<CartItem, 'id' | 'quantity'>) => {
     setCartItems(prev => addItem(prev, item))
+    trackAddToCart(item)
   }
 
   // Remove Item

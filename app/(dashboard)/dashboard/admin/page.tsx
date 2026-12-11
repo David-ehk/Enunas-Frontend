@@ -10,7 +10,7 @@ import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/typ
 import {
   LayoutDashboard, Users, Store, Package,
   ShoppingBag, RotateCcw, BarChart2,
-  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro, AlertTriangle, ArrowRight, Wallet,
+  ShieldAlert, MessageSquare, LogOut, AlertCircle, Sparkles, Tag, Receipt, Euro, FileText, AlertTriangle, ArrowRight, Wallet,
 } from 'lucide-react'
 
 import Overview    from './_components/Overview'
@@ -19,6 +19,7 @@ import Brands      from './_components/Brands'
 import Products    from './_components/Products'
 import Orders      from './_components/Orders'
 import Returns      from './_components/Returns'
+import Withdrawals  from './_components/Withdrawals'
 import Refunds      from './_components/Refunds'
 import Analytics    from './_components/Analytics'
 import Storefront   from './_components/Storefront'
@@ -29,7 +30,7 @@ import Business      from './_components/business/Business'
 
 type Tab =
   | 'overview' | 'customers' | 'brands' | 'products'
-  | 'orders'   | 'returns'   | 'refunds'   | 'discounts' | 'settlements' | 'alerts' | 'business'
+  | 'orders'   | 'returns'   | 'withdrawals' | 'refunds'   | 'discounts' | 'settlements' | 'alerts' | 'business'
   | 'analytics'| 'content'   | 'support'   | 'storefront'
 
 interface NavItem { id: Tab; label: string; icon: React.ElementType; phase2?: boolean }
@@ -56,6 +57,7 @@ const NAV_SECTIONS: { group: string; items: NavItem[] }[] = [
     items: [
       { id: 'alerts',       label: 'Zahlungswarnungen', icon: AlertTriangle },
       { id: 'returns',      label: 'Rückgaben',      icon: RotateCcw },
+      { id: 'withdrawals',  label: 'Widerrufe',      icon: FileText },
       { id: 'refunds',      label: 'Erstattungen',   icon: Euro },
       { id: 'discounts',    label: 'Rabattcodes',    icon: Tag },
       { id: 'settlements',  label: 'Abrechnung',     icon: Receipt },
@@ -79,6 +81,7 @@ const TITLES: Record<Tab, string> = {
   products:    'Produkte',
   orders:      'Bestellungen',
   returns:     'Rückgaben',
+  withdrawals: 'Widerrufe',
   refunds:     'Erstattungen',
   discounts:   'Rabattcodes',
   settlements: 'Abrechnung',
@@ -97,6 +100,7 @@ const SUBTITLES: Record<Tab, string> = {
   products:    'Produktkatalog & Freigaben',
   orders:      'Bestellungsverwaltung',
   returns:     'Rückgaben & Erstattungen',
+  withdrawals: 'Widerrufserklärungen & Erstattung',
   refunds:     'Freigabe, Status und Abgleich der Erstattungen',
   discounts:   'Plattform- & Marken-Rabattcodes',
   settlements: 'Monatliche Provisionsabrechnung & Auszahlungen je Brand',
@@ -372,6 +376,7 @@ export default function AdminPage() {
           {activeTab === 'products'  && <Products orders={orders} />}
           {activeTab === 'orders'    && <Orders customers={customers} />}
           {activeTab === 'returns'   && <Returns customers={customers} />}
+          {activeTab === 'withdrawals' && <Withdrawals />}
           {activeTab === 'refunds'   && <Refunds />}
           {activeTab === 'discounts'   && <Discounts />}
           {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={orders} />}

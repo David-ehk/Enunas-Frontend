@@ -10,10 +10,13 @@ import ColorSelector from './ColorSelector'
 import SizeSelector from './SizeSelector'
 import CatalogueTags from './CatalogueTags'
 import SizeGuideRow from './SizeGuideRow'
+import ProductSafetyRow from './ProductSafetyRow'
+import { safetyRowContent } from '@/lib/productSafety'
 import StockIndicator from './StockIndicator'
 import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
+import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
 import { garmentKind } from '@/lib/fitFinder'
 import { usePdpSnap } from '@/hooks/use-pdp-snap'
@@ -33,6 +36,9 @@ import { colourwayCoverImage, colourwayGallery } from '@/lib/colourwayImage'
 import { collectionAbovePrice } from '@/lib/collectionLine'
 import { colourHref, withColourFirst } from '@/lib/product'
 import type { ApiListing } from '@/types/api'
+
+// Safety text (warnings, address, instructions) has no fixed length; this cap must stay far above any realistic content so it is never clipped.
+const SAFETY_ACCORDION_MAX_HEIGHT = 4000
 
 const NOTES = {
   preview: {
@@ -350,6 +356,7 @@ export default function ProductDetails({
     } catch { /* noop */ }
   }
 
+  const safetyContent = safetyRowContent(product.productSafety ?? null, selectedVariant?.sku ?? null)
   const toggleAccordion = (key: string) => setOpenAccordion(prev => (prev === key ? null : key))
 
   // A preview CTA is never "disabled" — it stays clickable and opens the countdown note — but it
@@ -393,6 +400,9 @@ export default function ProductDetails({
                 shareCopied={shareCopied}
                 onBackToPhotos={atTop ? undefined : scrollToTop}
               />
+            </div>
+            <div className="relative z-10 bg-white px-6 md:px-0 md:pt-4 empty:hidden">
+              <WarrantyNotice guaranteeYears={product.producerGuaranteeYears} variant="product" />
             </div>
             {/* Phones: buy row on the first screen, with the swipe cue on the photo's edge. */}
             {/* Its white fades out with the row, and then lets taps through to the photo. */}
@@ -597,13 +607,30 @@ export default function ProductDetails({
               sizes={sortedSizes(product.variants)}
               onSelectSize={setSelectedSize}
               productGender={product.gender}
-              kind={garmentKind(product.category, product.name)}
+              kind={product.garmentKind ? (product.garmentKind === 'BOTTOM' ? 'bottom' : 'top') : garmentKind(product.category, product.name)}
+              chart={product.sizeChart}
+              fit={product.fit}
               offered={sortedSizes(product.variants).map(size => ({
                 size,
                 unavailable: !effectiveAvailable || showsSoldOut || isSizeUnavailable(findVariant(product.variants, selectedColor?.name ?? null, size), livePreview),
               }))}
               onAddToCart={size => { setSelectedSize(size); handleAddToCart(size) }}
             />
+
+            {safetyContent && (
+              <div className="w-full max-w-[460px] text-left mb-[18px]">
+                <PdpAccordion
+                  id="safety"
+                  title="Produktsicherheit"
+                  open={openAccordion === 'safety'}
+                  onToggle={() => toggleAccordion('safety')}
+                  isLast
+                  openMaxHeight={SAFETY_ACCORDION_MAX_HEIGHT}
+                >
+                  <ProductSafetyRow content={safetyContent} />
+                </PdpAccordion>
+              </div>
+            )}
 
             {/* 10. CTA */}
             {listingsFailed && (
@@ -821,7 +848,7 @@ export default function ProductDetails({
 
 // ── PDP Accordion ─────────────────────────────────────
 export function PdpAccordion({
-  title, open, onToggle, children, isLast = false,
+  title, open, onToggle, children, isLast = false, openMaxHeight = 600,
 }: {
   id: string
   title: string
@@ -829,6 +856,7 @@ export function PdpAccordion({
   onToggle: () => void
   children: React.ReactNode
   isLast?: boolean
+  openMaxHeight?: number
 }) {
   return (
     <div className={`border-t border-enunas-gray-light${isLast ? ' border-b' : ''}`}>
@@ -860,7 +888,7 @@ export function PdpAccordion({
       <div
         style={{
           overflow: 'hidden',
-          maxHeight: open ? '600px' : '0',
+          maxHeight: open ? `${openMaxHeight}px` : '0',
           transition: 'max-height 350ms cubic-bezier(0.19, 1, 0.22, 1)',
         }}
       >

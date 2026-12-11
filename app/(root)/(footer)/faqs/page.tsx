@@ -96,7 +96,7 @@ const faqs = [
       },
       {
         q: 'Wann erhalte ich meine Rückerstattung?',
-        a: `Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von ${SERVICE_FACTS.refundDays} Tagen über die ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde.`,
+        a: `Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von ${SERVICE_FACTS.refundDays} Tagen über die ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde. Geben Sie Artikel zurück und fällt der Bestellwert einer Marke dadurch unter ihre Grenze für kostenlosen Versand, berechnen wir den Versand nicht nachträglich.`,
       },
     ],
   },

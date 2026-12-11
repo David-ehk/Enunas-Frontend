@@ -8,6 +8,8 @@ export interface UpsellOfferResponse {
   offerId?: number
   status?: 'OFFERED' | 'EXPIRED' | 'REDEEMED' | 'NOT_ELIGIBLE'
   percent?: number
+  /** When the offer was made; absent on backends before ISS-0032. */
+  offeredAt?: string
   expiresAt?: string
   serverNow?: string
   /** Full ProductResponseDto; null once the product is deleted or off the storefront. */
@@ -17,6 +19,9 @@ export interface UpsellOfferResponse {
   listPrice?: number
   offerPrice?: number
 }
+
+// Used for the progress bar when the backend does not say how long the window is.
+const FALLBACK_WINDOW_MS = 10 * 60 * 1000
 
 /**
  * `receivedAt` is the monotonic time the response arrived. The deadline is counted from it using
@@ -36,8 +41,11 @@ export function toUpsellOffer(
     offerId == null || percent == null || listingId == null || listPrice == null || offerPrice == null
   ) return null
 
+  const window = Date.parse(response.expiresAt ?? '') - Date.parse(response.offeredAt ?? '')
+
   return {
     offerId, percent, listingId, listPrice, offerPrice,
+    windowMs: Number.isFinite(window) && window > 0 ? window : FALLBACK_WINDOW_MS,
     product: adaptProduct(product),
     deadline: receivedAt + (status === 'EXPIRED' ? 0 : Math.max(0, remaining)),
   }

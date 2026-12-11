@@ -8,35 +8,22 @@ import { StatusBadge, SectionCard, fmt } from '../../admin/_components/shared'
 import { VPageHeader } from './vshared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { Check, Info } from 'lucide-react'
-import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId } from '@/lib/brandSettingsValidation'
+import { SafetyFields } from '../../_shared/SafetyFields'
+import { safetyFromBrand } from '@/lib/productSafetyForm'
+import { isEuCountry, COUNTRIES } from '@/lib/euCountries'
+import { useSafetyForm } from '@/hooks/useSafetyForm'
+import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
+import { useSellerIdentity } from '@/hooks/useSellerIdentity'
+import { SellerIdentityFields } from '../../_shared/SellerIdentityFields'
 
-const COUNTRIES = [
-  { code: 'DE', name: 'Deutschland' },
-  { code: 'AT', name: 'Österreich' },
-  { code: 'CH', name: 'Schweiz' },
-  { code: 'FR', name: 'Frankreich' },
-  { code: 'IT', name: 'Italien' },
-  { code: 'ES', name: 'Spanien' },
-  { code: 'NL', name: 'Niederlande' },
-  { code: 'BE', name: 'Belgien' },
-  { code: 'LU', name: 'Luxemburg' },
-  { code: 'PL', name: 'Polen' },
-  { code: 'CZ', name: 'Tschechien' },
-  { code: 'HU', name: 'Ungarn' },
-  { code: 'RO', name: 'Rumänien' },
-  { code: 'SE', name: 'Schweden' },
-  { code: 'DK', name: 'Dänemark' },
-  { code: 'FI', name: 'Finnland' },
-  { code: 'NO', name: 'Norwegen' },
-  { code: 'PT', name: 'Portugal' },
-  { code: 'GR', name: 'Griechenland' },
-  { code: 'GB', name: 'Vereinigtes Königreich' },
-  { code: 'US', name: 'Vereinigte Staaten' },
-  { code: 'CA', name: 'Kanada' },
-  { code: 'JP', name: 'Japan' },
-  { code: 'CN', name: 'China' },
-  { code: 'AU', name: 'Australien' },
-]
+function identityFromBrand(b: ApiBrandPartner | null): IdentityForm {
+  return {
+    sellerType: b?.sellerType ?? '',
+    dateOfBirth: b?.dateOfBirth ?? '',
+    taxIdentificationNumber: b?.taxIdentificationNumber ?? '',
+    businessRegistrationNumber: b?.businessRegistrationNumber ?? '',
+  }
+}
 
 export default function SettingsTab({
   brand,
@@ -76,9 +63,22 @@ export default function SettingsTab({
   const [retSaved, setRetSaved]             = useState(false)
   const [retError, setRetError]             = useState<string | null>(null)
 
+  const safety = useSafetyForm(safetyFromBrand(brand))
+  const setSafetyValue = safety.setValue
+  const [safetySaving, setSafetySaving] = useState(false)
+  const [safetySaved, setSafetySaved]   = useState(false)
+  const [safetyError, setSafetyError]   = useState<string | null>(null)
+
+  const { identity, setIdentity, errs: identityErrs, banner: identityBannerError, validate: validateIdentity, applyServerError } = useSellerIdentity(() => identityFromBrand(brand))
+  const [identitySaving, setIdentitySaving] = useState(false)
+  const [identitySaved, setIdentitySaved]   = useState(false)
+  const [identityError, setIdentityError]   = useState<string | null>(null)
+
   useEffect(() => {
     if (brand) {
       // Syncs the loaded brand-partner record into the editable form fields.
+      setSafetyValue(safetyFromBrand(brand))
+      setIdentity(identityFromBrand(brand))
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDescription(brand.description ?? '')
       setWebsiteUrl(brand.websiteUrl ?? '')
@@ -99,7 +99,7 @@ export default function SettingsTab({
       setRetCountry(brand.returnCountry ?? 'DE')
       setRetInstructions(brand.returnInstructions ?? '')
     }
-  }, [brand])
+  }, [brand, setSafetyValue, setIdentity])
 
   const [mediaError, setMediaError] = useState<string | null>(null)
 
@@ -180,6 +180,33 @@ export default function SettingsTab({
     }
   }
 
+  async function saveIdentity() {
+    if (!validateIdentity()) return
+    setIdentitySaving(true)
+    setIdentityError(null)
+    try {
+      const updated = await brandApi.updateMe(identityPatch(identity, identityFromBrand(brand)))
+      onUpdate(updated)
+      setIdentitySaved(true)
+      setTimeout(() => setIdentitySaved(false), 2500)
+    } catch (err) {
+      const missing = applyServerError(err, true)
+      if (missing) {
+        if (missing.unknownCount > 0) {
+          setIdentityError('Für die steuerliche Meldung fehlen weitere Angaben in „Unternehmens- & Steuerdaten“ (Firmenname, Anschrift, Steuernummer / USt-IdNr.).')
+        }
+      } else {
+        setIdentityError(
+          err instanceof FetchError
+            ? `Speichern fehlgeschlagen: ${err.message} (${err.status})`
+            : 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
+        )
+      }
+    } finally {
+      setIdentitySaving(false)
+    }
+  }
+
   async function saveReturnAddress() {
     const invalid = retPostalCode.trim() ? postalCodeError(retPostalCode, retCountry) : null
     if (invalid) { setRetError(invalid); return }
@@ -208,6 +235,26 @@ export default function SettingsTab({
     }
   }
 
+  async function saveSafety() {
+    if (!safety.validate()) return
+    setSafetySaving(true)
+    setSafetyError(null)
+    try {
+      const updated = await brandApi.updateMe(safety.patch(safetyFromBrand(brand)))
+      onUpdate(updated)
+      setSafetySaved(true)
+      setTimeout(() => setSafetySaved(false), 2500)
+    } catch (err) {
+      if (safety.applyServerError(err) === null) setSafetyError(
+        err instanceof FetchError
+          ? `Speichern fehlgeschlagen: ${err.message} (${err.status})`
+          : 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
+      )
+    } finally {
+      setSafetySaving(false)
+    }
+  }
+
   const labelCls = 'text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5'
   const inputCls = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200'
 
@@ -227,6 +274,8 @@ export default function SettingsTab({
     vatId !== (brand?.vatId ?? '') ||
     taxNumber !== (brand?.taxNumber ?? '')
 
+  const identityDirty = Object.keys(identityPatch(identity, identityFromBrand(brand))).length > 0
+
   const retDirty =
     retRecipient !== (brand?.returnRecipient ?? '') ||
     retStreet !== (brand?.returnStreet ?? '') ||
@@ -234,6 +283,8 @@ export default function SettingsTab({
     retCity !== (brand?.returnCity ?? '') ||
     retCountry !== (brand?.returnCountry ?? 'DE') ||
     retInstructions !== (brand?.returnInstructions ?? '')
+
+  const safetyDirty = Object.keys(safety.patch(safetyFromBrand(brand))).length > 0
 
   // Blank return address ⇒ the platform falls back to the registered business address.
   const hasReturnAddress = Boolean(
@@ -568,6 +619,24 @@ export default function SettingsTab({
         </div>
       </SectionCard>
 
+      {/* Steuerliche Meldung: seller identity, optional until the backend flag is switched on */}
+      <SectionCard title="Steuerliche Angaben">
+        <div className="p-6 space-y-5">
+          <SellerIdentityFields value={identity} onChange={setIdentity} errors={identityErrs} bannerError={identityBannerError} />
+          {identityError && (
+            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{identityError}</p>
+          )}
+          <button
+            onClick={saveIdentity}
+            disabled={identitySaving || !identityDirty}
+            className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+            style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
+          >
+            {identitySaving ? 'Speichert…' : identitySaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
+          </button>
+        </div>
+      </SectionCard>
+
       {/* Return address — deliberately its own section, not part of the legal
           company data above: this is a logistics address, not an identity one. */}
       <SectionCard title="Retouren">
@@ -692,6 +761,32 @@ export default function SettingsTab({
               </button>
             )}
           </div>
+        </div>
+      </SectionCard>
+
+      {/* Product safety defaults (GPSR) */}
+      <SectionCard title="Produktsicherheit (Standard der Marke)">
+        <div className="p-6 space-y-5">
+          <p className="text-[11px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            Diese Angaben gelten für alle deine Produkte, solange ein Produkt keine eigenen Angaben hat.
+          </p>
+          <SafetyFields
+            value={safety.value}
+            onChange={safety.setValue}
+            errors={safety.errors}
+            showEu={!isEuCountry(country)}
+          />
+          {safetyError && (
+            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safetyError}</p>
+          )}
+          <button
+            onClick={saveSafety}
+            disabled={safetySaving || !safetyDirty}
+            className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+            style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
+          >
+            {safetySaving ? 'Speichert…' : safetySaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
+          </button>
         </div>
       </SectionCard>
 

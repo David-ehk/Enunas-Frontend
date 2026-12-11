@@ -1,0 +1,65 @@
+import { fetcher } from '../fetcher';
+
+export type WithdrawalItemStatus = 'NOT_SHIPPED' | 'SHIPPED' | 'DELIVERED'
+export type NotWithdrawableReason = 'CANCELLED' | 'ALREADY_WITHDRAWN' | 'ALREADY_RETURNED' | 'DEADLINE_PASSED'
+
+export interface WithdrawalLookupItem {
+  itemId: number
+  productName: string
+  brandName: string
+  size: string | null
+  color: string | null
+  quantity: number
+  status: WithdrawalItemStatus
+  deadline: string | null
+  withdrawable: boolean
+  reasonNotWithdrawable: NotWithdrawableReason | null
+}
+
+export interface WithdrawalLookup { orderNumber: string; items: WithdrawalLookupItem[] }
+
+export interface WithdrawalReceipt {
+  declarationId: number
+  receivedAt: string
+  orderNumber: string
+  returnNumbers: string[]
+}
+
+export interface AdminWithdrawal {
+  declarationId: number
+  orderNumber: string
+  email: string
+  receivedAt: string
+  items: WithdrawalLookupItem[]
+  refundOpen: boolean
+  note: string | null
+}
+
+export interface WithdrawalSubmit { orderNumber: string; email: string; itemIds: number[]; note?: string }
+
+export const withdrawalApi = {
+  // Public routes: no token, the customer proves themselves with order number + email.
+  lookup(orderNumber: string, email: string): Promise<WithdrawalLookup> {
+    return fetcher<WithdrawalLookup>('/public/withdrawals/lookup', {
+      method: 'POST',
+      body: JSON.stringify({ orderNumber: orderNumber.trim(), email: email.trim() }),
+      auth: false,
+    });
+  },
+
+  submit(dto: WithdrawalSubmit): Promise<WithdrawalReceipt> {
+    return fetcher<WithdrawalReceipt>('/public/withdrawals', {
+      method: 'POST',
+      body: JSON.stringify({ ...dto, orderNumber: dto.orderNumber.trim(), email: dto.email.trim() }),
+      auth: false,
+    });
+  },
+
+  adminList(page = 0): Promise<{ content: AdminWithdrawal[]; totalPages: number }> {
+    return fetcher<{ content: AdminWithdrawal[]; totalPages: number }>(`/admin/withdrawals?page=${page}&size=50`);
+  },
+
+  adminRefund(declarationId: number): Promise<AdminWithdrawal> {
+    return fetcher<AdminWithdrawal>(`/admin/withdrawals/${declarationId}/refund`, { method: 'POST' });
+  },
+};

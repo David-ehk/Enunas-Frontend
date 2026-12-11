@@ -11,7 +11,7 @@ import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
 import { orderApi, FetchError, type OrderPreviewResponseDto } from '@/lib/api'
-import { estimateShipping } from '@/lib/pricing'
+import { useShippingEstimate } from '@/hooks/useBrandShipping'
 import { buildOrderRequest } from '@/lib/orderRequest'
 import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
@@ -19,12 +19,18 @@ import type { AddressSelection } from '@/lib/address'
 import { rememberPendingCheckout } from '@/lib/paymentOutcome'
 import { couponErrorMessage } from '@/lib/api/errorCopy'
 import { formatEuro } from '@/lib/format'
+import type { ShippingCalculationMethod } from '@/types/api'
 
-const SHIPPING_METHOD_LABEL: Record<OrderPreviewResponseDto['shippingBreakdown'][number]['calculationMethod'], string> = {
+const SHIPPING_METHOD_LABEL: Record<ShippingCalculationMethod, string> = {
   GLOBAL_DEFAULT: 'Standard',
   BRAND_FLAT_RATE: 'Pauschale',
   BRAND_FREE_SHIPPING: 'Kostenlos',
+  BRAND_FREE_SHIPPING_THRESHOLD: 'Kostenlos',
 }
+
+// The backend may add methods before the UI knows them; those get a generic label.
+const shippingMethodLabel = (method: string): string =>
+  SHIPPING_METHOD_LABEL[method as ShippingCalculationMethod] ?? 'Versand'
 
 const ADDRESS_REQUIRED_ERROR = 'Bitte wähle oder gib eine Lieferadresse ein.'
 
@@ -34,7 +40,7 @@ export default function CheckoutPage() {
 
   // Client-side estimate — shown instantly, before a shipping address exists to price against.
   // Superseded by the live `preview` below the moment the backend can actually answer.
-  const shippingCost = estimateShipping(cartItems)
+  const { total: shippingCost } = useShippingEstimate(cartItems)
 
   const [email, setEmail] = useState(user?.email ?? '')
   const [addressSelection, setAddressSelection] = useState<AddressSelection | null>(null)
@@ -624,7 +630,7 @@ export default function CheckoutPage() {
                           <div key={line.brandId} className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
                             <span>
                               Versand — {line.brandName}
-                              <span className="text-enunas-gray-medium/70"> · {SHIPPING_METHOD_LABEL[line.calculationMethod]}</span>
+                              <span className="text-enunas-gray-medium/70"> · {shippingMethodLabel(line.calculationMethod)}</span>
                             </span>
                             <span>{line.amount === 0 ? 'Kostenlos' : formatEuro(line.amount)}</span>
                           </div>

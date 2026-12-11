@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, AdminApiVariant } from '@/types/api'
+import { batchAddMessage } from '@/lib/listingTemplate'
+import { addVariants } from '@/lib/variantCreation'
 import { SectionCard, EmptyState, Loader } from '../../../admin/_components/shared'
 import { ChevronLeft, Trash2, Plus } from 'lucide-react'
 import { COLORS, COLOR_LABELS, COLOR_SWATCHES, SIZES, BTN_PRIMARY } from './constants'
@@ -42,13 +44,12 @@ export default function VariantsPanel({
     if (batchSizes.length === 0) { setErr('Mind. eine Größe wählen.'); return }
     setAdding(true); setErr(null)
     try {
-      for (const size of batchSizes) {
-        const created = await brandApi.variants.create(product.id, {
-          color: batchColor, colorFamily: batchColor, size, stockQuantity: batchStock, weightGrams: batchWeight,
-        })
-        setVariants(prev => [...prev, created])
-      }
-      setBatchSizes([])
+      const r = await addVariants(product.id, variants, batchColor, batchSizes.map(size => ({ size, stockQuantity: batchStock, weightGrams: batchWeight })))
+      const created = batchSizes.slice(0, r.created.length)
+      setVariants(prev => [...prev, ...r.created])
+      // Created sizes leave the selection so a retry does not create them twice.
+      setBatchSizes(prev => prev.filter(s => !created.includes(s)))
+      setErr(batchAddMessage({ created, withoutListing: r.withoutListing, createFailed: r.createFailed }))
     } catch { setErr('Variante konnte nicht hinzugefügt werden.') }
     finally { setAdding(false) }
   }

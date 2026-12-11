@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { withdrawalCopy } from '@/lib/withdrawalCopy';
 
 // Source and licence: public/assets/icons/payment/ATTRIBUTION.txt
 export const PAYMENT_METHODS = [
@@ -55,6 +56,13 @@ export default function CartFooter() {
             </Link>
           </div>
         </div>
+
+        <Link
+          href="/widerruf"
+          className="inline-block mb-6 sm:mb-9 font-league-spartan text-[11px] tracking-[0.28em] uppercase text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        >
+          {withdrawalCopy.labels.action}
+        </Link>
 
         {/* ─── Hairline divider ─── */}
         <div className="h-px bg-white/[0.18] mb-6 sm:mb-9" />

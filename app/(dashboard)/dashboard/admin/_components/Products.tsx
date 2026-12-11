@@ -1,18 +1,24 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { adminApi, brandApi } from '@/lib/api'
+import { adminApi, brandApi, FetchError } from '@/lib/api'
+import SafetyIncomplete from './SafetyIncomplete'
+import { SafetySection } from '../../_shared/SafetyFields'
+import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { parseMissingSafety } from '@/lib/safetyServerErrors'
+import { useSafetyForm } from '@/hooks/useSafetyForm'
 import type { AdminApiProduct, ApiOrder, ApiProductImage } from '@/types/api'
 import { PageHeader, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Pencil, RotateCcw, X, Download } from 'lucide-react'
 import ImageDropzone from '@/components/ui/ImageDropzone'
+import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { isProductLive } from '@/lib/product'
 import { matchesProductSearch } from '@/lib/adminProductSearch'
 import { adminProductCover } from '@/lib/adminProductCover'
 import { adminProductSkus, adminProductPrice, adminProductSales, type AdminProductPrice } from '@/lib/adminProductColumns'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEACTIVATED' | 'ARCHIVED'
-type Queue  = 'all' | 'moderation'
+type Queue  = 'all' | 'moderation' | 'safety'
 
 const ARCHIVED_STORAGE_KEY = 'enunas_admin_archived'
 
@@ -170,14 +176,43 @@ function MediaEditor({ productId }: { productId: string }) {
       <ImageDropzone
         label={images.length > 0 ? 'Bild ersetzen' : 'Bild hochladen'}
         hideLabel
-        hint="JPG, PNG, WebP · max. 10 MB"
-        maxSizeMB={10}
+        hint={`JPG, PNG, WebP · max. ${MAX_PRODUCT_IMAGE_MB} MB je Bild`}
+        maxSizeMB={MAX_PRODUCT_IMAGE_MB}
         aspect="aspect-[3/4]"
         getUploadUrl={(contentType, contentLength) => brandApi.images.getUploadUrl(productId, contentType, contentLength)}
         onUploaded={registerUpload}
       />
       {uploadErr && <p className="text-[10px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
     </div>
+  )
+}
+
+function QueueTab({
+  active, onClick, children, className = '', shadow = false,
+  activeColors = { background: '#fff', color: '#370E4D', border: '#E8E8E8' },
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+  className?: string
+  shadow?: boolean
+  activeColors?: { background: string; color: string; border: string }
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200 ${className}`}
+      style={{
+        fontFamily: 'var(--font-league-spartan)',
+        letterSpacing: '0.03em',
+        background: active ? activeColors.background : 'transparent',
+        color: active ? activeColors.color : '#6B6B6B',
+        boxShadow: active && shadow ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+        border: active ? `1px solid ${activeColors.border}` : '1px solid transparent',
+      }}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -210,6 +245,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
   const [editing, setEditing]   = useState<string | null>(null)
   const [draft, setDraft]       = useState<EditDraft | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const safety = useSafetyForm()
   const [rejectingId, setRejectingId]   = useState<string | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [brandFilter, setBrandFilter]   = useState<string>('all')
@@ -283,7 +319,15 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       const nextStatus = action === 'approve' ? 'APPROVED' : 'HIDDEN'
       setProducts(prev => prev.map(p => p.id === id ? { ...p, status: nextStatus } : p))
     } catch (e) {
-      setActionErr({ id, msg: e instanceof Error ? e.message : 'Aktion fehlgeschlagen.' })
+      const missing = action === 'approve' && e instanceof FetchError && e.status === 409
+        ? parseMissingSafety(e.serverMessage ?? e.message)
+        : []
+      setActionErr({
+        id,
+        msg: missing.length > 0
+          ? `Produktsicherheitsangaben unvollständig: ${missing.map(f => safetyFieldLabel(f)).join(', ')}`
+          : e instanceof Error ? e.message : 'Aktion fehlgeschlagen.',
+      })
     } finally { setActing(null) }
   }
 
@@ -318,6 +362,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
   function startEdit(p: AdminApiProduct) {
     setEditing(p.id)
+    safety.reset()
     setDraft({
       name: p.name ?? '',
       description: p.description ?? '',
@@ -338,6 +383,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
   async function saveEdit(p: AdminApiProduct) {
     if (!draft) return
+    if (!safety.validate()) { setSaveError(SAFETY_BANNER); return }
     setActing(p.id)
     setSaveError(null)
     try {
@@ -354,6 +400,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
         originCountry: draft.originCountry,
         inspirationStory: draft.inspirationStory,
         catalogueCategory: draft.catalogueCategory.map(c => c.toUpperCase()),
+        ...safety.patch(),
       })
       setProducts(prev => prev.map(pr => pr.id === p.id
         ? { ...pr, ...updated } as AdminApiProduct
@@ -361,8 +408,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       ))
       setEditing(null)
       setDraft(null)
-    } catch {
-      setSaveError('Speichern fehlgeschlagen — Änderungen wurden nicht übernommen.')
+    } catch (e) {
+      setSaveError(safety.applyServerError(e) ?? 'Speichern fehlgeschlagen — Änderungen wurden nicht übernommen.')
     } finally { setActing(null) }
   }
 
@@ -377,49 +424,54 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     { id: 'ARCHIVED',    label: `Archiviert (${archivedIds.size})` },
   ]
 
+  const header = (
+    <PageHeader
+      eyebrow="Verwaltung"
+      title="Produkt"
+      italicTitle="katalog."
+    />
+  )
+
+  const queueTabs = (
+    <div
+      className="flex items-center gap-0.5 border border-[#E8E8E8] rounded-xl p-1"
+      style={{ background: '#F5F5F0' }}
+    >
+      <QueueTab active={queue === 'all'} onClick={() => setQueue('all')} shadow>
+        Alle Produkte
+      </QueueTab>
+      <QueueTab
+        active={queue === 'moderation'}
+        onClick={() => setQueue('moderation')}
+        activeColors={{ background: '#FEF3C7', color: '#92400E', border: '#FDE68A' }}
+        shadow
+        className="flex items-center gap-1.5"
+      >
+        <Flag className="w-3 h-3" />
+        Moderation Queue {pending > 0 && `(${pending})`}
+      </QueueTab>
+      <QueueTab active={queue === 'safety'} onClick={() => setQueue('safety')}>
+        Produktsicherheit unvollständig
+      </QueueTab>
+    </div>
+  )
+
+  if (queue === 'safety') {
+    return (
+      <div className="space-y-5">
+        {header}
+        <div className="flex items-center gap-3 flex-wrap">{queueTabs}</div>
+        <SafetyIncomplete />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Verwaltung"
-        title="Produkt"
-        italicTitle="katalog."
-      />
+      {header}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <div
-          className="flex items-center gap-0.5 border border-[#E8E8E8] rounded-xl p-1"
-          style={{ background: '#F5F5F0' }}
-        >
-          <button
-            onClick={() => setQueue('all')}
-            className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200"
-            style={{
-              fontFamily: 'var(--font-league-spartan)',
-              letterSpacing: '0.03em',
-              background: queue === 'all' ? '#fff' : 'transparent',
-              color: queue === 'all' ? '#370E4D' : '#6B6B6B',
-              boxShadow: queue === 'all' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
-              border: queue === 'all' ? '1px solid #E8E8E8' : '1px solid transparent',
-            }}
-          >
-            Alle Produkte
-          </button>
-          <button
-            onClick={() => setQueue('moderation')}
-            className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200 flex items-center gap-1.5"
-            style={{
-              fontFamily: 'var(--font-league-spartan)',
-              letterSpacing: '0.03em',
-              background: queue === 'moderation' ? '#FEF3C7' : 'transparent',
-              color: queue === 'moderation' ? '#92400E' : '#6B6B6B',
-              boxShadow: queue === 'moderation' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
-              border: queue === 'moderation' ? '1px solid #FDE68A' : '1px solid transparent',
-            }}
-          >
-            <Flag className="w-3 h-3" />
-            Moderation Queue {pending > 0 && `(${pending})`}
-          </button>
-        </div>
+        {queueTabs}
 
         {queue === 'all' && (
           <FilterBar options={STATUS_FILTERS} value={filter} onChange={v => setFilter(v as Filter)} />
@@ -835,6 +887,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                 </div>
                               )}
                             </div>
+
+                            <SafetySection value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu hints={{ ...p.productSafety, producerGuaranteeYears: p.producerGuaranteeYears }} />
 
                             {/* Varianten — read-only: Varianten-Updates sind BRAND_PARTNER-only */}
                             {(p.variants?.length ?? 0) > 0 && (

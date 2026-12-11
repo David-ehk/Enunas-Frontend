@@ -5,7 +5,7 @@ import { useCart } from '@/app/context/CartContext'
 import { useWishlist } from '@/app/context/WishlistContext'
 import Image from 'next/image'
 import Link from 'next/link'
-import { estimateShipping } from '@/lib/pricing'
+import { useShippingEstimate } from '@/hooks/useBrandShipping'
 import { pickSuggestions } from '@/lib/cartSuggestions'
 import { useBottomBarGlass } from '@/hooks/use-bottom-bar-glass'
 import { hasMoreBelow } from '@/lib/scrollHint'
@@ -13,6 +13,8 @@ import { generateSlug } from '@/lib/product'
 import { useCartShelf } from './useCartShelf'
 import CartProductRow from './CartProductRow'
 import WishFavourites from './WishFavourites'
+import WarrantyNotice from '@/components/legal/WarrantyNotice'
+import BrandShippingNotes from './BrandShippingNotes'
 
 /* ─────────────────────────────────────────────────────────────────
    CSS from design_handoff_cart/cart/cart.css — embedded so it loads
@@ -352,6 +354,8 @@ const css = `
 .enu-sum-row .enu-val.free {
   color: var(--ship); letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px;
 }
+.enu-ship-notes { display: flex; flex-direction: column; gap: 6px; margin: -6px 0 16px; }
+.enu-ship-notes p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .enu-sum-total {
   display: flex; align-items: baseline; justify-content: space-between;
   padding-top: 15px; border-top: 1px solid var(--hair-c);
@@ -580,7 +584,7 @@ export default function CartSidebar() {
   const [removingId, setRemovingId] = useState<string | null>(null)
 
   // Estimate only — the backend prices shipping per brand and confirms it at checkout.
-  const shipping  = estimateShipping(cartItems)
+  const { lines: shippingLines, total: shipping } = useShippingEstimate(cartItems)
   const total     = totalPrice + shipping
 
   const shelf = useCartShelf(isCartOpen && (cartItems.length > 0 || wishlistItems.length > 0))
@@ -792,6 +796,7 @@ export default function CartSidebar() {
                 <span className="enu-val">{fmt(shipping)}</span>
               </div>
             </div>
+            <BrandShippingNotes lines={shippingLines} className="enu-ship-notes" />
             <div className="enu-sum-total">
               <span className="enu-lbl">
                 Gesamt
@@ -800,12 +805,14 @@ export default function CartSidebar() {
               <span className="enu-val">{fmt(total)}</span>
             </div>
             <div className="enu-sum-vat">inkl. MwSt.</div>
+            <WarrantyNotice variant="cart" />
 
             <Link href="/checkout" onClick={closeCart} className="enu-checkout">
               <span className="enu-checkout-line top" />
               <span style={{ position: 'relative', zIndex: 10 }}>Sicher zur Kasse</span>
               <span className="enu-checkout-line bot" />
             </Link>
+            <p className="enu-sum-vat" style={{ textAlign: 'center', marginTop: 8 }}>Für die Bestellung ist ein Konto nötig</p>
 
             <Link href="/cart" onClick={closeCart} className="enu-continue" style={{ textDecoration: 'none' }}>
               <span>Warenkorb anzeigen</span>

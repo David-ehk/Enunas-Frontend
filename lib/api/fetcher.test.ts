@@ -82,6 +82,29 @@ describe('fetcher error envelope', () => {
   })
 })
 
+describe('fetcher error body', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test')
+  })
+
+  it('keeps the parsed error body for callers that need extra fields', async () => {
+    const payload = {
+      status: 409, code: 'DEADLINE_PASSED', message: 'x', path: '/public/withdrawals',
+      items: [{ itemId: 41, reasonNotWithdrawable: 'DEADLINE_PASSED' }],
+    }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 409 })))
+    const err = await fetcher('/public/withdrawals', { auth: false }).catch((e) => e)
+    expect((err as FetchError).body).toEqual(payload)
+    expect((err as FetchError).code).toBe('DEADLINE_PASSED')
+  })
+
+  it('body is undefined for a non-JSON error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Bad Gateway', { status: 502 })))
+    const err = await fetcher('/public/withdrawals', { auth: false }).catch((e) => e)
+    expect((err as FetchError).body).toBeUndefined()
+  })
+})
+
 describe('401 handling', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test')
@@ -113,5 +136,18 @@ describe('401 handling', () => {
     setOnUnauthorized(onUnauth)
     await fetcher('/products/1', { auth: false }).catch(() => {})
     expect(onUnauth).not.toHaveBeenCalled()
+  })
+})
+
+describe('fetcher with a file upload', () => {
+  it('leaves the content type to the browser for FormData, so the multipart boundary is set', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test')
+    const spy = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', spy)
+    const body = new FormData()
+    body.set('file', new File(['x'], 'a.png'))
+    await fetcher('/upload', { method: 'POST', body })
+    const headers = spy.mock.calls[0][1].headers as Record<string, string>
+    expect(headers['Content-Type']).toBeUndefined()
   })
 })

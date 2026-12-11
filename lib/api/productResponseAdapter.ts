@@ -1,4 +1,5 @@
-import type { ApiProduct, ApiCompleteTheLookItem } from '@/types/api';
+import type { ChartKind, ProductFit, SizeChart } from '@/lib/sizeChart';
+import type { ApiProduct, ApiCompleteTheLookItem, ProductSafety } from '@/types/api';
 
 // The real backend ProductResponseDto is nested and shaped very differently from the flat
 // ApiProduct the storefront was built against (the mock contract). This adapter bridges the
@@ -63,6 +64,15 @@ export interface RawProductResponse {
   outfitSlot?: string;
   catalogueCategory?: string[];
   gender?: string;
+  /** TOP or BOTTOM: which measurements decide the size. Null until the brand sets it. */
+  garmentKind?: ChartKind | null;
+  fit?: ProductFit | null;
+  /** Only the chart attached to this product. */
+  sizeChartId?: number | null;
+  /** The chart that applies (attached, else brand default). Null in lists and when none applies. */
+  sizeChart?: SizeChart | null;
+  productSafety?: ProductSafety | null;
+  producerGuaranteeYears?: number | null;
   material?: string;
   originCountry?: string;
   careInstructions?: string;
@@ -181,6 +191,12 @@ export function adaptProduct(raw: RawProductResponse): ApiProduct {
     productType: raw.productType || undefined,
     outfitSlot: raw.outfitSlot || undefined,
     gender: raw.gender,
+    garmentKind: raw.garmentKind ?? null,
+    fit: raw.fit ?? null,
+    sizeChartId: raw.sizeChartId ?? null,
+    sizeChart: raw.sizeChart ?? null,
+    productSafety: raw.productSafety ?? null,
+    producerGuaranteeYears: raw.producerGuaranteeYears ?? null,
     images,
     ...(imageObjects ? { imageObjects } : {}),
     colours,
