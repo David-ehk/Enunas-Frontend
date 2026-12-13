@@ -558,6 +558,7 @@ export interface ShippingProfile {
 }
 
 export interface ApiBrandPartner extends ManufacturerContact, SellerIdentity {
+  userEmail?: string;
   id: string;
   userId: string;
   brandName: string;
@@ -637,6 +638,7 @@ export interface AdminBrand extends ManufacturerContact, SellerIdentity {
   vatIdVerificationResult?: string | null;
   taxNumber?: string;
   domestic?: boolean;
+  euBrand?: boolean;
   updatedAt?: string;
   // Sent by GET /admin/brands and the shipping-profile PATCH. Absent means "not delivered", so never
   // overwrite a stored profile with a missing one.

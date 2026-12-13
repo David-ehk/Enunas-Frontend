@@ -820,7 +820,7 @@ export default function CartSidebar() {
 
             <div className="enu-trust">
               <LockIcon width={11} height={11} />
-              <span>SSL-verschlüsselt · Käuferschutz</span>
+              <span>SSL-verschlüsselt</span>
             </div>
           </div>
         )}

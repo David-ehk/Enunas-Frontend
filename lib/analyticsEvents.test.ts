@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { searchEvent, addToCartEvent } from './analyticsEvents'
+import { searchEvent, addToCartEvent, productViewEvent, orderEvent } from './analyticsEvents'
 
 describe('searchEvent', () => {
   it('trims and lowercases the term and reports the result count', () => {
@@ -22,5 +22,16 @@ describe('addToCartEvent', () => {
     expect(
       addToCartEvent({ productId: 'p-1', brand: 'Müller & Söhne', price: 89.9, size: 'M' }),
     ).toEqual({ product_id: 'p-1', brand_slug: 'mueller-soehne', price: 89.9, size: 'M' })
+  })
+})
+
+describe('funnel events (ISS-0050)', () => {
+  it('product view carries no personal data', () => {
+    expect(productViewEvent({ productId: '7', brand: 'Müller & Söhne', price: 89.9 }))
+      .toEqual({ product_id: '7', brand_slug: 'mueller-soehne', price: 89.9 })
+  })
+
+  it('checkout and purchase carry only value and item count', () => {
+    expect(orderEvent(120.5, 3)).toEqual({ value: 120.5, item_count: 3 })
   })
 })

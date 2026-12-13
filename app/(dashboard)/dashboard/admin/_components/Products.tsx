@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, brandApi, FetchError } from '@/lib/api'
+import { requiredTextPatch } from '@/lib/productEdit'
 import SafetyIncomplete from './SafetyIncomplete'
 import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
@@ -384,6 +385,13 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
   async function saveEdit(p: AdminApiProduct) {
     if (!draft) return
     if (!safety.validate()) { setSaveError(SAFETY_BANNER); return }
+    const text = requiredTextPatch(draft, {
+      description: p.description,
+      material: p.material ?? p.details?.material,
+      careInstructions: p.careInstructions,
+      originCountry: p.originCountry ?? p.details?.origin,
+    })
+    if (text.emptied.length) { setSaveError(`Darf nicht leer sein: ${text.emptied.join(', ')}.`); return }
     setActing(p.id)
     setSaveError(null)
     try {
@@ -391,13 +399,10 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       // variants are BRAND_PARTNER-only — only these fields are actually persisted.
       const updated = await adminApi.products.update(p.id, {
         name: draft.name,
-        description: draft.description,
         category: draft.category,
         gender: draft.gender,
-        material: draft.material,
-        careInstructions: draft.careInstructions,
+        ...text.patch,
         collectionName: draft.collectionName,
-        originCountry: draft.originCountry,
         inspirationStory: draft.inspirationStory,
         catalogueCategory: draft.catalogueCategory.map(c => c.toUpperCase()),
         ...safety.patch(),

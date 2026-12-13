@@ -5,6 +5,7 @@ export interface SettlementRow {
   brandId: number
   brandName: string
   domestic: boolean
+  euBrand?: boolean
   vatId: string | null
   taxNumber: string | null
   commissionNet: number

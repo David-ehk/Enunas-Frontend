@@ -310,7 +310,7 @@ const Footer = () => {
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                   </svg>
                 </span>
-                SSL-verschlüsselt · Käuferschutz
+                SSL-verschlüsselt
               </div>
             </div>
           </div>

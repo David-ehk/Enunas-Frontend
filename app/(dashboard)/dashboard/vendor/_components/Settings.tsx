@@ -210,7 +210,7 @@ export default function SettingsTab({
 
   async function saveAddress() {
     if (!legalName.trim() || !street.trim() || !postalCode.trim() || !city.trim()) return
-    const invalid = postalCodeError(postalCode, country) ?? vatIdError(vatId)
+    const invalid = postalCodeError(postalCode, country) ?? vatIdError(vatId, country, !!brand?.vatId)
     if (invalid) { setAddrError(invalid); return }
     setAddrSaving(true)
     setAddrError(null)
@@ -394,7 +394,7 @@ export default function SettingsTab({
           <div>
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>E-Mail (nicht änderbar)</p>
             <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              {brand?.email ?? '—'}
+              {brand?.email ?? brand?.userEmail ?? '—'}
             </p>
           </div>
 
@@ -497,7 +497,7 @@ export default function SettingsTab({
               type="email"
               value={contactEmail}
               onChange={e => setContactEmail(e.target.value)}
-              placeholder={brand?.email ?? ''}
+              placeholder={brand?.email ?? brand?.userEmail ?? ''}
               className={inputCls}
               style={{ fontFamily: 'var(--font-league-spartan)' }}
             />
@@ -606,10 +606,12 @@ export default function SettingsTab({
                 color: country === 'DE' ? '#1A5A3C' : '#370E4D',
               }}
             >
-              {country === 'DE' ? 'Inland · 19 % USt' : 'Ausland · Reverse Charge (§ 3a Abs. 2 UStG)'}
+              {country === 'DE' ? 'Inland · 19 % USt'
+                : isEuCountry(country) ? 'EU-Ausland · Reverse Charge (§ 3a Abs. 2 UStG)'
+                : 'Drittland · ohne deutsche USt'}
             </span>
             <p className="mt-1 text-[10px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              Wird automatisch aus dem Land bestimmt und steuert die Provisionsabrechnung (USt vs. Reverse Charge).
+              Wird automatisch aus dem Land bestimmt und steuert die Provisionsabrechnung.
             </p>
           </div>
 

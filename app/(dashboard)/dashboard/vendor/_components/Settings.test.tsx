@@ -51,3 +51,10 @@ describe('delivery days card', () => {
     expect(input.value).toBe('5')
   })
 })
+
+describe('brand profile card', () => {
+  it('shows the login email, which the server sends as userEmail', () => {
+    render(<SettingsTab brand={{ ...initial, userEmail: 'login@acme.test' } as unknown as ApiBrandPartner} onUpdate={() => {}} />)
+    expect(screen.getByText('login@acme.test')).toBeTruthy()
+  })
+})

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useCart } from '@/app/context/CartContext'
+import { trackBeginCheckout } from '@/lib/analyticsEvents'
 import { useAuth } from '@/app/context/AuthContext'
 import CheckoutNavbar from '@/app/(root)/cart/components/CheckoutNavbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
@@ -68,6 +69,14 @@ export default function CheckoutPage() {
   const couponInputRef = useRef<HTMLInputElement>(null)
   const signInNoticeRef = useRef<HTMLDivElement>(null)
   const addressSectionRef = useRef<HTMLElement>(null)
+
+  const checkoutTracked = useRef(false)
+  useEffect(() => {
+    // Once per visit, as soon as the cart has loaded.
+    if (checkoutTracked.current || itemCount === 0) return
+    checkoutTracked.current = true
+    trackBeginCheckout(totalPrice, itemCount)
+  }, [itemCount, totalPrice])
 
   useEffect(() => {
     // Prefill the email field from the signed-in user when it becomes available.
@@ -486,7 +495,7 @@ export default function CheckoutPage() {
                     aria-hidden
                   />
                   <span className="absolute left-1/2 -translate-x-1/2 top-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
-                  <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Zur Zahlung'}</span>
+                  <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
                   <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
                 </button>
 
@@ -698,7 +707,7 @@ export default function CheckoutPage() {
                   aria-hidden
                 />
                 <span className="absolute left-1/2 -translate-x-1/2 top-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
-                <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Zur Zahlung'}</span>
+                <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
                 <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
               </button>
 

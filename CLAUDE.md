@@ -30,7 +30,8 @@ Business context, decisions, and known issues live in the Obsidian vault, not in
 
 - When the user names an issue ID (e.g. "ISS-009"), the file is `12_ISSUES/ISS-0009 <title>.md` (four digits). Read it before changing code; it states the problem, the file, and what would solve it.
 - Before writing customer-facing claims (sustainability, quality, delivery, prices, legal), check `14_TAX_AND_LEGAL/` and the brand notes. Only make claims that are specific and provable.
-- Read the vault, but do not change its notes unless the user asks. Report what should be updated there instead (e.g. an issue's `status`). Never touch `Raw/`.
+- **When work here fixes an issue `ISS-xxxx`, update the vault in the same step, before reporting done:** resolve it (steps in `12_ISSUES/Issues.md`, "How it works") if the fix is verified and live, otherwise write the current state into the note (e.g. "not committed", "not deployed"). File new problems found in the code there too. Do not change other vault notes unless the user asks. Never touch `Raw/`.
+- When you start on an issue whose note says it waits for a commit or deploy, check whether that has happened and resolve it.
 
 ---
 

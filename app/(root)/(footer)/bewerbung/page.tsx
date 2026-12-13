@@ -21,7 +21,7 @@ const reasons = [
   {
     n: '03',
     title: 'Wir kümmern uns um den Rest',
-    body: 'Zahlungsabwicklung, Käuferschutz und Reichweite übernehmen wir. Du konzentrierst dich auf das, was du am besten kannst — deine Kollektion.',
+    body: 'Zahlungsabwicklung und Reichweite übernehmen wir. Du konzentrierst dich auf das, was du am besten kannst — deine Kollektion.',
   },
 ]
 

@@ -171,3 +171,17 @@ describe('identityServerErrors', () => {
     expect(identityServerErrors('Invalid value')).toEqual({ fieldErrors: {}, unknownCount: 0 })
   })
 })
+
+describe('vatIdError with the brand country (ISS-0042)', () => {
+  it('requires an id for an EU brand when asked to, not for a non-EU brand', () => {
+    expect(vatIdError('', 'FR', true)).not.toBeNull()
+    expect(vatIdError('', 'CH', true)).toBeNull()
+    expect(vatIdError('', 'FR', false)).toBeNull()
+  })
+
+  it('wants the EU id to start with the brand country, Greece with EL', () => {
+    expect(vatIdError('DE123456789', 'FR')).not.toBeNull()
+    expect(vatIdError('EL123456789', 'GR')).toBeNull()
+    expect(vatIdError('GR123456789', 'GR')).not.toBeNull()
+  })
+})

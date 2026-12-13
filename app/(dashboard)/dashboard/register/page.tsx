@@ -5,9 +5,9 @@ import Link from 'next/link'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
 import { SellerIdentityFields } from '../_shared/SellerIdentityFields'
-import { identityPatch, EMPTY_IDENTITY } from '@/lib/brandSettingsValidation'
+import { identityPatch, EMPTY_IDENTITY, vatIdError, normalizeVatId } from '@/lib/brandSettingsValidation'
 import { useSellerIdentity } from '@/hooks/useSellerIdentity'
-import { COUNTRIES } from '@/lib/euCountries'
+import { COUNTRIES, isEuCountry } from '@/lib/euCountries'
 
 interface FormState {
   email: string
@@ -53,6 +53,8 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    const vatProblem = vatIdError(form.vatId, form.addressCountry, true)
+    if (vatProblem) { setError(vatProblem); return }
     if (!validateIdentity()) return
     setLoading(true)
     try {
@@ -67,7 +69,7 @@ export default function RegisterPage() {
         addressPostalCode: form.addressPostalCode.trim(),
         addressCity: form.addressCity.trim(),
         addressCountry: form.addressCountry,
-        ...(form.vatId.trim() ? { vatId: form.vatId.trim() } : {}),
+        ...(form.vatId.trim() ? { vatId: normalizeVatId(form.vatId) } : {}),
         ...(form.taxNumber.trim() ? { taxNumber: form.taxNumber.trim() } : {}),
         ...identityPatch(identity),
       })
@@ -251,15 +253,15 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Steuer (optional) */}
+          {/* Steuer: USt-IdNr. is required for EU brands */}
           <div>
-            <p style={sectionLabel}>Steuer <span style={{ textTransform: 'none', fontSize: 10, letterSpacing: '0.04em', color: '#C0C0BC' }}>(optional)</span></p>
+            <p style={sectionLabel}>Steuer</p>
             <div className="space-y-3">
               <div>
                 <label style={fieldLabel}>
                   USt-IdNr.{' '}
                   <span style={{ textTransform: 'none', fontSize: 10, letterSpacing: '0.04em', color: '#6B6B6B' }}>
-                    — für Provisionsabrechnung &amp; Compliance erforderlich
+                    {isEuCountry(form.addressCountry) ? '— Pflicht für Brands in der EU' : '— optional außerhalb der EU'}
                   </span>
                 </label>
                 <input type="text" value={form.vatId} onChange={set('vatId')} className={inputBase} style={inputStyle} placeholder="DE123456789" />

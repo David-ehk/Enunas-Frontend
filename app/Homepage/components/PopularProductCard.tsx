@@ -2,9 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { useAuth } from "@/app/context/AuthContext"
 import { useWishlist, type WishlistItem } from "@/app/context/WishlistContext"
 import { SEGMENT_LABELS } from "@/lib/product"
 import { sortSegments } from "@/lib/segmentOrder"
@@ -94,8 +92,6 @@ const PopularProductCard = ({
   }, []);
   const isNew = !preview && isNewProduct(createdAt);
 
-  const router = useRouter();
-  const { isAuthenticated } = useAuth();
   const { isSaved, toggle } = useWishlist();
   const saved = id ? isSaved(id) : false;
   // Only plays on the save direction — a bounce on *removing* a heart reads as "that went
@@ -107,10 +103,6 @@ const PopularProductCard = ({
     e.preventDefault();
     e.stopPropagation();
     if (!id) return;
-    if (!isAuthenticated) {
-      router.push('/account');
-      return;
-    }
     const wasSaved = saved;
     const item: WishlistItem = {
       id, imgURL, brandName, productName, price, originalPrice, href,

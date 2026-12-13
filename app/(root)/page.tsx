@@ -1,4 +1,4 @@
-import { Hero,  Subscribe, PopularProduct } from "../Homepage/components";
+import { Hero, PopularProduct } from "../Homepage/components";
 import Geschlecht from "../Homepage/components/Geschlecht";
 import BannerBild from "../Homepage/components/BannerBild";
 import NewProducts from "../Homepage/components/NewProducts";
@@ -81,9 +81,6 @@ export default function Home() {
       </section>
       <section>
         <LogoSlider />
-      </section>
-      <section className="px-4 sm:px-8 lg:px-16 py-6 sm:py-8 w-full">
-        <Subscribe />
       </section>
       <Footer />
     </main>

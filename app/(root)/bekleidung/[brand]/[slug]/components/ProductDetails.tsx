@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { trackProductView } from '@/lib/analyticsEvents'
 import ImageGallery from './ImageGallery'
 import BrandLink from './BrandLink'
 import GenderBadge, { GENDER_LABELS } from './GenderBadge'
@@ -18,7 +18,7 @@ import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
 import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { useBrandShipping } from '@/hooks/useBrandShipping'
-import { shippingNote } from '@/lib/shippingNote'
+import { shippingLines } from '@/lib/shippingNote'
 import { deliveryDate, formatDeliveryDate } from '@/lib/deliveryDate'
 import { SERVICE_FACTS } from '@/app/constants'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
@@ -91,6 +91,12 @@ export default function ProductDetails({
   preview,
   initialColor,
 }: ProductDetailsProps) {
+  useEffect(() => {
+    trackProductView({ productId: String(product.id), brand: product.brandName, price })
+    // once per product, not on every price change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id])
+
   const colorList = useMemo(() => uniqueColors(product.variants), [product.variants])
   const colorsForSelector: Color[] = useMemo(
     () => colorList.map((name, i) => ({ id: String(i), name, hex: colorHexMap[name] ?? '#999999' })),
@@ -142,7 +148,6 @@ export default function ProductDetails({
   const [listingsFailed, setListingsFailed] = useState(false)
 
   const { isAuthenticated } = useAuth()
-  const router = useRouter()
   const ctaRef = useRef<HTMLButtonElement>(null)
   const breadcrumbRef = useRef<HTMLElement>(null)
   const { atTop, scrollToStop, scrollToTop } = usePdpSnap(breadcrumbRef)
@@ -265,7 +270,9 @@ export default function ProductDetails({
       : 0
   const hasDiscount = formattedOriginalPrice != null
   const brandShipping = useBrandShipping([product.brandName])[product.brandName]
-  const priceNote = `inkl. MwSt., ${shippingNote(brandShipping, priceView.current)}`
+  const shipping = shippingLines(brandShipping, priceView.current)
+  const priceNote = ['inkl. MwSt.', shipping.atPrice].filter(Boolean).join(', ')
+  const sellerLine = `Verkauf durch Enunas · Versand durch ${product.brandName}`
   const collectionLine = collectionAbovePrice(product.collectionName, product.inspirationStory)
 
   // Reset size when color changes if selected size no longer available for new color
@@ -318,7 +325,6 @@ export default function ProductDetails({
   const saved = isSaved(String(product.id))
 
   const handleToggleSaved = () => {
-    if (!isAuthenticated) { router.push('/account'); return }
     const wasSaved = saved
     const item: WishlistItem = {
       id: String(product.id),
@@ -582,9 +588,9 @@ export default function ProductDetails({
               </div>
             )}
             {!livePreview && (
-              <p className="mb-10 text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
-                Verkauf durch Enunas · Versand durch {product.brandName}
-              </p>
+              <div className="mb-7 md:mb-10">
+                <p className="hidden md:block text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">{sellerLine}</p>
+              </div>
             )}
 
             {/* 6. Color + SKU */}
@@ -662,12 +668,13 @@ export default function ProductDetails({
 
             {/* 11. Expected arrival, from the brand's own delivery time */}
             {!livePreview && effectiveAvailable && !showsSoldOut && (
-              <p className="w-full max-w-[540px] -mt-2 mb-7 text-center text-[13px] text-enunas-gray-dark font-league-spartan">
+              <p className="w-full max-w-[540px] -mt-2 mb-7 text-center text-[13px] text-enunas-purple font-league-spartan">
                 {brandShipping?.deliveryDays ? (
-                  <>Voraussichtlich bei dir: <span className="font-semibold text-enunas-black">{formatDeliveryDate(deliveryDate(new Date(), brandShipping.deliveryDays))}</span></>
+                  <>Voraussichtlich bei dir: <span className="font-semibold">{formatDeliveryDate(deliveryDate(new Date(), brandShipping.deliveryDays))}</span></>
                 ) : (
                   <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
                 )}
+                {shipping.atArrival && <span className="block mt-1 text-[11px] text-enunas-gray-medium">{shipping.atArrival}</span>}
               </p>
             )}
 
@@ -677,11 +684,12 @@ export default function ProductDetails({
               <PdpAccordion
                 id="details"
                 title="Produktdetails"
+                openMaxHeight={2000}
                 open={openAccordion === 'details'}
                 onToggle={() => toggleAccordion('details')}
               >
                 {product.description && (
-                  <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '16px', lineHeight: 1.7, color: '#2D2D2D', marginBottom: '16px' }}>
+                  <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '16px', lineHeight: 1.7, color: '#2D2D2D', marginBottom: '16px', whiteSpace: 'pre-line' }}>
                     {product.description}
                   </p>
                 )}
@@ -719,6 +727,11 @@ export default function ProductDetails({
                     </div>
                   ))}
                 </div>
+                {!livePreview && (
+                  <p className="mt-4 md:hidden text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
+                    {sellerLine}
+                  </p>
+                )}
                 {safetyContent && hasSafetyDetails(safetyContent) && (
                   <Sheet>
                     <SheetTrigger

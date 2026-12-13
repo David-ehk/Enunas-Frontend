@@ -21,7 +21,7 @@ export const PAYMENT_METHODS = [
  *   │ Lieferung & Rückgabe    │ Können wir dir helfen?  │
  *   └─────────────────────────┴─────────────────────────┘
  *   ──────── hairline divider ────────────────────────────
- *   Zahlungsarten · ◾◾◾◾◾◾                SSL · Käuferschutz
+ *   Zahlungsarten · ◾◾◾◾◾◾                SSL
  *
  * Drop-in replacement for app/(root)/cart/components/CartFooter.tsx
  * Also use on checkout. Pure server component — no client JS needed.
@@ -90,7 +90,7 @@ export default function CartFooter() {
           <div className="flex items-center gap-2 text-white/60">
             <LockIcon />
             <p className="font-league-spartan text-[11px] tracking-[0.15em] uppercase">
-              SSL-verschlüsselt · Käuferschutz
+              SSL-verschlüsselt
             </p>
           </div>
         </div>

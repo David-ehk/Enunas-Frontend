@@ -12,9 +12,6 @@ import {
   KPIGrid, KPICell, StatusBadge, fmt,
 } from './shared'
 import { Copy, Check, X, ChevronDown, ChevronUp, AlertTriangle, History, Info, RefreshCw, Banknote, Zap, CheckCircle, XCircle } from 'lucide-react'
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-} from 'recharts'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -56,248 +53,52 @@ function fmtDateTime(iso: string | null | undefined): string {
   } catch { return '—' }
 }
 
-// Theoretical 19% VAT that would apply if the RC brand were domestic
-function fiktiveVat(row: SettlementRow): number {
-  if (row.domestic || row.isCreditNote || row.commissionNet <= 0) return 0
-  return Math.round(row.commissionNet * 0.19 * 100) / 100
+// DE: 19 % USt. EU: reverse charge, listed in the ZM. NON_EU: not taxable in Germany, never in the ZM.
+// A backend without `euBrand` leaves every foreign brand in the EU case, as before.
+type TaxCase = 'DE' | 'EU' | 'NON_EU'
+const taxCase = (row: SettlementRow): TaxCase =>
+  row.domestic ? 'DE' : row.euBrand === false ? 'NON_EU' : 'EU'
+
+const ENUNAS_VAT_ID = 'DE463881719' // as in the Impressum
+const RC_WORDING = 'Steuerschuldnerschaft des Leistungsempfängers'
+
+/** The EU invoice is due on the 15th of the month after the period. */
+function invoiceDueDate(period: string): string {
+  const [y, m] = period.split('-').map(Number)
+  return new Date(y, m, 15).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-// ─── Seed data ────────────────────────────────────────────────────────────────
+function CopyLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span>{label}: <span className="font-medium text-[#0A0A0A]">{value}</span></span>
+      <CopyBtn value={value} label={label} />
+    </div>
+  )
+}
 
-const SEED_VERSION = 'v3'
+// ─── Local archive (browser only) ─────────────────────────────────────────────
+
 const LS_OPEN_KEY    = 'enunas_admin_settlements_open'
 const LS_SETTLED_KEY = 'enunas_admin_settlements_settled'
 const LS_TREND_KEY   = 'enunas_admin_settlements_trend'
 const LS_VER_KEY     = 'enunas_admin_settlements_ver'
 
-const SEED_OPEN: Record<string, SettlementRow[]> = {
-  // ── May 2026 (default period) ─────────────────────────────────────────────
-  '2026-05': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 2850, commissionVat: 541, commissionGross: 3391,
-      payoutAmount: 15449, orderCount: 92, refundCount: 6, isCreditNote: false,
-    },
-    {
-      brandId: 2, brandName: 'Noir Atelier', domestic: true,
-      vatId: 'DE987654321', taxNumber: null,
-      commissionNet: 2002, commissionVat: 381, commissionGross: 2383,
-      payoutAmount: 10857, orderCount: 71, refundCount: 5, isCreditNote: false,
-    },
-    {
-      brandId: 7, brandName: 'Vantage Berlin', domestic: true,
-      vatId: 'DE555666777', taxNumber: '555/666/77788',
-      commissionNet: 1307, commissionVat: 248, commissionGross: 1555,
-      payoutAmount: 7085, orderCount: 44, refundCount: 3, isCreditNote: false,
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1771, commissionVat: 0, commissionGross: 1771,
-      payoutAmount: 8069, orderCount: 54, refundCount: 4, isCreditNote: false,
-    },
-    {
-      brandId: 4, brandName: 'Kroft London', domestic: false,
-      vatId: 'GB123456789', taxNumber: null,
-      commissionNet: 1303, commissionVat: 0, commissionGross: 1303,
-      payoutAmount: 5937, orderCount: 38, refundCount: 2, isCreditNote: false,
-    },
-    {
-      brandId: 6, brandName: 'Drape Studio', domestic: false,
-      vatId: 'NL123456789B01', taxNumber: null,
-      commissionNet: 886, commissionVat: 0, commissionGross: 886,
-      payoutAmount: 4034, orderCount: 26, refundCount: 1, isCreditNote: false,
-    },
-    {
-      brandId: 8, brandName: 'Maison Zuri', domestic: false,
-      vatId: null, taxNumber: null,
-      commissionNet: 642, commissionVat: 0, commissionGross: 642,
-      payoutAmount: 2924, orderCount: 19, refundCount: 2, isCreditNote: false,
-    },
-    {
-      brandId: 5, brandName: 'Reborn Collective', domestic: true,
-      vatId: 'DE111222333', taxNumber: '111/222/33344',
-      commissionNet: -278, commissionVat: -53, commissionGross: -331,
-      payoutAmount: -1509, orderCount: 12, refundCount: 18, isCreditNote: true,
-    },
-  ],
-  // ── April 2026 ────────────────────────────────────────────────────────────
-  '2026-04': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 2547, commissionVat: 484, commissionGross: 3031,
-      payoutAmount: 13809, orderCount: 84, refundCount: 7, isCreditNote: false,
-    },
-    {
-      brandId: 2, brandName: 'Noir Atelier', domestic: true,
-      vatId: 'DE987654321', taxNumber: null,
-      commissionNet: 1700, commissionVat: 323, commissionGross: 2023,
-      payoutAmount: 9217, orderCount: 62, refundCount: 4, isCreditNote: false,
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1555, commissionVat: 0, commissionGross: 1555,
-      payoutAmount: 7085, orderCount: 48, refundCount: 3, isCreditNote: false,
-    },
-    {
-      brandId: 4, brandName: 'Kroft London', domestic: false,
-      vatId: 'GB123456789', taxNumber: null,
-      commissionNet: 1102, commissionVat: 0, commissionGross: 1102,
-      payoutAmount: 5018, orderCount: 31, refundCount: 2, isCreditNote: false,
-    },
-    {
-      brandId: 5, brandName: 'Reborn Collective', domestic: true,
-      vatId: 'DE111222333', taxNumber: '111/222/33344',
-      commissionNet: -278, commissionVat: -53, commissionGross: -331,
-      payoutAmount: -1509, orderCount: 12, refundCount: 18, isCreditNote: true,
-    },
-  ],
-  // ── March 2026 ────────────────────────────────────────────────────────────
-  '2026-03': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 2211, commissionVat: 420, commissionGross: 2631,
-      payoutAmount: 11989, orderCount: 74, refundCount: 5, isCreditNote: false,
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1296, commissionVat: 0, commissionGross: 1296,
-      payoutAmount: 5904, orderCount: 41, refundCount: 2, isCreditNote: false,
-    },
-    {
-      brandId: 6, brandName: 'Drape Studio', domestic: false,
-      vatId: 'NL123456789B01', taxNumber: null,
-      commissionNet: 840, commissionVat: 0, commissionGross: 840,
-      payoutAmount: 3820, orderCount: 24, refundCount: 1, isCreditNote: false,
-    },
-  ],
-}
-
-const SEED_SETTLED: Record<string, SettlementRow[]> = {
-  '2026-05': [],
-  '2026-04': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 2547, commissionVat: 484, commissionGross: 3031,
-      payoutAmount: 13809, orderCount: 84, refundCount: 7, isCreditNote: false,
-      settled: true, settledAt: '2026-05-01T09:14:22Z', invoiceReference: 'LEX-2026-04-047',
-    },
-    {
-      brandId: 2, brandName: 'Noir Atelier', domestic: true,
-      vatId: 'DE987654321', taxNumber: null,
-      commissionNet: 1700, commissionVat: 323, commissionGross: 2023,
-      payoutAmount: 9217, orderCount: 62, refundCount: 4, isCreditNote: false,
-      settled: true, settledAt: '2026-05-01T09:31:07Z', invoiceReference: 'LEX-2026-04-048',
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1555, commissionVat: 0, commissionGross: 1555,
-      payoutAmount: 7085, orderCount: 48, refundCount: 3, isCreditNote: false,
-      settled: true, settledAt: '2026-05-01T10:02:44Z', invoiceReference: 'LEX-2026-04-049',
-    },
-    {
-      brandId: 4, brandName: 'Kroft London', domestic: false,
-      vatId: 'GB123456789', taxNumber: null,
-      commissionNet: 1102, commissionVat: 0, commissionGross: 1102,
-      payoutAmount: 5018, orderCount: 31, refundCount: 2, isCreditNote: false,
-      settled: true, settledAt: '2026-05-01T10:19:55Z', invoiceReference: 'LEX-2026-04-050',
-    },
-    {
-      brandId: 5, brandName: 'Reborn Collective', domestic: true,
-      vatId: 'DE111222333', taxNumber: '111/222/33344',
-      commissionNet: -278, commissionVat: -53, commissionGross: -331,
-      payoutAmount: -1509, orderCount: 12, refundCount: 18, isCreditNote: true,
-      settled: true, settledAt: '2026-05-01T10:45:30Z', invoiceReference: 'LEX-2026-04-KN-051',
-    },
-  ],
-  '2026-03': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 2211, commissionVat: 420, commissionGross: 2631,
-      payoutAmount: 11989, orderCount: 74, refundCount: 5, isCreditNote: false,
-      settled: true, settledAt: '2026-04-01T09:14:22Z', invoiceReference: 'LEX-2026-03-041',
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1296, commissionVat: 0, commissionGross: 1296,
-      payoutAmount: 5904, orderCount: 41, refundCount: 2, isCreditNote: false,
-      settled: true, settledAt: '2026-04-01T10:02:44Z', invoiceReference: 'LEX-2026-03-042',
-    },
-    {
-      brandId: 6, brandName: 'Drape Studio', domestic: false,
-      vatId: 'NL123456789B01', taxNumber: null,
-      commissionNet: 840, commissionVat: 0, commissionGross: 840,
-      payoutAmount: 3820, orderCount: 24, refundCount: 1, isCreditNote: false,
-      settled: true, settledAt: '2026-04-01T10:19:55Z', invoiceReference: 'LEX-2026-03-043',
-    },
-  ],
-  '2026-02': [
-    {
-      brandId: 1, brandName: 'Velva Athletic', domestic: true,
-      vatId: 'DE123456789', taxNumber: '123/456/78901',
-      commissionNet: 1815, commissionVat: 345, commissionGross: 2160,
-      payoutAmount: 9840, orderCount: 60, refundCount: 4, isCreditNote: false,
-      settled: true, settledAt: '2026-03-01T08:55:10Z', invoiceReference: 'LEX-2026-02-038',
-    },
-    {
-      brandId: 3, brandName: 'Lumière Paris', domestic: false,
-      vatId: 'FR12345678901', taxNumber: null,
-      commissionNet: 1008, commissionVat: 0, commissionGross: 1008,
-      payoutAmount: 4592, orderCount: 33, refundCount: 2, isCreditNote: false,
-      settled: true, settledAt: '2026-03-01T09:12:33Z', invoiceReference: 'LEX-2026-02-039',
-    },
-  ],
-}
-
-const TREND_DATA = [
-  { label: 'Apr 25', commission: 5840,  sepa: 22400 },
-  { label: 'Mai 25', commission: 6240,  sepa: 24100 },
-  { label: 'Jun 25', commission: 4890,  sepa: 18900 },
-  { label: 'Jul 25', commission: 5420,  sepa: 20800 },
-  { label: 'Aug 25', commission: 6180,  sepa: 23700 },
-  { label: 'Sep 25', commission: 7240,  sepa: 27800 },
-  { label: 'Okt 25', commission: 8640,  sepa: 33200 },
-  { label: 'Nov 25', commission: 9840,  sepa: 37800 },
-  { label: 'Dez 25', commission: 12480, sepa: 48000 },
-  { label: 'Jan 26', commission: 8920,  sepa: 34300 },
-  { label: 'Feb 26', commission: 7840,  sepa: 30100 },
-  { label: 'Mär 26', commission: 9120,  sepa: 35000 },
-  { label: 'Apr 26', commission: 7711,  sepa: 29900 },
-  { label: 'Mai 26', commission: 9929,  sepa: 51430 },
-]
-
-// ─── Local storage helpers ────────────────────────────────────────────────────
-
-function getMockRows(p: string, settled: boolean): SettlementRow[] {
-  if (typeof window === 'undefined') return []
+// Settled rows are only archived here — the backend has no settled-listing endpoint.
+function getArchive(p: string): SettlementRow[] {
   try {
-    const key = settled ? LS_SETTLED_KEY : LS_OPEN_KEY
-    const map = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, SettlementRow[]>
+    const map = JSON.parse(localStorage.getItem(LS_SETTLED_KEY) ?? '{}') as Record<string, SettlementRow[]>
     return map[p] ?? []
   } catch { return [] }
 }
 
-// Archives a settled row locally — the backend has no settled-listing endpoint,
-// so the "Abgerechnet" view is fed from this archive (seeds + real settles).
 function persistSettled(row: SettlementRow, p: string, invoiceRef: string) {
   try {
-    const openMap    = JSON.parse(localStorage.getItem(LS_OPEN_KEY)    ?? '{}') as Record<string, SettlementRow[]>
     const settledMap = JSON.parse(localStorage.getItem(LS_SETTLED_KEY) ?? '{}') as Record<string, SettlementRow[]>
-    openMap[p]    = (openMap[p] ?? []).filter(r => r.brandId !== row.brandId)
     settledMap[p] = [
       ...(settledMap[p] ?? []).filter(r => r.brandId !== row.brandId),
       { ...row, settled: true, settledAt: new Date().toISOString(), invoiceReference: invoiceRef || null },
     ]
-    localStorage.setItem(LS_OPEN_KEY,    JSON.stringify(openMap))
     localStorage.setItem(LS_SETTLED_KEY, JSON.stringify(settledMap))
   } catch { /* ignore */ }
 }
@@ -329,7 +130,15 @@ function DocTypeBadge({ row }: { row: SettlementRow }) {
     return (
       <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
         style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)', color: '#8B1E3F', borderColor: 'rgba(139,30,63,0.2)' }}>
-        Gutschrift
+        Rechnungskorrektur
+      </span>
+    )
+  }
+  if (taxCase(row) === 'NON_EU') {
+    return (
+      <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
+        style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(55,14,77,0.08)', color: '#370E4D', borderColor: 'rgba(55,14,77,0.2)' }}>
+        Drittland
       </span>
     )
   }
@@ -393,33 +202,6 @@ function SumRow({ label, value, bold, accent, muted }: {
   )
 }
 
-// ─── Fiktive USt cell ─────────────────────────────────────────────────────────
-
-function FiktiveVatCell({ row }: { row: SettlementRow }) {
-  const amount = fiktiveVat(row)
-  if (amount === 0) {
-    return (
-      <TD className="text-right">
-        <span style={{ color: '#C0C0BC', fontSize: 12, fontFamily: 'var(--font-league-spartan)' }}>—</span>
-      </TD>
-    )
-  }
-  return (
-    <TD className="text-right">
-      <div className="flex items-center justify-end gap-1">
-        <div>
-          <span className="tabular-nums text-[13px] font-semibold"
-            style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-            {fmtEurDe(amount)}
-          </span>
-          <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9, color: '#7A5C1E', textAlign: 'right', marginTop: 1 }}>nachrichtlich</p>
-        </div>
-        <CopyBtn value={amount.toFixed(2)} label="Fiktive USt" />
-      </div>
-    </TD>
-  )
-}
-
 // ─── Confirmation dialog ──────────────────────────────────────────────────────
 
 function CheckItem({ text }: { text: string }) {
@@ -439,7 +221,8 @@ interface ConfirmDialogProps {
 function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: ConfirmDialogProps) {
   const [ref, setRef] = useState('')
   const negPayout = row.payoutAmount < 0
-  const fv = fiktiveVat(row)
+  const tax = taxCase(row)
+  const missingRef = !ref.trim()
 
   return (
     <>
@@ -468,9 +251,10 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
           <div className="px-7 py-5 space-y-4">
             <div className="space-y-2.5">
               <CheckItem text={
-                row.isCreditNote ? 'Gutschrift/Rechnungskorrektur in lexoffice erstellt'
-                  : row.domestic ? 'Provisionsrechnung inkl. 19 % USt in lexoffice erstellt'
-                  : 'Rechnung netto (Reverse Charge) in lexoffice erstellt — USt-IdNr geprüft'
+                row.isCreditNote ? 'Rechnungskorrektur in lexoffice erstellt'
+                  : tax === 'DE' ? 'Provisionsrechnung inkl. 19 % USt in lexoffice erstellt'
+                  : tax === 'EU' ? 'Rechnung netto (Reverse Charge) in lexoffice erstellt'
+                  : 'Rechnung netto ohne deutsche USt in lexoffice erstellt'
               } />
               {!negPayout && <CheckItem text={`${fmtEurDe(row.payoutAmount)} per SEPA an ${row.brandName} überwiesen`} />}
               {negPayout && (
@@ -482,22 +266,34 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
               )}
             </div>
 
-            {/* Reverse charge reminder in dialog */}
-            {fv > 0 && (
-              <div className="flex items-start gap-2.5 text-[11px] px-3 py-2.5 rounded-lg border"
-                style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)', color: '#7A5C1E' }}>
-                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span>Fiktive USt {fmtEurDe(fv)} — rein nachrichtlich, keine Zahllast. Netto-Umsatz als nicht steuerbare sonstige Leistung (§ 3a Abs. 2 UStG) in USt-Voranmeldung und ZM (§ 18a UStG) erfassen.</span>
+            {tax === 'EU' && (
+              <div className="space-y-1.5 text-[11px] text-[#5C4515] px-3 py-2.5 rounded-lg border"
+                style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-[#0A0A0A]">{RC_WORDING}</span>
+                  <CopyBtn value={RC_WORDING} label="Hinweistext" />
+                </div>
+                <CopyLine label="USt-IdNr. Enunas" value={ENUNAS_VAT_ID} />
+                {row.vatId
+                  ? <CopyLine label="USt-IdNr. Brand" value={row.vatId} />
+                  : <p className="text-[#8B1E3F]">⚠ USt-IdNr. der Brand fehlt — ohne sie keine Reverse-Charge-Rechnung.</p>}
+                <p>Rechnung fällig bis {invoiceDueDate(period)}. Umsatz in die ZM (§ 18a UStG).</p>
               </div>
+            )}
+            {tax === 'NON_EU' && (
+              <p className="text-[11px] text-[#370E4D] px-3 py-2.5 rounded-lg border border-[#370E4D]/20"
+                style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                Leistung in Deutschland nicht steuerbar — nicht in die ZM. Hinweistext mit dem Steuerberater klären.
+              </p>
             )}
 
             <div>
               <label className="block text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                Rechnungsreferenz (optional)
+                Rechnungsnummer aus lexoffice (Pflicht)
               </label>
               <input type="text" value={ref} onChange={e => setRef(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && !submitting) onConfirm(ref) }}
+                onKeyDown={e => { if (e.key === 'Enter' && !submitting && !missingRef) onConfirm(ref) }}
                 placeholder="LEX-2026-06-001"
                 className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200 placeholder:text-[#C0C0BC]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }} />
@@ -510,7 +306,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               Abbrechen
             </button>
-            <button onClick={() => onConfirm(ref)} disabled={submitting} type="button"
+            <button onClick={() => onConfirm(ref)} disabled={submitting || missingRef} type="button"
               className="h-9 px-5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               {submitting ? 'Wird markiert…' : 'Als abgerechnet markieren'}
@@ -570,7 +366,6 @@ function HistoryTableRow({ row }: { row: SettlementRow }) {
           {fmtEurDe(row.commissionGross)}
         </span>
       </TD>
-      <FiktiveVatCell row={row} />
       <TD className="text-right">
         <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {row.shippingRevenue != null ? fmtEurDe(row.shippingRevenue) : '—'}
@@ -617,10 +412,10 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
           <DocTypeBadge row={row} />
           {row.isCreditNote && (
             <p className="text-[10px] text-[#8B1E3F] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              Mehr Refunds als Umsatz — Gutschrift erstellen.
+              Mehr Refunds als Umsatz — Rechnungskorrektur erstellen.
             </p>
           )}
-          {!row.domestic && !row.isCreditNote && (
+          {taxCase(row) === 'EU' && !row.isCreditNote && (
             <p className="text-[10px] text-[#7A5C1E] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Netto-Rechnung, kein USt-Ausweis, Reverse-Charge-Hinweis Pflicht.
             </p>
@@ -635,8 +430,8 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
               <CopyBtn value={row.vatId} label="USt-IdNr" />
             </div>
           ) : (
-            <span className="text-[11px]" style={{ fontFamily: 'var(--font-league-spartan)', color: !row.domestic ? '#8B1E3F' : '#C0C0BC' }}>
-              {!row.domestic ? '⚠ Keine USt-Id' : '—'}
+            <span className="text-[11px]" style={{ fontFamily: 'var(--font-league-spartan)', color: taxCase(row) === 'EU' ? '#8B1E3F' : '#C0C0BC' }}>
+              {taxCase(row) === 'EU' ? '⚠ Keine USt-Id' : '—'}
             </span>
           )}
           {row.taxNumber && <p className="text-[10px] text-[#9B9B9B] font-mono">{row.taxNumber}</p>}
@@ -665,7 +460,6 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
           {fmtEurDe(row.commissionGross)}
         </span>
       </TD>
-      <FiktiveVatCell row={row} />
       <TD className="text-right">
         <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {row.shippingRevenue != null ? fmtEurDe(row.shippingRevenue) : '—'}
@@ -708,36 +502,6 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
   )
 }
 
-// ─── Commission trend chart ───────────────────────────────────────────────────
-
-function CommissionTrend({ data }: { data: typeof TREND_DATA }) {
-  return (
-    <ResponsiveContainer width="100%" height={180}>
-      <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <defs>
-          <linearGradient id="commGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#370E4D" stopOpacity={0.12} />
-            <stop offset="100%" stopColor="#370E4D" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 0" stroke="#F0F0EB" vertical={false} />
-        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontFamily: 'monospace', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} width={48}
-          tickFormatter={(v: number) => `€${(v / 1000).toFixed(0)}K`} />
-        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, border: '1px solid #E8E8E8', borderRadius: 0, background: '#fff' }}
-          formatter={(v: unknown, name: unknown) => [
-            `€ ${Number(v).toLocaleString('de-DE')}`,
-            name === 'commission' ? 'Provision brutto' : 'SEPA-Ausgänge',
-          ]}
-          labelStyle={{ color: '#6B6B6B', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase' }} />
-        <Area type="monotone" dataKey="sepa" stroke="#E8E8E8" strokeWidth={1.5} fill="none" dot={false} strokeDasharray="4 3" />
-        <Area type="monotone" dataKey="commission" stroke="#370E4D" strokeWidth={2} fill="url(#commGrad)" dot={false}
-          activeDot={{ r: 4, fill: '#370E4D', stroke: '#fff', strokeWidth: 2 }} />
-      </AreaChart>
-    </ResponsiveContainer>
-  )
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function Settlements({
@@ -751,7 +515,6 @@ export default function Settlements({
   const [rows, setRows]             = useState<SettlementRow[]>([])
   const [loading, setLoading]       = useState(true)
   const [error, setError]           = useState<string | null>(null)
-  const [usingMock, setUsingMock]   = useState(false)
   const [confirmRow, setConfirmRow]   = useState<SettlementRow | null>(null)
   const [submitting, setSubmitting]   = useState(false)
   const [toast, setToast]             = useState<ToastState | null>(null)
@@ -768,48 +531,28 @@ export default function Settlements({
   // Orders behind open payment alerts that the admin page's order list doesn't include
   const [alertOrders, setAlertOrders]     = useState<ApiOrder[]>([])
   const [guideOpen, setGuideOpen]     = useState(false)
-  const [trendOpen, setTrendOpen]     = useState(true)
-  const [trendData]                   = useState(() => {
-    if (typeof window === 'undefined') return TREND_DATA
-    try { return JSON.parse(localStorage.getItem(LS_TREND_KEY) ?? 'null') ?? TREND_DATA } catch { return TREND_DATA }
-  })
-
   const periodOpen = isPeriodOpen(period)
 
   function showToast(msg: string, variant: ToastState['variant']) {
     setToast({ msg, variant }); setTimeout(() => setToast(null), 5000)
   }
 
-  // Version-gated seed — resets localStorage when SEED_VERSION bumps
+  // Remove after the first production deploy (all old browsers are cleaned by then).
+  // One-time cleanup of the fake seed data older versions wrote into localStorage
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    const stored = localStorage.getItem(LS_VER_KEY)
-    if (stored !== SEED_VERSION) {
-      localStorage.setItem(LS_OPEN_KEY,    JSON.stringify(SEED_OPEN))
-      localStorage.setItem(LS_SETTLED_KEY, JSON.stringify(SEED_SETTLED))
-      localStorage.setItem(LS_TREND_KEY,   JSON.stringify(TREND_DATA))
-      localStorage.setItem(LS_VER_KEY,     SEED_VERSION)
-    }
+    try {
+      if (localStorage.getItem(LS_VER_KEY) === null) return
+      for (const k of [LS_OPEN_KEY, LS_SETTLED_KEY, LS_TREND_KEY, LS_VER_KEY]) localStorage.removeItem(k)
+    } catch { /* storage blocked — nothing to clean */ }
   }, [])
 
   async function loadRows(p: string, settled: boolean) {
     setLoading(true); setError(null)
-    if (settled) {
-      // Backend has no settled-listing endpoint — local archive (seeds + real settles)
-      setRows(getMockRows(p, true)); setUsingMock(false); setLoading(false)
-      return
-    }
+    if (settled) { setRows(getArchive(p)); setLoading(false); return }
     try {
-      const data = await settlementApi.getSettlements(p)
-      if (data.length > 0) {
-        setRows(data); setUsingMock(false)
-      } else {
-        // Backend returned empty — fall back to seed/preview data if available
-        const mock = getMockRows(p, false)
-        setRows(mock); setUsingMock(mock.length > 0)
-      }
+      setRows(await settlementApi.getSettlements(p))
     } catch {
-      setRows(getMockRows(p, false)); setUsingMock(true)
+      setRows([]); setError('Abrechnungsdaten konnten nicht geladen werden.')
     } finally {
       setLoading(false)
     }
@@ -918,15 +661,6 @@ export default function Settlements({
     const row = confirmRow
     setSubmitting(true)
 
-    // Preview rows (seed data) are settled locally only — no backend call
-    if (usingMock) {
-      persistSettled(row, period, ref.trim())
-      setRows(prev => prev.filter(r => r.brandId !== row.brandId))
-      showToast(`${row.brandName} abgerechnet (Vorschaudaten)${ref.trim() ? ` · ${ref.trim()}` : ''}.`, 'warn')
-      setSubmitting(false); setConfirmRow(null)
-      return
-    }
-
     try {
       await settlementApi.markSettled(row.brandId, period, ref.trim() || undefined)
       persistSettled(row, period, ref.trim())
@@ -950,12 +684,12 @@ export default function Settlements({
   }
 
   const {
-    sepaRows, noSepaRows, sepaTotal, commissionNetTotal, commissionGrossTotal, totalFiktiveVat, rcRows,
+    sepaRows, noSepaRows, sepaTotal, commissionNetTotal, commissionGrossTotal, rcRows, nonEuCount,
     shippingTotal, payoutGrandTotal, productPayoutTotal, warenumsatzTotal, shippingByBrand,
   } = useMemo(() => {
     const sepa   = rows.filter(r => r.payoutAmount > 0)
     const noSepa = rows.filter(r => r.payoutAmount <= 0)
-    const rc     = rows.filter(r => !r.domestic && !r.isCreditNote)
+    const rc     = rows.filter(r => taxCase(r) === 'EU' && !r.isCreditNote)
 
     const commissionNet   = rows.reduce((s, r) => s + r.commissionNet,   0)
     const commissionGross = rows.reduce((s, r) => s + r.commissionGross, 0)
@@ -981,10 +715,10 @@ export default function Settlements({
       sepaRows: sepa,
       noSepaRows: noSepa,
       rcRows: rc,
+      nonEuCount: rows.filter(r => taxCase(r) === 'NON_EU').length,
       sepaTotal:            sepa.reduce((s, r) => s + r.payoutAmount, 0),
       commissionNetTotal:   commissionNet,
       commissionGrossTotal: commissionGross,
-      totalFiktiveVat:      rc.reduce((s, r) => s + fiktiveVat(r), 0),
       shippingTotal:        shipping,
       payoutGrandTotal:     payoutAll,
       productPayoutTotal:   productPayout,
@@ -992,10 +726,6 @@ export default function Settlements({
       shippingByBrand:      byBrand,
     }
   }, [rows])
-
-  const ytdCommission = dashboard?.totalPaid != null && dashboard.totalPaid > 0
-    ? dashboard.totalPaid
-    : trendData.filter((d: { label: string }) => d.label.includes('26')).reduce((s: number, d: { commission: number }) => s + d.commission, 0)
 
   return (
     <div className="space-y-5">
@@ -1008,14 +738,6 @@ export default function Settlements({
 
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
 
-      {usingMock && (
-        <div className="flex items-center gap-2 text-[11px] text-[#7A5C1E] bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5"
-          style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          Keine echten Abrechnungsdaten für diese Periode — Vorschaudaten aus lokalem Speicher werden angezeigt.
-        </div>
-      )}
-
       {/* KPI strip */}
       <KPIGrid>
         <KPICell
@@ -1023,109 +745,46 @@ export default function Settlements({
           value={fmtEurDe(sepaTotal)}
           sub={`${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
           delta={sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
-          spark={trendData.map((d: { sepa: number }) => d.sepa)}
         />
         <KPICell
           label="Σ Provision brutto"
           value={fmtEurDe(commissionGrossTotal)}
           sub={`Netto: ${fmtEurDe(commissionNetTotal)}`}
-          spark={trendData.map((d: { commission: number }) => d.commission)}
         />
         <KPICell
-          label="YTD Provision"
-          value={`€${(ytdCommission / 1000).toFixed(0)}K`}
-          sub="Jan–Mai 2026"
+          label="Ausgezahlt gesamt"
+          value={dashboard ? fmtEurDe(dashboard.totalPaid) : '—'}
+          sub={dashboard ? `Ausstehend: ${fmtEurDe(dashboard.totalPending)}` : undefined}
         />
         <KPICell
           label="Brands diesen Monat"
           value={rows.length}
-          sub={`${noSepaRows.length > 0 ? `${noSepaRows.length} Gutschrift${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
+          sub={`${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
           accent
         />
       </KPIGrid>
 
-      {/* Reverse Charge Steuerlast banner — only when RC brands exist in current view */}
+      {/* EU reverse charge: what goes into the ZM */}
       {view === 'open' && !loading && rcRows.length > 0 && (
-        <div className="rounded-xl border px-5 py-4"
-          style={{ background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.25)' }}>
-          <div className="flex items-start justify-between gap-6">
-            <div className="flex items-start gap-3">
-              <Info className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#7A5C1E' }} />
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] mb-1.5"
-                  style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-                  Reverse Charge — Leistungsort beim Empfänger (§ 3a Abs. 2 UStG)
-                </p>
-                <p className="text-[11.5px] leading-relaxed" style={{ fontFamily: 'var(--font-league-spartan)', color: '#5C4515', maxWidth: 620 }}>
-                  Für {rcRows.length} ausländische Brand{rcRows.length > 1 ? 's' : ''} wird keine USt in Rechnung gestellt.
-                  Die fiktive 19 %-USt ({fmtEurDe(totalFiktiveVat)}) ist <strong>rein nachrichtlich — keine Zahllast, keine Einnahme</strong>.
-                  Du erfasst diese Umsätze als <strong>nicht steuerbare sonstige Leistungen</strong> in der USt-Voranmeldung und der
-                  Zusammenfassenden Meldung (ZM, § 18a UStG). Der Betrag steht nachrichtlich in der Spalte <em>Fiktive USt</em> je Brand.
-                </p>
-              </div>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-[9px] uppercase tracking-[0.2em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-                Gesamte fiktive USt (nachrichtlich)
-              </p>
-              <p className="tabular-nums font-bold" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 20, color: '#7A5C1E', lineHeight: 1 }}>
-                {fmtEurDe(totalFiktiveVat)}
-              </p>
-              <p className="text-[9px] mt-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B7B3A' }}>
-                keine Zahllast · keine Einnahme
-              </p>
-            </div>
-          </div>
-
-          {/* Per-brand breakdown */}
-          <div className="mt-3 pt-3 border-t flex flex-wrap gap-x-6 gap-y-1"
-            style={{ borderColor: 'rgba(122,92,30,0.15)' }}>
+        <div className="rounded-xl border px-5 py-4 text-[11.5px] leading-relaxed"
+          style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.25)', color: '#5C4515' }}>
+          <p className="font-semibold uppercase tracking-[0.12em] text-[11px] mb-1.5">Reverse Charge — EU-Brands (§ 3a Abs. 2 UStG)</p>
+          <p>Ohne USt in Rechnung stellen und die Netto-Umsätze in die Zusammenfassende Meldung (§ 18a UStG) aufnehmen.</p>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
             {rcRows.map(r => (
-              <div key={r.brandId} className="flex items-center gap-2" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11 }}>
-                <span style={{ color: '#7A5C1E', fontWeight: 600 }}>{r.brandName}</span>
-                <span style={{ color: '#9B9B9B' }}>Netto {fmtEurDe(r.commissionNet)}</span>
-                <span style={{ color: '#7A5C1E' }}>→ fikt. USt {fmtEurDe(fiktiveVat(r))}</span>
-                {r.vatId
-                  ? <span className="font-mono text-[10px]" style={{ color: '#6B6B6B' }}>{r.vatId}</span>
-                  : <span style={{ color: '#8B1E3F', fontSize: 10 }}>⚠ keine USt-IdNr</span>
-                }
-              </div>
+              <span key={r.brandId}>
+                <strong>{r.brandName}</strong> · Netto {fmtEurDe(r.commissionNet)} ·{' '}
+                {r.vatId ? <span className="font-mono text-[10px]">{r.vatId}</span> : <span className="text-[#8B1E3F]">⚠ keine USt-IdNr</span>}
+              </span>
             ))}
           </div>
         </div>
       )}
-
-      {/* Commission trend */}
-      <div className="rounded-xl border border-[#E8E8E8] overflow-hidden bg-white">
-        <button onClick={() => setTrendOpen(o => !o)}
-          className="w-full flex items-center justify-between px-5 py-3.5 text-left transition-colors duration-150"
-          style={{ background: trendOpen ? '#FAFAF8' : '#fff' }}
-          onMouseEnter={e => { e.currentTarget.style.background = '#F5F5F0' }}
-          onMouseLeave={e => { e.currentTarget.style.background = trendOpen ? '#FAFAF8' : '#fff' }}>
-          <div className="flex items-center gap-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#6B6B6B]"
-              style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              Provision &amp; SEPA-Ausgänge — letzte 14 Monate
-            </p>
-            <div className="flex items-center gap-3" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10.5, color: '#9B9B9B' }}>
-              <span className="flex items-center gap-1.5">
-                <span style={{ width: 16, height: 2, background: '#370E4D', display: 'inline-block' }} />
-                Provision brutto
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span style={{ width: 16, height: 0, borderTop: '1.5px dashed #C9C9C9', display: 'inline-block' }} />
-                SEPA-Ausgänge
-              </span>
-            </div>
-          </div>
-          {trendOpen ? <ChevronUp className="w-4 h-4 text-[#9B9B9B]" /> : <ChevronDown className="w-4 h-4 text-[#9B9B9B]" />}
-        </button>
-        {trendOpen && (
-          <div className="px-5 pb-4 pt-2 border-t border-[#F0F0EB]">
-            <CommissionTrend data={trendData} />
-          </div>
-        )}
-      </div>
+      {view === 'open' && !loading && nonEuCount > 0 && (
+        <p className="text-[11px] text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          Drittland-Brands ({nonEuCount}): Provision ohne deutsche USt, nicht in die ZM.
+        </p>
+      )}
 
       {/* Workflow guide */}
       <div className="rounded-xl border border-[#E8E8E8] overflow-hidden">
@@ -1143,11 +802,11 @@ export default function Settlements({
         {guideOpen && (
           <div className="px-5 py-4 bg-white border-t border-[#F0F0EB] space-y-3">
             {([
-              { n: '1', t: 'Zahlen prüfen. Badge zeigt Belegtyp: Inland (inkl. 19 % USt), Reverse Charge (Netto) oder Gutschrift.' },
+              { n: '1', t: 'Zahlen prüfen. Badge zeigt Belegtyp: Inland (inkl. 19 % USt), Reverse Charge (EU, netto), Drittland oder Rechnungskorrektur.' },
               { n: '2', t: 'Beleg in lexoffice erstellen. Werte per Copy-Button übernehmen — verhindert Tippfehler.' },
-              { n: '3', t: 'Für RC-Brands: Fiktive USt ist rein nachrichtlich (keine Zahllast). Netto-Umsatz als nicht steuerbare sonstige Leistung in USt-Voranmeldung und ZM (§ 18a UStG) eintragen.' },
+              { n: '3', t: 'EU-Brands: Netto-Umsatz als nicht steuerbare sonstige Leistung in USt-Voranmeldung und ZM (§ 18a UStG) eintragen. Drittland-Brands gehören nicht in die ZM.' },
               { n: '4', t: 'Im Tab „Auszahlungen" Payouts generieren, genehmigen und nach der SEPA-Überweisung mit Referenz als bezahlt markieren.' },
-              { n: '5', t: 'Hier „Als abgerechnet markieren" mit optionaler Rechnungsreferenz.' },
+              { n: '5', t: 'Hier „Als abgerechnet markieren" mit der Rechnungsnummer aus lexoffice.' },
             ] as { n: string; t: string }[]).map(({ n, t }) => (
               <div key={n} className="flex gap-3">
                 <span className="w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5"
@@ -1224,7 +883,7 @@ export default function Settlements({
 
       {/* Summary cards — open view */}
       {view === 'open' && !loading && rows.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(26,90,60,0.06)', borderColor: 'rgba(26,90,60,0.2)' }}>
             <p className="text-[9px] uppercase tracking-[0.14em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               SEPA fällig · {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''}
@@ -1239,15 +898,6 @@ export default function Settlements({
             <p className="text-[18px] font-semibold tabular-nums leading-none" style={{ fontFamily: 'var(--font-league-spartan)', color: commissionNetTotal < 0 ? '#8B1E3F' : '#0A0A0A' }}>
               {fmtEurDe(commissionNetTotal)}
             </p>
-          </div>
-          <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)' }}>
-            <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-              Fiktive USt (RC, nachrichtl.) · {rcRows.length} Brand{rcRows.length !== 1 ? 's' : ''}
-            </p>
-            <p className="text-[18px] font-semibold tabular-nums leading-none" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-              {fmtEurDe(totalFiktiveVat)}
-            </p>
-            <p className="text-[10px] mt-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B7B3A' }}>nachrichtlich · ZM § 18a</p>
           </div>
           <div className="rounded-xl border px-4 py-3.5" style={{ background: '#370E4D', borderColor: '#370E4D' }}>
             <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: 'rgba(255,255,255,0.45)' }}>Σ Provision brutto</p>
@@ -1491,6 +1141,9 @@ export default function Settlements({
       {/* Settled view */}
       {view === 'settled' && (
         <SectionCard title="Abgerechnete Rechnungen" count={rows.length}>
+          <p className="px-5 pt-3 text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            Nur in diesem Browser gespeichert. Maßgeblich ist lexoffice.
+          </p>
           {loading ? <Loader /> : rows.length === 0 ? (
             <EmptyState message="Keine abgerechneten Einträge für diesen Monat gefunden." />
           ) : (
@@ -1503,7 +1156,6 @@ export default function Settlements({
                     <TH right>Provision netto</TH>
                     <TH right>USt</TH>
                     <TH right>Provision brutto</TH>
-                    <TH right>Fiktive USt (nachrichtl.)</TH>
                     <TH right>Versand</TH>
                     <TH right>Auszahlung</TH>
                     <TH>Abgerechnet am</TH>
@@ -1519,12 +1171,6 @@ export default function Settlements({
                   <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Ausgegangen (SEPA)</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(rows.filter(r => r.payoutAmount > 0).reduce((s, r) => s + r.payoutAmount, 0))}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Fiktive USt (RC, nachrichtl.)</p>
-                  <p className="text-[15px] font-semibold tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-                    {fmtEurDe(rows.filter(r => !r.domestic && !r.isCreditNote).reduce((s, r) => s + fiktiveVat(r), 0))}
                   </p>
                 </div>
                 <div className="text-right">
@@ -1563,9 +1209,6 @@ export default function Settlements({
                     <TH right>Provision netto</TH>
                     <TH right>USt</TH>
                     <TH right>Provision brutto</TH>
-                    <TH right>
-                      <span style={{ color: '#7A5C1E' }}>Fiktive USt (nachrichtl.)</span>
-                    </TH>
                     <TH right>Versand</TH>
                     <TH right>Auszahlung</TH>
                     <TH>Orders</TH>
@@ -1575,7 +1218,7 @@ export default function Settlements({
                 <tbody>
                   {sepaRows.length > 0 && (
                     <tr>
-                      <td colSpan={11} style={{ background: 'rgba(26,90,60,0.06)', borderTop: '2px solid rgba(26,90,60,0.15)', borderBottom: '1px solid rgba(26,90,60,0.12)', padding: '8px 20px' }}>
+                      <td colSpan={10} style={{ background: 'rgba(26,90,60,0.06)', borderTop: '2px solid rgba(26,90,60,0.15)', borderBottom: '1px solid rgba(26,90,60,0.12)', padding: '8px 20px' }}>
                         <div className="flex items-center gap-3">
                           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1A5A3C]"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -1594,7 +1237,7 @@ export default function Settlements({
 
                   {noSepaRows.length > 0 && (
                     <tr>
-                      <td colSpan={11} style={{ background: 'rgba(139,30,63,0.04)', borderTop: '2px solid rgba(139,30,63,0.12)', borderBottom: '1px solid rgba(139,30,63,0.08)', padding: '8px 20px' }}>
+                      <td colSpan={10} style={{ background: 'rgba(139,30,63,0.04)', borderTop: '2px solid rgba(139,30,63,0.12)', borderBottom: '1px solid rgba(139,30,63,0.08)', padding: '8px 20px' }}>
                         <div className="flex items-center gap-3">
                           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8B1E3F]"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -1619,14 +1262,6 @@ export default function Settlements({
                   <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>SEPA-Ausgang</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(sepaTotal)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-                    Fiktive USt (nachrichtlich)
-                  </p>
-                  <p className="text-[15px] font-semibold tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
-                    {fmtEurDe(totalFiktiveVat)}
                   </p>
                 </div>
                 <div className="text-right">

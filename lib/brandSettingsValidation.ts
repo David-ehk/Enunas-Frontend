@@ -1,14 +1,21 @@
 import { namesAfter } from '@/lib/api/serverMessages'
+import { isEuCountry } from '@/lib/euCountries'
 
 /** The stored form of a VAT id: no whitespace, upper case. */
 export function normalizeVatId(value: string): string {
   return value.replace(/\s+/g, '').toUpperCase()
 }
 
-/** Error text for an invalid VAT id, or null when valid or empty (the field is optional). */
-export function vatIdError(value: string): string | null {
+/**
+ * Error text for an invalid VAT id, or null. With the brand's `country`, an EU id must start with that
+ * country (Greece: EL). `required` makes an empty value an error, for EU brands only.
+ */
+export function vatIdError(value: string, country?: string, required = false): string | null {
   const v = normalizeVatId(value)
-  if (!v) return null
+  const eu = !!country && isEuCountry(country)
+  if (!v) return required && eu ? 'USt-IdNr. ist für Brands in der EU Pflicht.' : null
+  const prefix = country === 'GR' ? 'EL' : country
+  if (eu && !v.startsWith(prefix as string)) return `Die USt-IdNr. muss zum Land passen und mit „${prefix}“ beginnen.`
   if (v.startsWith('DE')) {
     return /^DE\d{9}$/.test(v) ? null : 'Deutsche USt-IdNr.: „DE“ gefolgt von 9 Ziffern.'
   }

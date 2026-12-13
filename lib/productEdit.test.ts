@@ -24,3 +24,15 @@ describe('requiredTextPatch', () => {
       .toEqual({ patch: { material: 'Wolle' }, emptied: ['Beschreibung'] })
   })
 })
+
+
+describe('requiredTextPatch with a country of origin (admin form)', () => {
+  const stored = { description: 'Alt', originCountry: 'Portugal' }
+
+  it('leaves out an origin that was never set and names one that was emptied', () => {
+    expect(requiredTextPatch({ description: 'Alt', originCountry: '' }, { description: 'Alt' }))
+      .toEqual({ patch: { description: 'Alt' }, emptied: [] })
+    expect(requiredTextPatch({ description: 'Alt', originCountry: ' ' }, stored))
+      .toEqual({ patch: { description: 'Alt' }, emptied: ['Herkunftsland'] })
+  })
+})

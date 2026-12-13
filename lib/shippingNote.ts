@@ -1,11 +1,14 @@
 import { formatEuro } from './format'
 import type { BrandShipping } from './pricing'
 
-/** The shipping part of the price line (PAngV §6): the brand's rate for one item at this price. */
-export function shippingNote(shipping: BrandShipping | undefined, price: number): string {
-  if (!shipping) return 'zzgl. Versandkosten'
-  const threshold = shipping.freeShippingThreshold
-  if (shipping.cost === 0 || (threshold != null && price >= threshold)) return 'versandkostenfrei'
-  const rate = `zzgl. ${formatEuro(shipping.cost)} Versand`
-  return threshold == null ? rate : `${rate}, ab ${formatEuro(threshold)} versandkostenfrei`
+/**
+ * Shipping text on the product page (PAngV §6), for one item at this price.
+ * atPrice stands next to the price and only announces free shipping; costs stand with the arrival date.
+ */
+export function shippingLines(shipping: BrandShipping | undefined, price: number): { atPrice: string | null; atArrival: string | null } {
+  if (!shipping) return { atPrice: null, atArrival: 'zzgl. Versandkosten' }
+  const { cost, freeShippingThreshold: threshold } = shipping
+  if (cost === 0 || (threshold != null && price >= threshold)) return { atPrice: 'versandkostenfrei', atArrival: null }
+  const rate = `Versand ${formatEuro(cost)}`
+  return { atPrice: null, atArrival: threshold == null ? rate : `${rate}, ab ${formatEuro(threshold)} versandkostenfrei` }
 }

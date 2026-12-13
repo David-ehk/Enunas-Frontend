@@ -6,6 +6,7 @@ import Navbar from '@/app/Homepage/components/navbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import { orderApi } from '@/lib/api'
 import { useCart } from '@/app/context/CartContext'
+import { trackPurchase } from '@/lib/analyticsEvents'
 import type { ApiOrder, LiveOffer } from '@/types/api'
 import { requestUpsellOffer, msLeft, forgetAppliedOffer, orderDiscountLabel } from '@/lib/upsellOffer'
 import { useOfferCountdown } from '@/hooks/use-offer-countdown'
@@ -221,7 +222,11 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   // Refunded (paid then cancelled) also clears because the customer won't reorder the same items.
   useEffect(() => {
     if (outcome !== 'confirmed' && outcome !== 'failed' && outcome !== 'refunded') return
-    if (takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) && outcome === 'confirmed') clearCart()
+    if (takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) && outcome === 'confirmed') {
+      clearCart()
+      // takePendingCheckout answers true only once per checkout, so a reload counts no second sale.
+      trackPurchase(mainOrder?.total ?? 0, mainOrder?.items?.reduce((n, i) => n + i.quantity, 0) ?? 0)
+    }
     // The offer is redeemed once its order is paid, so the checkout must stop sending it.
     if (outcome === 'confirmed' && mainOrder?.upsellOfferId != null) forgetAppliedOffer(mainOrder.upsellOfferId)
     if (outcome === 'refunded') {
@@ -229,7 +234,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
       clearCart()
       takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) // Forget the hand-off.
     }
-  }, [outcome, mainOrder?.orderNumber, mainOrder?.upsellOfferId, orderNumber, clearCart])
+  }, [outcome, mainOrder, orderNumber, clearCart])
 
   const offerOrderNumber = mainOrder?.orderNumber ?? orderNumber
 

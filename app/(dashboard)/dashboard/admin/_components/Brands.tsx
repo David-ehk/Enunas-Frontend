@@ -802,7 +802,7 @@ export default function Brands() {
                                     className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] font-medium ${isDomesticDerived(brand) ? 'text-[#1A5A3C]' : 'text-[#370E4D]'}`}
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: isDomesticDerived(brand) ? 'rgba(26,90,60,0.08)' : 'rgba(55,14,77,0.08)' }}
                                   >
-                                    {isDomesticDerived(brand) ? 'Inland · 19 % USt' : 'Ausland · Reverse Charge'}
+                                    {isDomesticDerived(brand) ? 'Inland · 19 % USt' : brand.euBrand === false ? 'Drittland' : 'EU · Reverse Charge'}
                                   </span>
                                 </div>
                                 {(brand.addressStreet || brand.addressCity) && (

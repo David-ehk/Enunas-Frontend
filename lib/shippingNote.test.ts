@@ -1,24 +1,28 @@
 import { describe, it, expect } from 'vitest'
-import { shippingNote } from './shippingNote'
+import { shippingLines } from './shippingNote'
 
-const plain = (s: string) => s.replace(/ /g, ' ')
+const lines = (...a: Parameters<typeof shippingLines>) =>
+  Object.fromEntries(Object.entries(shippingLines(...a)).map(([k, v]) => [k, v?.replace(/\s/g, ' ') ?? null]))
 
-describe('shippingNote', () => {
-  it('names the brand rate', () => {
-    expect(plain(shippingNote({ cost: 4.9, freeShippingThreshold: null }, 50))).toBe('zzgl. 4,90 € Versand')
+describe('shippingLines: what the product page says at the price and at the arrival date', () => {
+  it('gives the amount with the arrival date only', () => {
+    expect(lines({ cost: 5, freeShippingThreshold: null }, 69.95)).toEqual({ atPrice: null, atArrival: 'Versand 5,00 €' })
   })
 
-  it('adds the free-shipping threshold while the price is below it', () => {
-    expect(plain(shippingNote({ cost: 5, freeShippingThreshold: 100 }, 99.99)))
-      .toBe('zzgl. 5,00 € Versand, ab 100,00 € versandkostenfrei')
+  it('names the free-shipping threshold while the price is below it', () => {
+    expect(lines({ cost: 5, freeShippingThreshold: 100 }, 69.95))
+      .toEqual({ atPrice: null, atArrival: 'Versand 5,00 €, ab 100,00 € versandkostenfrei' })
   })
 
-  it('is free at the threshold and for a zero rate', () => {
-    expect(shippingNote({ cost: 5, freeShippingThreshold: 100 }, 100)).toBe('versandkostenfrei')
-    expect(shippingNote({ cost: 0, freeShippingThreshold: null }, 20)).toBe('versandkostenfrei')
+  it('says free at the price once the threshold is reached, including exactly at it', () => {
+    expect(lines({ cost: 5, freeShippingThreshold: 50 }, 50)).toEqual({ atPrice: 'versandkostenfrei', atArrival: null })
   })
 
-  it('still says that shipping is extra while the rate is unknown', () => {
-    expect(shippingNote(undefined, 20)).toBe('zzgl. Versandkosten')
+  it('says free at the price when the brand charges nothing', () => {
+    expect(lines({ cost: 0, freeShippingThreshold: null }, 10)).toEqual({ atPrice: 'versandkostenfrei', atArrival: null })
+  })
+
+  it('still announces shipping costs when the rate is unknown', () => {
+    expect(lines(undefined, 69.95)).toEqual({ atPrice: null, atArrival: 'zzgl. Versandkosten' })
   })
 })

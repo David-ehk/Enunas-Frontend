@@ -1,12 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { useEffect, useRef } from 'react'
 
 export default function ComingSoonNewsletter() {
-  const [email, setEmail] = useState('')
-  const [status, setStatus] = useState<'idle' | 'error' | 'success'>('idle')
   const videoRef = useRef<HTMLVideoElement>(null)
 
   // Same autoplay robustness as the homepage Subscribe section: relying on the
@@ -33,19 +29,6 @@ export default function ComingSoonNewsletter() {
       events.forEach(event => document.removeEventListener(event, tryPlay))
     }
   }, [])
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!EMAIL_RE.test(email.trim())) {
-      setStatus('error')
-      return
-    }
-    // No backend newsletter endpoint yet — same precedent as Homepage/Subscribe.tsx.
-    // Validate + acknowledge locally so the form isn't dead UI. Replace with the
-    // real submit once a provider/backend endpoint exists.
-    setStatus('success')
-    setEmail('')
-  }
 
   const lbl = (opacity = 0.35) => ({
     fontSize: 9 as const, letterSpacing: '0.28em',
@@ -89,57 +72,10 @@ export default function ComingSoonNewsletter() {
           <p style={{
             fontSize: 13, lineHeight: 1.7, fontWeight: 300,
             color: 'rgba(245,245,240,0.5)', letterSpacing: '0.02em',
-            margin: '0 0 44px', maxWidth: 440,
+            margin: 0, maxWidth: 440,
           }}>
-            Limited-edition collaborative releases, arriving soon. Be the first to know the moment the first drop goes live.
+            Limited-edition collaborative releases. Bald verfügbar.
           </p>
-
-          <form onSubmit={handleSubmit} noValidate style={{ width: '100%', maxWidth: 420 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-              <input
-                type="email"
-                value={email}
-                onChange={e => { setEmail(e.target.value); if (status !== 'idle') setStatus('idle') }}
-                placeholder="Your email address"
-                aria-label="Email address"
-                aria-invalid={status === 'error'}
-                style={{
-                  flex: '1 1 220px',
-                  background: 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${status === 'error' ? '#8B1E3F' : 'rgba(255,255,255,0.16)'}`,
-                  color: '#F5F5F0',
-                  fontFamily: "'League Spartan', sans-serif",
-                  fontSize: 13,
-                  padding: '15px 16px',
-                  outline: 'none',
-                  transition: 'border-color 200ms',
-                }}
-              />
-              <button
-                type="submit"
-                style={{
-                  flex: '0 0 auto',
-                  background: '#F5F5F0', color: '#080808', border: 'none', cursor: 'pointer',
-                  fontFamily: "'League Spartan', sans-serif",
-                  fontSize: 11, letterSpacing: '0.24em', textTransform: 'uppercase',
-                  padding: '17px 28px', transition: 'opacity 200ms',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.opacity = '0.85' }}
-                onMouseLeave={e => { e.currentTarget.style.opacity = '1' }}
-              >Notify Me</button>
-            </div>
-
-            {status === 'error' && (
-              <p style={{ marginTop: 12, fontSize: 11, color: '#E88', letterSpacing: '0.02em' }} role="alert">
-                Please enter a valid email address.
-              </p>
-            )}
-            {status === 'success' && (
-              <p style={{ marginTop: 12, fontSize: 11, color: 'rgba(245,245,240,0.6)', letterSpacing: '0.02em' }} role="status">
-                Thank you — we&apos;ll let you know the moment the first drop goes live.
-              </p>
-            )}
-          </form>
         </div>
       </section>
     </div>

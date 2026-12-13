@@ -7,6 +7,7 @@ const REQUIRED_TEXT = {
   description: 'Beschreibung',
   material: 'Material',
   careInstructions: 'Pflegehinweise',
+  originCountry: 'Herkunftsland',
 } as const
 
 type TextKey = keyof typeof REQUIRED_TEXT
@@ -16,13 +17,15 @@ type TextKey = keyof typeof REQUIRED_TEXT
  * was empty before is left out; a filled one that got emptied is reported instead of silently kept.
  */
 export function requiredTextPatch(
-  form: Record<TextKey, string>,
+  form: Partial<Record<TextKey, string>>,
   stored: Partial<Record<TextKey, string | null>>,
 ): { patch: Partial<Record<TextKey, string>>; emptied: string[] } {
   const patch: Partial<Record<TextKey, string>> = {}
   const emptied: string[] = []
   for (const key of Object.keys(REQUIRED_TEXT) as TextKey[]) {
-    if (form[key].trim()) patch[key] = form[key]
+    const value = form[key]
+    if (value === undefined) continue
+    if (value.trim()) patch[key] = value
     else if (stored[key]?.trim()) emptied.push(REQUIRED_TEXT[key])
   }
   return { patch, emptied }
