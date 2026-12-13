@@ -12,7 +12,10 @@ import CompleteTheLookSection from './CompleteTheLookSection'
 import FitFields, { type FitValue } from './FitFields'
 import { garmentKindForType, sizeChartUpdate } from '@/lib/sizeChart'
 import { SafetySection } from '../../../_shared/SafetyFields'
-import { SAFETY_BANNER } from '@/lib/productSafetyForm'
+import { requiredTextPatch } from '@/lib/productEdit'
+import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { FetchError } from '@/lib/api'
+import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 
 export default function EditPanel({
@@ -51,13 +54,13 @@ export default function EditPanel({
   async function save() {
     if (!form.name.trim()) { setErr('Name ist erforderlich.'); return }
     if (!safety.validate()) { setErr(SAFETY_BANNER); return }
+    const texts = requiredTextPatch(form, product)
+    if (texts.emptied.length > 0) { setErr(`Darf nicht leer sein: ${texts.emptied.join(', ')}`); return }
     setSaving(true); setErr(null)
     try {
       const updated = await brandApi.products.update(product.id, {
         name: form.name.trim(),
-        description: form.description,
-        material: form.material,
-        careInstructions: form.careInstructions,
+        ...texts.patch,
         collectionName: form.collectionName,
         inspirationStory: form.inspirationStory,
         garmentKind: fitValue.garmentKind,
@@ -69,7 +72,10 @@ export default function EditPanel({
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e) {
-      setErr(safety.applyServerError(e) ?? 'Speichern fehlgeschlagen.')
+      const missing = e instanceof FetchError ? parseMissingSafety(e.serverMessage ?? '') : []
+      setErr(missing.length > 0
+        ? `Nicht gespeichert, Pflichtangaben fehlen: ${missing.map(f => safetyFieldLabel(f)).join(', ')}. Trag sie unter Einstellungen → Produktsicherheit ein.`
+        : safety.applyServerError(e) ?? 'Speichern fehlgeschlagen.')
     }
     finally { setSaving(false) }
   }

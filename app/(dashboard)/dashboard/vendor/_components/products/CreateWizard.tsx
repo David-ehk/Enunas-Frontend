@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { FetchError } from '@/lib/api'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { CreateProductDto, CreateListingDto } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, PriceInputMode } from '@/types/api'
@@ -15,9 +16,9 @@ import { LookPicker, toggleLookSelection } from './LookPicker'
 import FitFields from './FitFields'
 import { useProductSuggestions, SuggestionList } from './useProductSuggestions'
 import { garmentKindForType } from '@/lib/sizeChart'
-import { SafetySection } from '../../../_shared/SafetyFields'
-import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
-import { safetyServerError } from '@/lib/safetyServerErrors'
+import { SafetyFields } from '../../../_shared/SafetyFields'
+import { SAFETY_BANNER, SAFETY_CONTACT_FIELDS, brandDefaultsComplete, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { safetyServerError, parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { returnPeriodError, duplicateVariants, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
@@ -141,6 +142,21 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr]           = useState<string | null>(null)
   const safety = useSafetyForm()
+  // null = still loading. Without complete brand defaults the brand is sent to the settings first.
+  const [hasBrandDefaults, setHasBrandDefaults] = useState<boolean | null>(null)
+  const [otherMaker, setOtherMaker] = useState(false)
+
+  useEffect(() => {
+    brandApi.getMe()
+      .then(b => setHasBrandDefaults(brandDefaultsComplete(b)))
+      .catch(() => setHasBrandDefaults(false))
+  }, [])
+
+  function toggleOtherMaker(on: boolean) {
+    setOtherMaker(on)
+    // Hidden values must not be sent along.
+    if (!on) safety.setValue(v => ({ ...v, ...Object.fromEntries(SAFETY_CONTACT_FIELDS.map(k => [k, ''])) }))
+  }
 
   // Batch add state
   const [batchColor, setBatchColor]   = useState<string>('BLACK')
@@ -208,6 +224,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
     if (!data.careInstructions.trim()) { setErr('Pflegehinweise sind erforderlich.'); return false }
     if (data.catalogueCategory.length === 0) { setErr('Mindestens eine Katalogart wählen.'); return false }
     if (!safety.validate()) { setErr(SAFETY_BANNER); return false }
+    if (hasBrandDefaults === false && !otherMaker) { setErr('Hersteller fehlt: bitte zuerst unter Einstellungen → Produktsicherheit speichern.'); return false }
     const periodErr = returnPeriodError(data.returnPeriodDays)
     if (periodErr) { setErr(periodErr); return false }
     return true
@@ -280,7 +297,10 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
         setErr(`Produktsicherheit: ${safetyFieldLabel(field)} ist ungültig (Schritt Grunddaten).`)
       } else {
         const msg = e instanceof Error ? e.message : 'Produkt konnte nicht erstellt werden.'
-        setErr(msg)
+        const missing = e instanceof FetchError ? parseMissingSafety(e.serverMessage ?? '') : []
+        setErr(missing.length > 0
+          ? `Pflichtangaben fehlen (Schritt Grunddaten): ${missing.map(f => safetyFieldLabel(f)).join(', ')}`
+          : msg)
       }
     } finally {
       setSubmitting(false)
@@ -433,6 +453,12 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Release-Datum</label>
                 <input type="date" className={INPUT} value={data.releaseDate} onChange={e => setField('releaseDate', e.target.value)} style={{ fontFamily: 'var(--font-league-spartan)' }} />
               </div>
+              <div>
+                <label htmlFor="safety-producerGuaranteeYears" className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Herstellergarantie (Jahre, optional)</label>
+                <input id="safety-producerGuaranteeYears" inputMode="numeric" className={INPUT} value={safety.value.producerGuaranteeYears ?? ''} onChange={e => safety.setValue({ ...safety.value, producerGuaranteeYears: e.target.value })} style={{ fontFamily: 'var(--font-league-spartan)' }} />
+                <p className="mt-1 text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Einmal gesetzt, kann die Garantiedauer nicht entfernt werden.</p>
+                {safety.errors.producerGuaranteeYears && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.producerGuaranteeYears}</p>}
+              </div>
             </div>
 
             <div>
@@ -472,7 +498,30 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               <textarea rows={2} className={INPUT} value={data.inspirationStory} onChange={e => setField('inspirationStory', e.target.value)} placeholder="Was inspirierte dieses Produkt?" style={{ fontFamily: 'var(--font-league-spartan)', resize: 'vertical' }} />
             </div>
 
-            <SafetySection value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu />
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="safety-safetyInformation" className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Sicherheitshinweise (optional)</label>
+                <textarea id="safety-safetyInformation" rows={2} className={INPUT} value={safety.value.safetyInformation ?? ''} onChange={e => safety.setValue({ ...safety.value, safetyInformation: e.target.value })} style={{ fontFamily: 'var(--font-league-spartan)', resize: 'vertical' }} />
+                {safety.errors.safetyInformation && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.safetyInformation}</p>}
+              </div>
+
+              {hasBrandDefaults === false && (
+                <p className="p-3.5 bg-amber-50 border border-amber-200 text-[12px] text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  Bevor du Produkte anlegst, trag unter Einstellungen → Produktsicherheit ein, wer für sie verantwortlich ist. Das machst du nur einmal.
+                </p>
+              )}
+
+              {hasBrandDefaults !== null && (
+                <label className="flex items-center gap-2 text-[12px] text-[#2D2D2D] cursor-pointer" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <input type="checkbox" className="accent-[#370E4D]" checked={otherMaker} onChange={e => toggleOtherMaker(e.target.checked)} />
+                  Anderer Hersteller nur für dieses Produkt?
+                </label>
+              )}
+
+              {otherMaker && (
+                <SafetyFields value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu />
+              )}
+            </div>
 
             {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
@@ -829,7 +878,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             </div>
 
             <div className="p-3.5 rounded-none bg-amber-50 border border-amber-200 text-[11px] text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              Das Produkt wird nach der Erstellung zur Überprüfung eingereicht und muss vom Enunas-Team genehmigt werden.
+              Das Produkt erscheint nach der Erstellung automatisch im Shop. Das Enunas-Team prüft es danach und kann es ausblenden.
             </div>
 
             {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}

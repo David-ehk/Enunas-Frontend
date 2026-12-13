@@ -1,3 +1,5 @@
+import { COUNTRIES, isEuCountry } from './euCountries'
+
 export const SAFETY_CONTACT_FIELDS = [
   'manufacturerName',
   'manufacturerAddress',
@@ -77,4 +79,42 @@ export function validateSafetyForm(form: SafetyForm): Record<string, string> {
   const y = (form.producerGuaranteeYears ?? '').trim()
   if (y && (!/^\d+$/.test(y) || +y < 1 || +y > 30)) errors.producerGuaranteeYears = 'Ganze Zahl von 1 bis 30.'
   return errors
+}
+
+/** Same rule as the backend: manufacturer always, EU contact too unless the brand sits in the EU. */
+export function brandDefaultsComplete(
+  brand: (Partial<Record<(typeof SAFETY_CONTACT_FIELDS)[number], string | null>> & { addressCountry?: string | null }) | null | undefined,
+): boolean {
+  if (!brand) return false
+  const inEu = !!brand.addressCountry?.trim() && isEuCountry(brand.addressCountry)
+  return SAFETY_CONTACT_FIELDS
+    .filter(k => !inEu || k.startsWith('manufacturer'))
+    .every(k => !!brand[k]?.trim())
+}
+
+type CompanyData = {
+  legalName?: string | null
+  addressStreet?: string | null
+  addressPostalCode?: string | null
+  addressCity?: string | null
+  addressCountry?: string | null
+  contactEmail?: string | null
+  email?: string | null
+}
+
+/** The company data already on the account, as manufacturer fields. Unknown parts are left out. */
+export function companyAsManufacturer(brand: CompanyData | null | undefined): Partial<SafetyForm> {
+  const out: Partial<SafetyForm> = {}
+  const name = brand?.legalName?.trim()
+  const street = brand?.addressStreet?.trim()
+  const town = [brand?.addressPostalCode?.trim(), brand?.addressCity?.trim()]
+  const code = brand?.addressCountry?.trim()
+  const email = brand?.contactEmail?.trim() || brand?.email?.trim()
+  if (name) out.manufacturerName = name
+  if (street && town.every(Boolean) && code) {
+    const country = COUNTRIES.find(c => c.code === code)?.name ?? code
+    out.manufacturerAddress = `${street}, ${town.join(' ')}, ${country}`
+  }
+  if (email) out.manufacturerEmail = email
+  return out
 }

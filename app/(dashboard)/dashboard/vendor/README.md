@@ -17,11 +17,11 @@ This package contains **two design directions**:
 - **`admin_and_partner/`** — a single prototype with BOTH dashboards behind a
   role switcher (6 admin screens + 7 partner screens). This is the reference
   for the **Admin** dashboard and the baseline partner dashboard.
-- **`brand_partner_v2/`** — a standalone, **chart-heavy** redesign of the
+- **`docs/design/brand_partner_v2/`** — a standalone, **chart-heavy** redesign of the
   Brand Partner dashboard (8 screens). This is the preferred, more advanced
   partner direction with richer data visualisation.
 
-> If you are building the Brand Partner dashboard, use **`brand_partner_v2/`**
+> If you are building the Brand Partner dashboard, use **`docs/design/brand_partner_v2/`**
 > as the primary reference. Use `admin_and_partner/` for the Admin dashboard.
 
 ---
@@ -43,7 +43,7 @@ frontend environment exists yet, choose an appropriate modern stack
 (recommended: **React + TypeScript + Vite**, with a charting library such as
 **Recharts** or **Visx**, and CSS Modules or Tailwind for styling).
 
-The hand-rolled inline-SVG charts in `brand_partner_v2/charts.jsx` should be
+The hand-rolled inline-SVG charts in `docs/design/brand_partner_v2/charts.jsx` should be
 **replaced by a real charting library** in production — they exist only so the
 prototype has no external dependencies. Their visual style (flat, single
 accent colour, hairline gridlines, no gradients) is the spec to match.
@@ -147,7 +147,7 @@ Build these once as real components, then compose the screens.
   - **Team:** members table with role chips + 2FA status.
   - **Integrations:** 2-col grid of integration cards each with a toggle.
 
-### BRAND PARTNER — preferred v2 (in `brand_partner_v2/`)
+### BRAND PARTNER — preferred v2 (in `docs/design/brand_partner_v2/`)
 
 > See `bp-views-1.jsx` (Overview, Orders, Products, Analytics) and
 > `bp-views-2.jsx` (Returns, Payouts, Marketing, Profile).
@@ -373,7 +373,7 @@ app.jsx               routing + role switch + tweaks wiring
 tweaks-panel.jsx      prototype tweaks panel (NOT a product feature)
 ```
 
-### `brand_partner_v2/` — preferred chart-heavy Brand Partner dashboard
+### `docs/design/brand_partner_v2/` — preferred chart-heavy Brand Partner dashboard
 ```
 Brand Partner Dashboard.html   entry point
 colors_and_type.css            design tokens (identical to admin)

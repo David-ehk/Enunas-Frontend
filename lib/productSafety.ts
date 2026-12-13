@@ -20,3 +20,8 @@ export function safetyRowContent(s: ProductSafety | null, sku: string | null): S
     sku: sku || null,
   }
 }
+
+/** Anything worth opening: an article number alone is not (it is already in the product details). */
+export function hasSafetyDetails(c: SafetyRowContent | null): boolean {
+  return !!c && (c.manufacturer.length > 0 || c.euResponsible !== null || c.safetyInformation !== null)
+}

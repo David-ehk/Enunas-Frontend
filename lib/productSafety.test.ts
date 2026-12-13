@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safetyRowContent } from './productSafety'
+import { safetyRowContent, hasSafetyDetails } from './productSafety'
 import type { ProductSafety } from '@/types/api'
 
 const full: ProductSafety = {
@@ -40,5 +40,24 @@ describe('safetyRowContent', () => {
 
   it('does not change anything when complete is false', () => {
     expect(safetyRowContent({ ...full, complete: false }, 'SKU-1')).toEqual(safetyRowContent(full, 'SKU-1'))
+  })
+})
+
+describe('hasSafetyDetails', () => {
+  const none: ProductSafety = {
+    manufacturerName: null, manufacturerAddress: null, manufacturerEmail: null,
+    euResponsibleName: null, euResponsibleAddress: null, euResponsibleEmail: null,
+    safetyInformation: null, complete: false,
+  }
+
+  it('is false without any data, even when there is an article number', () => {
+    expect(hasSafetyDetails(safetyRowContent(null, 'SKU-1'))).toBe(false)
+    expect(hasSafetyDetails(safetyRowContent(none, 'SKU-1'))).toBe(false)
+  })
+
+  it('is true with a manufacturer, an EU contact or a warning alone', () => {
+    expect(hasSafetyDetails(safetyRowContent({ ...none, manufacturerName: 'Muster GmbH' }, null))).toBe(true)
+    expect(hasSafetyDetails(safetyRowContent({ ...none, euResponsibleEmail: 'rep@eu.es' }, null))).toBe(true)
+    expect(hasSafetyDetails(safetyRowContent({ ...none, safetyInformation: 'Vorsicht' }, null))).toBe(true)
   })
 })

@@ -7,6 +7,7 @@ import type { AdminApiProduct, AdminApiVariant, ApiListing, PriceInputMode } fro
 import { SectionCard, Loader, fmtEur } from '../../../admin/_components/shared'
 import { Plus, Trash2, Edit2, X } from 'lucide-react'
 import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, round2, PRICE_MODE_CONFIG } from './constants'
+import { saleUpdateValue } from '@/lib/productEdit'
 
 export default function ListingsSection({ product }: { product: AdminApiProduct }) {
   const [listings, setListings]             = useState<ApiListing[]>([])
@@ -90,7 +91,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
         const dto: UpdateListingDto = {
           price: p,
           priceInputMode,
-          discountPrice: dp ?? undefined,
+          discountPrice: saleUpdateValue(dp),
         }
         const updated = await brandApi.listings.update(product.id, editingListing.id, dto)
         setListings(prev => prev.map(l => l.id === editingListing.id ? updated : l))

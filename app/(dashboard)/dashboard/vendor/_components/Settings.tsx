@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
+import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import type { ApiBrandPartner } from '@/types/api'
 import { StatusBadge, SectionCard, fmt } from '../../admin/_components/shared'
 import { VPageHeader } from './vshared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { Check, Info } from 'lucide-react'
 import { SafetyFields } from '../../_shared/SafetyFields'
-import { safetyFromBrand } from '@/lib/productSafetyForm'
+import { safetyFromBrand, companyAsManufacturer, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { isEuCountry, COUNTRIES } from '@/lib/euCountries'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
@@ -245,8 +246,11 @@ export default function SettingsTab({
       setSafetySaved(true)
       setTimeout(() => setSafetySaved(false), 2500)
     } catch (err) {
+      const missing = err instanceof FetchError ? parseMissingSafety(err.serverMessage ?? '') : []
       if (safety.applyServerError(err) === null) setSafetyError(
-        err instanceof FetchError
+        missing.length > 0
+        ? `Nicht gespeichert: Deine aktiven Produkte brauchen diese Angaben: ${missing.map(f => safetyFieldLabel(f)).join(', ')}`
+        : err instanceof FetchError
           ? `Speichern fehlgeschlagen: ${err.message} (${err.status})`
           : 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
       )
@@ -292,7 +296,7 @@ export default function SettingsTab({
   )
 
   return (
-    <div className="max-w-xl space-y-5">
+    <div className="max-w-[1600px] columns-1 xl:columns-2 2xl:columns-3 gap-5 [&>*]:mb-5 [&>*]:break-inside-avoid [&>*:first-child]:[column-span:all]">
       <VPageHeader
         eyebrow="Brand Portal"
         title="Einstellungen"
@@ -767,9 +771,34 @@ export default function SettingsTab({
       {/* Product safety defaults (GPSR) */}
       <SectionCard title="Produktsicherheit (Standard der Marke)">
         <div className="p-6 space-y-5">
-          <p className="text-[11px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-            Diese Angaben gelten für alle deine Produkte, solange ein Produkt keine eigenen Angaben hat.
-          </p>
+          <div className="space-y-2 text-[12px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[14px] font-semibold text-[#0A0A0A]">Wer steht hinter deinen Produkten?</p>
+            <p>Kund:innen müssen wissen, an wen sie sich bei Fragen zur Sicherheit wenden können. Das schreibt die EU vor. Ohne diese Angaben kannst du keine Produkte anlegen.</p>
+            <p>Verkaufst du unter eigenem Markennamen, trag <strong className="text-[#2D2D2D]">deine eigenen Daten</strong> ein, nicht die der Näherei.</p>
+            <p>
+              Diese Angaben sind auf deinen Produktseiten öffentlich sichtbar und gelten für alle Produkte, solange ein Produkt keine eigenen Angaben hat.{' '}
+              <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:32023R0988#art_19" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[#370E4D] hover:text-[#4A1566] transition-colors duration-200">
+                Gesetzestext (Art. 19)
+              </a>
+            </p>
+            {!isEuCountry(country) && (
+              <p className="text-[#2D2D2D]">Dein Sitz ist außerhalb der EU: Nenne eine Person oder Firma in der EU, die für deine Produkte verantwortlich ist, z. B. deinen Importeur.</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => safety.setValue(v => ({ ...v, ...companyAsManufacturer(brand) }))}
+              disabled={Object.keys(companyAsManufacturer(brand)).length === 0}
+              className="h-9 px-4 rounded-none text-[12px] text-[#370E4D] border border-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-colors duration-200 ease-out-expo disabled:opacity-40 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
+              style={{ fontFamily: 'var(--font-league-spartan)' }}
+            >
+              Meine Firmendaten übernehmen
+            </button>
+            <p className="text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              Bitte prüfen und speichern. Die Angaben werden öffentlich sichtbar.
+            </p>
+          </div>
           <SafetyFields
             value={safety.value}
             onChange={safety.setValue}
@@ -799,8 +828,8 @@ export default function SettingsTab({
               text:  'Genehmigte Retouren gehen an die Adresse im Abschnitt „Retouren“ — ist dort nichts hinterlegt, an deine Geschäftsadresse. Jede Retoure speichert die zum Zeitpunkt der Anfrage gültige Adresse; spätere Änderungen gelten nur für neue Retouren.',
             },
             {
-              title: 'Produkt-Genehmigungen',
-              text:  'Neue Produkte müssen vom Enunas-Team genehmigt werden, bevor sie im Shop erscheinen.',
+              title: 'Produktprüfung',
+              text:  'Neue Produkte erscheinen automatisch im Shop, sobald sie einen Preis haben. Das Enunas-Team prüft sie danach und kann sie ausblenden.',
             },
             {
               title: 'Versandverantwortung',

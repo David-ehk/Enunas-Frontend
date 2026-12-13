@@ -9,6 +9,15 @@ const font = { fontFamily: 'var(--font-league-spartan)' } as const
 
 type Hints = Partial<Record<keyof SafetyForm, string | number | null | undefined>>
 
+const EXAMPLES: Partial<Record<keyof SafetyForm, string>> = {
+  manufacturerName: 'z. B. Musterlabel, Inh. Anna Muster',
+  manufacturerAddress: 'z. B. Musterstraße 12, 80331 München, Deutschland',
+  manufacturerEmail: 'z. B. kontakt@musterlabel.de',
+  euResponsibleName: 'z. B. Muster Import GmbH',
+  euResponsibleAddress: 'z. B. Beispielweg 3, 10115 Berlin, Deutschland',
+  euResponsibleEmail: 'z. B. sicherheit@muster-import.de',
+}
+
 interface FieldsProps {
   value: SafetyForm
   onChange: (next: SafetyForm) => void
@@ -39,7 +48,7 @@ function Field({
     id: `safety-${name}`,
     value: value[name] ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ ...value, [name]: e.target.value }),
-    placeholder: product ? hintText : '',
+    placeholder: (product && hintText) || EXAMPLES[name] || '',
     className: inputCls,
     style: font,
     'aria-invalid': errors?.[name] ? true : undefined,

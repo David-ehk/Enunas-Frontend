@@ -11,12 +11,16 @@ import SizeSelector from './SizeSelector'
 import CatalogueTags from './CatalogueTags'
 import SizeGuideRow from './SizeGuideRow'
 import ProductSafetyRow from './ProductSafetyRow'
-import { safetyRowContent } from '@/lib/productSafety'
+import { safetyRowContent, hasSafetyDetails } from '@/lib/productSafety'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import StockIndicator from './StockIndicator'
 import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
 import WarrantyNotice from '@/components/legal/WarrantyNotice'
+import { useBrandShipping } from '@/hooks/useBrandShipping'
+import { shippingNote } from '@/lib/shippingNote'
+import { SERVICE_FACTS } from '@/app/constants'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
 import { garmentKind } from '@/lib/fitFinder'
 import { usePdpSnap } from '@/hooks/use-pdp-snap'
@@ -36,9 +40,6 @@ import { colourwayCoverImage, colourwayGallery } from '@/lib/colourwayImage'
 import { collectionAbovePrice } from '@/lib/collectionLine'
 import { colourHref, withColourFirst } from '@/lib/product'
 import type { ApiListing } from '@/types/api'
-
-// Safety text (warnings, address, instructions) has no fixed length; this cap must stay far above any realistic content so it is never clipped.
-const SAFETY_ACCORDION_MAX_HEIGHT = 4000
 
 const NOTES = {
   preview: {
@@ -263,6 +264,8 @@ export default function ProductDetails({
       ? Math.round((1 - priceView.current / priceView.original) * 100)
       : 0
   const hasDiscount = formattedOriginalPrice != null
+  const brandShipping = useBrandShipping([product.brandName])[product.brandName]
+  const priceNote = `inkl. MwSt., ${shippingNote(brandShipping, priceView.current)}`
   const collectionLine = collectionAbovePrice(product.collectionName, product.inspirationStory)
 
   // Reset size when color changes if selected size no longer available for new color
@@ -544,7 +547,7 @@ export default function ProductDetails({
                 )}
               </div>
             ) : hasDiscount ? (
-              <div role="group" aria-label="Reduzierter Preis" className="flex flex-col items-center gap-2 mb-10 font-league-spartan">
+              <div role="group" aria-label="Reduzierter Preis" className="flex flex-col items-center gap-2 mb-3 font-league-spartan">
                 <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
                   <span className="text-[22px] font-light leading-none text-[#B3261E]">{formattedPrice}</span>
                   <s
@@ -559,10 +562,11 @@ export default function ProductDetails({
                     </span>
                   )}
                 </div>
-                <span className="text-[12px] text-enunas-gray-medium">inkl. MwSt.</span>
+                <span className="text-center text-[12px] text-enunas-gray-medium">{priceNote}</span>
+                <span className="text-center text-[11px] text-enunas-gray-medium">Durchgestrichen: niedrigster Preis der letzten 30 Tage</span>
               </div>
             ) : (
-              <div className="flex items-baseline justify-center gap-3 mb-10">
+              <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 mb-3">
                 <span
                   className="text-enunas-black"
                   style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '22px', fontWeight: 300 }}
@@ -573,9 +577,16 @@ export default function ProductDetails({
                   className="text-enunas-gray-medium"
                   style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '12px', letterSpacing: '0.02em' }}
                 >
-                  inkl. MwSt.
+                  {priceNote}
                 </span>
               </div>
+            )}
+            {!livePreview && (
+              <p className="mb-10 text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
+                Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage
+                <br />
+                Verkauf durch Enunas · Versand durch {product.brandName}
+              </p>
             )}
 
             {/* 6. Color + SKU */}
@@ -616,21 +627,6 @@ export default function ProductDetails({
               }))}
               onAddToCart={size => { setSelectedSize(size); handleAddToCart(size) }}
             />
-
-            {safetyContent && (
-              <div className="w-full max-w-[460px] text-left mb-[18px]">
-                <PdpAccordion
-                  id="safety"
-                  title="Produktsicherheit"
-                  open={openAccordion === 'safety'}
-                  onToggle={() => toggleAccordion('safety')}
-                  isLast
-                  openMaxHeight={SAFETY_ACCORDION_MAX_HEIGHT}
-                >
-                  <ProductSafetyRow content={safetyContent} />
-                </PdpAccordion>
-              </div>
-            )}
 
             {/* 10. CTA */}
             {listingsFailed && (
@@ -717,6 +713,25 @@ export default function ProductDetails({
                     </div>
                   ))}
                 </div>
+                {safetyContent && hasSafetyDetails(safetyContent) && (
+                  <Sheet>
+                    <SheetTrigger
+                      className="mt-4 text-[12px] text-enunas-purple underline underline-offset-4 cursor-pointer transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+                      style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.04em' }}
+                    >
+                      Herstellerangaben anzeigen
+                    </SheetTrigger>
+                    <SheetContent aria-describedby={undefined} className="bg-white overflow-y-auto px-8 py-10">
+                      <SheetTitle
+                        className="text-enunas-black"
+                        style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '24px', fontWeight: 400 }}
+                      >
+                        Herstellerangaben
+                      </SheetTitle>
+                      <ProductSafetyRow content={safetyContent} />
+                    </SheetContent>
+                  </Sheet>
+                )}
               </PdpAccordion>
 
               <PdpAccordion
