@@ -19,6 +19,7 @@ import SizeSheet from '@/components/SizeSheet'
 import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { useBrandShipping } from '@/hooks/useBrandShipping'
 import { shippingLines } from '@/lib/shippingNote'
+import InfoHint from '@/components/InfoHint'
 import { deliveryDate, formatDeliveryDate } from '@/lib/deliveryDate'
 import { SERVICE_FACTS } from '@/app/constants'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
@@ -519,8 +520,8 @@ export default function ProductDetails({
                     className="text-enunas-black"
                     style={{
                       fontFamily: 'var(--font-league-spartan)',
-                      fontSize: '22px',
-                      fontWeight: 300,
+                      fontSize: '28px',
+                      fontWeight: 200,
                       filter: 'blur(5px)',
                       userSelect: 'none',
                     }}
@@ -555,7 +556,7 @@ export default function ProductDetails({
             ) : hasDiscount ? (
               <div role="group" aria-label="Reduzierter Preis" className="flex flex-col items-center gap-2 mb-3 font-league-spartan">
                 <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
-                  <span className="text-[22px] font-light leading-none text-[#B3261E]">{formattedPrice}</span>
+                  <span className="text-[28px] font-extralight leading-none text-[#B3261E]">{formattedPrice}</span>
                   <s
                     className="text-[16px] font-light leading-none text-[#8A8780]"
                     style={{ textDecorationThickness: '1px' }}
@@ -575,7 +576,7 @@ export default function ProductDetails({
               <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 mb-3">
                 <span
                   className="text-enunas-black"
-                  style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '22px', fontWeight: 300 }}
+                  style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '28px', fontWeight: 200, color: '#2D2D2D' }}
                 >
                   {formattedPrice}
                 </span>
@@ -588,7 +589,7 @@ export default function ProductDetails({
               </div>
             )}
             {!livePreview && (
-              <div className="mb-7 md:mb-10">
+              <div className="mb-2 md:mb-10">
                 <p className="hidden md:block text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">{sellerLine}</p>
               </div>
             )}
@@ -674,7 +675,10 @@ export default function ProductDetails({
                 ) : (
                   <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
                 )}
-                {shipping.atArrival && <span className="block mt-1 text-[11px] text-enunas-gray-medium">{shipping.atArrival}</span>}
+                {shipping.atArrival && <span className="block mt-1 text-[11px] text-enunas-gray-medium">
+                    {shipping.atArrival}
+                    <InfoHint label="Info zum Versand">Jede Marke versendet selbst, daher Versand pro Marke.</InfoHint>
+                  </span>}
               </p>
             )}
 

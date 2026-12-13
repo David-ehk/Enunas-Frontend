@@ -321,7 +321,7 @@ export default function CheckoutPage() {
         <div className="max-w-6xl mx-auto">
 
           {/* Breadcrumb + heading */}
-          <div className="mb-10">
+          <div className="mb-4 md:mb-10">
             <p className="font-league-spartan text-[10px] uppercase tracking-[0.2em] text-enunas-gray-medium mb-3">
               <Link href="/cart" className="hover:text-enunas-black transition-colors duration-200">
                 Warenkorb
@@ -342,7 +342,7 @@ export default function CheckoutPage() {
               order needs an account, instead of being walled off from the page outright. The
               actual sign-in/register form opens in CheckoutAuthModal, not inline. */}
           {!isAuthenticated && (
-            <div ref={signInNoticeRef} className="mb-10 flex items-center gap-3 border-l-2 border-enunas-purple bg-enunas-purple-muted px-4 py-2.5">
+            <div ref={signInNoticeRef} className="mb-6 md:mb-10 flex items-center gap-3 border-l-2 border-enunas-purple bg-enunas-purple-muted px-4 py-2.5">
               <p className="font-league-spartan text-[11px] text-enunas-black">
                 Für die Bestellung ist eine Anmeldung erforderlich.
               </p>
@@ -358,10 +358,10 @@ export default function CheckoutPage() {
 
           <CheckoutAuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 md:gap-12 lg:gap-16">
 
             {/* ── Left: form ──────────────────────────────── */}
-            <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 space-y-10">
+            <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 flex flex-col gap-10">
 
               {/* Contact */}
               <section>

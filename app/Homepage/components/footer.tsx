@@ -113,10 +113,10 @@ const css = `
 .locale:hover { border-color: var(--fg); }
 .locale .globe { display: flex; opacity: 0.8; }
 
-.foot-withdraw { padding-top: 22px; }
+.foot-withdraw { margin-right: auto; }
 .withdraw-link {
   display: inline-block; padding: 6px 0;
-  font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--fg); text-decoration: underline; text-underline-offset: 5px;
   transition: color 240ms var(--ease-q);
 }
@@ -169,6 +169,9 @@ const css = `
   .foot-utility { flex-direction: column; align-items: flex-start; gap: 20px; }
   .foot-legal  { flex-direction: column; align-items: flex-start; gap: 12px; }
   .foot-legal .to-top { display: none; }
+  /* Phones: its own line above the copyright. */
+  .foot-withdraw { order: -1; margin: 0 0 10px; }
+  .withdraw-link { font-size: 12px; }
   /* Wide tracking eats the narrow 2-up columns — tighten it so the longest
      labels ("Zahlungsarten", the SSL note) keep breathing room. */
   .col-title   { letter-spacing: 0.12em; }
@@ -333,11 +336,6 @@ const Footer = () => {
             </button>
           </div>
 
-          {/* Withdrawal entry — own line above the legal bar */}
-          <div className="foot-withdraw">
-            <a href="/widerruf" className="withdraw-link">{withdrawalCopy.labels.action}</a>
-          </div>
-
           {/* Legal bar */}
           <div className="foot-legal">
             <div className="copy">
@@ -346,6 +344,10 @@ const Footer = () => {
                 <path d="M14.8 9.3a3.5 3.5 0 1 0 0 5.4" strokeLinecap="round" />
               </svg>
               Enunas 2026 — Alle Rechte vorbehalten
+            </div>
+            {/* Withdrawal entry */}
+            <div className="foot-withdraw">
+              <a href="/widerruf" className="withdraw-link">{withdrawalCopy.labels.action}</a>
             </div>
             <button className="to-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
               Nach oben

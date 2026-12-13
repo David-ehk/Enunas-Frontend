@@ -6,14 +6,14 @@ import { formatEuro } from '@/lib/format'
 import { useShippingEstimate } from '@/hooks/useBrandShipping'
 import { PAYMENT_BADGES } from '../constants'
 import WarrantyNotice from '@/components/legal/WarrantyNotice'
-import BrandShippingNotes from './BrandShippingNotes'
+import ShippingInfo from './ShippingInfo'
 
 interface CartSummaryProps {
   subtotal: number;
   items: { brand: string; price: number; quantity: number }[];
 }
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function Row({ label, value, bold, info }: { label: string; value: string; bold?: boolean; info?: React.ReactNode }) {
   return (
     <div
       className={cn(
@@ -21,7 +21,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
         bold ? 'text-base text-enunas-black font-medium' : 'text-sm text-enunas-gray-dark font-normal'
       )}
     >
-      <span>{label}</span>
+      <span>{label}{info}</span>
       <span>{value}</span>
     </div>
   )
@@ -40,17 +40,10 @@ export default function CartSummary({ subtotal, items }: CartSummaryProps) {
 
       <div className="flex flex-col gap-3 mb-5">
         <Row label="Zwischensumme" value={formatEuro(subtotal)} />
-        <Row label="Versand (geschätzt)" value={formatEuro(shipping)} />
+        <Row label="Versand" value={formatEuro(shipping)} info={<ShippingInfo lines={shippingLines} />} />
         <div className="h-px bg-enunas-gray-light my-1.5" />
         <Row label="Gesamt" value={formatEuro(total)} bold />
       </div>
-
-      <BrandShippingNotes
-        lines={shippingLines}
-        className="flex flex-col gap-1.5 mb-5"
-        lineClassName="font-league-spartan text-xs text-enunas-gray-dark"
-        hintClassName="font-league-spartan text-xs text-enunas-gray-medium"
-      />
 
       <div className="mb-5 empty:hidden">
         <WarrantyNotice variant="cart" />
@@ -67,9 +60,6 @@ export default function CartSummary({ subtotal, items }: CartSummaryProps) {
         <span className="relative z-10 font-cormorant font-light text-[18px] tracking-[0.06em]">Zur Kasse</span>
         <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
       </Link>
-      <p className="font-league-spartan text-xs text-enunas-gray-medium text-center mb-2">
-        Für die Bestellung ist ein Konto nötig
-      </p>
 
       <p className="font-league-spartan text-[10px] tracking-[0.15em] uppercase text-enunas-gray-medium text-center mt-6 mb-3">
         Sichere Zahlung mit
