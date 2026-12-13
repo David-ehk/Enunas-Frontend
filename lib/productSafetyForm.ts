@@ -1,4 +1,4 @@
-import { COUNTRIES, isEuCountry } from './euCountries'
+import { COUNTRIES } from './euCountries'
 
 export const SAFETY_CONTACT_FIELDS = [
   'manufacturerName',
@@ -81,15 +81,18 @@ export function validateSafetyForm(form: SafetyForm): Record<string, string> {
   return errors
 }
 
-/** Same rule as the backend: manufacturer always, EU contact too unless the brand sits in the EU. */
-export function brandDefaultsComplete(
-  brand: (Partial<Record<(typeof SAFETY_CONTACT_FIELDS)[number], string | null>> & { addressCountry?: string | null }) | null | undefined,
-): boolean {
-  if (!brand) return false
-  const inEu = !!brand.addressCountry?.trim() && isEuCountry(brand.addressCountry)
-  return SAFETY_CONTACT_FIELDS
-    .filter(k => !inEu || k.startsWith('manufacturer'))
-    .every(k => !!brand[k]?.trim())
+/**
+ * Whether the brand's defaults let it create products. The backend owns that rule and sends its
+ * verdict; 'unknown' (not loaded, or an older backend) never blocks, since the backend still enforces it.
+ */
+export type SafetyDefaultsStatus = 'complete' | 'missing' | 'unknown'
+
+export function safetyDefaultsStatus(
+  brand: { missingSafetyDefaults?: string[] | null } | null | undefined,
+): SafetyDefaultsStatus {
+  const missing = brand?.missingSafetyDefaults
+  if (!Array.isArray(missing)) return 'unknown'
+  return missing.length === 0 ? 'complete' : 'missing'
 }
 
 type CompanyData = {

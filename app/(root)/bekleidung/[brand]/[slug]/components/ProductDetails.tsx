@@ -13,13 +13,13 @@ import SizeGuideRow from './SizeGuideRow'
 import ProductSafetyRow from './ProductSafetyRow'
 import { safetyRowContent, hasSafetyDetails } from '@/lib/productSafety'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import StockIndicator from './StockIndicator'
 import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
 import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { useBrandShipping } from '@/hooks/useBrandShipping'
 import { shippingNote } from '@/lib/shippingNote'
+import { deliveryDate, formatDeliveryDate } from '@/lib/deliveryDate'
 import { SERVICE_FACTS } from '@/app/constants'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
 import { garmentKind } from '@/lib/fitFinder'
@@ -583,8 +583,6 @@ export default function ProductDetails({
             )}
             {!livePreview && (
               <p className="mb-10 text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
-                Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage
-                <br />
                 Verkauf durch Enunas · Versand durch {product.brandName}
               </p>
             )}
@@ -662,8 +660,16 @@ export default function ProductDetails({
               <span className="absolute left-1/2 -translate-x-1/2 bottom-[10%] w-full h-[1px] bg-white/70 transition-all duration-500 ease-out group-hover:w-[75%]" />
             </button>
 
-            {/* 11. Stock indicator */}
-            <StockIndicator stockQuantity={selectedVariant?.stockQuantity} />
+            {/* 11. Expected arrival, from the brand's own delivery time */}
+            {!livePreview && effectiveAvailable && !showsSoldOut && (
+              <p className="w-full max-w-[540px] -mt-2 mb-7 text-center text-[13px] text-enunas-gray-dark font-league-spartan">
+                {brandShipping?.deliveryDays ? (
+                  <>Voraussichtlich bei dir: <span className="font-semibold text-enunas-black">{formatDeliveryDate(deliveryDate(new Date(), brandShipping.deliveryDays))}</span></>
+                ) : (
+                  <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
+                )}
+              </p>
+            )}
 
             {/* 12. Accordions */}
             <div className="w-full max-w-[560px] text-left mt-4">

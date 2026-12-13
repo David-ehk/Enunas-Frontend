@@ -77,14 +77,14 @@ describe('adminApi safety endpoints', () => {
 })
 
 describe('adminApi.brands.setShippingProfile', () => {
-  it('always sends all four keys, threshold null included', async () => {
+  it('always sends all three keys, threshold null included', async () => {
     const spy = vi.fn().mockResolvedValue(jsonResponse({}))
     vi.stubGlobal('fetch', spy)
-    await adminApi.brands.setShippingProfile('3', { shippingCost: 5, freeShippingThreshold: null, originCountry: 'DE', avgShippingDays: 3 })
+    await adminApi.brands.setShippingProfile('3', { shippingCost: 5, freeShippingThreshold: null, originCountry: 'DE' })
     expect(spy.mock.calls[0][0]).toBe('https://api.test/admin/brands/3/shipping-profile')
     const init = spy.mock.calls[0][1] as RequestInit
     expect(init.method).toBe('PATCH')
-    expect(JSON.parse(init.body as string)).toEqual({ shippingCost: 5, freeShippingThreshold: null, originCountry: 'DE', avgShippingDays: 3 })
+    expect(JSON.parse(init.body as string)).toEqual({ shippingCost: 5, freeShippingThreshold: null, originCountry: 'DE' })
   })
 })
 

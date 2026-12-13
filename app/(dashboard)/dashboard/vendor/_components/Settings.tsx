@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
 import { parseMissingSafety } from '@/lib/safetyServerErrors'
@@ -11,6 +11,7 @@ import ImageDropzone from '@/components/ui/ImageDropzone'
 import { Check, Info } from 'lucide-react'
 import { SafetyFields } from '../../_shared/SafetyFields'
 import { safetyFromBrand, companyAsManufacturer, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { parseDeliveryDays } from '@/lib/deliveryDate'
 import { isEuCountry, COUNTRIES } from '@/lib/euCountries'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
@@ -64,6 +65,24 @@ export default function SettingsTab({
   const [retSaved, setRetSaved]             = useState(false)
   const [retError, setRetError]             = useState<string | null>(null)
 
+  const [days, setDays] = useState(String(brand?.shippingProfile?.avgShippingDays ?? ''))
+  const [daysSaving, setDaysSaving] = useState(false)
+  const [daysMessage, setDaysMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function saveDays() {
+    const value = parseDeliveryDays(days)
+    if (value == null) { setDaysMessage({ ok: false, text: 'Bitte eine ganze Zahl von 1 bis 60 eingeben.' }); return }
+    setDaysSaving(true); setDaysMessage(null)
+    try {
+      const updated = await brandApi.updateMe({ avgShippingDays: value })
+      onUpdate(updated)
+      setDays(String(updated.shippingProfile?.avgShippingDays ?? ''))
+      setDaysMessage({ ok: true, text: 'Gespeichert.' })
+    } catch {
+      setDaysMessage({ ok: false, text: 'Speichern fehlgeschlagen. Bitte erneut versuchen.' })
+    } finally { setDaysSaving(false) }
+  }
+
   const safety = useSafetyForm(safetyFromBrand(brand))
   const setSafetyValue = safety.setValue
   const [safetySaving, setSafetySaving] = useState(false)
@@ -75,32 +94,69 @@ export default function SettingsTab({
   const [identitySaved, setIdentitySaved]   = useState(false)
   const [identityError, setIdentityError]   = useState<string | null>(null)
 
+  // Syncs the brand-partner record into the form. Only fields whose stored value changed are
+  // overwritten, so saving one card keeps the unsaved edits in the others. A save also resets its
+  // own card (below), since the server may normalise the input back to the stored value.
+  const syncedRef = useRef<ApiBrandPartner | null>(null)
   useEffect(() => {
-    if (brand) {
-      // Syncs the loaded brand-partner record into the editable form fields.
-      setSafetyValue(safetyFromBrand(brand))
-      setIdentity(identityFromBrand(brand))
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDescription(brand.description ?? '')
-      setWebsiteUrl(brand.websiteUrl ?? '')
-      setInstagramHandle(brand.instagramHandle ?? '')
-      setTiktokHandle(brand.tiktokHandle ?? '')
-      setContactEmail(brand.contactEmail ?? '')
-      setLegalName(brand.legalName ?? '')
-      setStreet(brand.addressStreet ?? '')
-      setPostalCode(brand.addressPostalCode ?? '')
-      setCity(brand.addressCity ?? '')
-      setCountry(brand.addressCountry ?? 'DE')
-      setVatId(brand.vatId ?? '')
-      setTaxNumber(brand.taxNumber ?? '')
-      setRetRecipient(brand.returnRecipient ?? '')
-      setRetStreet(brand.returnStreet ?? '')
-      setRetPostalCode(brand.returnPostalCode ?? '')
-      setRetCity(brand.returnCity ?? '')
-      setRetCountry(brand.returnCountry ?? 'DE')
-      setRetInstructions(brand.returnInstructions ?? '')
-    }
+    if (!brand) return
+    const prev = syncedRef.current
+    syncedRef.current = brand
+    const changed = (pick: (b: ApiBrandPartner) => unknown) =>
+      !prev || JSON.stringify(pick(prev)) !== JSON.stringify(pick(brand))
+
+    if (changed(safetyFromBrand)) setSafetyValue(safetyFromBrand(brand))
+    if (changed(identityFromBrand)) setIdentity(identityFromBrand(brand))
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (changed(b => b.description)) setDescription(brand.description ?? '')
+    if (changed(b => b.websiteUrl)) setWebsiteUrl(brand.websiteUrl ?? '')
+    if (changed(b => b.instagramHandle)) setInstagramHandle(brand.instagramHandle ?? '')
+    if (changed(b => b.tiktokHandle)) setTiktokHandle(brand.tiktokHandle ?? '')
+    if (changed(b => b.contactEmail)) setContactEmail(brand.contactEmail ?? '')
+    if (changed(b => b.legalName)) setLegalName(brand.legalName ?? '')
+    if (changed(b => b.addressStreet)) setStreet(brand.addressStreet ?? '')
+    if (changed(b => b.addressPostalCode)) setPostalCode(brand.addressPostalCode ?? '')
+    if (changed(b => b.addressCity)) setCity(brand.addressCity ?? '')
+    if (changed(b => b.addressCountry)) setCountry(brand.addressCountry ?? 'DE')
+    if (changed(b => b.vatId)) setVatId(brand.vatId ?? '')
+    if (changed(b => b.taxNumber)) setTaxNumber(brand.taxNumber ?? '')
+    if (changed(b => b.returnRecipient)) setRetRecipient(brand.returnRecipient ?? '')
+    if (changed(b => b.returnStreet)) setRetStreet(brand.returnStreet ?? '')
+    if (changed(b => b.returnPostalCode)) setRetPostalCode(brand.returnPostalCode ?? '')
+    if (changed(b => b.returnCity)) setRetCity(brand.returnCity ?? '')
+    if (changed(b => b.returnCountry)) setRetCountry(brand.returnCountry ?? 'DE')
+    if (changed(b => b.returnInstructions)) setRetInstructions(brand.returnInstructions ?? '')
+    if (changed(b => b.shippingProfile?.avgShippingDays)) setDays(String(brand.shippingProfile?.avgShippingDays ?? ''))
   }, [brand, setSafetyValue, setIdentity])
+
+  function resetProfile(b: ApiBrandPartner | null) {
+    setDescription(b?.description ?? '')
+    setWebsiteUrl(b?.websiteUrl ?? '')
+    setInstagramHandle(b?.instagramHandle ?? '')
+    setTiktokHandle(b?.tiktokHandle ?? '')
+    setContactEmail(b?.contactEmail ?? '')
+  }
+
+  function resetAddress(b: ApiBrandPartner | null) {
+    setLegalName(b?.legalName ?? '')
+    setStreet(b?.addressStreet ?? '')
+    setPostalCode(b?.addressPostalCode ?? '')
+    setCity(b?.addressCity ?? '')
+    setCountry(b?.addressCountry ?? 'DE')
+    setVatId(b?.vatId ?? '')
+    setTaxNumber(b?.taxNumber ?? '')
+    setAddrError(null)
+  }
+
+  function resetReturnAddress(b: ApiBrandPartner | null) {
+    setRetRecipient(b?.returnRecipient ?? '')
+    setRetStreet(b?.returnStreet ?? '')
+    setRetPostalCode(b?.returnPostalCode ?? '')
+    setRetCity(b?.returnCity ?? '')
+    setRetCountry(b?.returnCountry ?? 'DE')
+    setRetInstructions(b?.returnInstructions ?? '')
+    setRetError(null)
+  }
 
   const [mediaError, setMediaError] = useState<string | null>(null)
 
@@ -138,6 +194,7 @@ export default function SettingsTab({
         contactEmail: contactEmail.trim(),
       })
       onUpdate(updated)
+      resetProfile(updated)
       setProfileSaved(true)
       setTimeout(() => setProfileSaved(false), 2500)
     } catch (err) {
@@ -168,6 +225,7 @@ export default function SettingsTab({
         ...(taxNumber.trim() ? { taxNumber: taxNumber.trim() } : { taxNumber: undefined }),
       })
       onUpdate(updated)
+      resetAddress(updated)
       setAddrSaved(true)
       setTimeout(() => setAddrSaved(false), 2500)
     } catch (err) {
@@ -188,6 +246,7 @@ export default function SettingsTab({
     try {
       const updated = await brandApi.updateMe(identityPatch(identity, identityFromBrand(brand)))
       onUpdate(updated)
+      setIdentity(identityFromBrand(updated))
       setIdentitySaved(true)
       setTimeout(() => setIdentitySaved(false), 2500)
     } catch (err) {
@@ -223,6 +282,7 @@ export default function SettingsTab({
         returnInstructions: retInstructions.trim(),
       })
       onUpdate(updated)
+      resetReturnAddress(updated)
       setRetSaved(true)
       setTimeout(() => setRetSaved(false), 2500)
     } catch (err) {
@@ -243,6 +303,7 @@ export default function SettingsTab({
     try {
       const updated = await brandApi.updateMe(safety.patch(safetyFromBrand(brand)))
       onUpdate(updated)
+      setSafetyValue(safetyFromBrand(updated))
       setSafetySaved(true)
       setTimeout(() => setSafetySaved(false), 2500)
     } catch (err) {
@@ -459,13 +520,7 @@ export default function SettingsTab({
             </button>
             {profileDirty && !profileSaving && (
               <button
-                onClick={() => {
-                  setDescription(brand?.description ?? '')
-                  setWebsiteUrl(brand?.websiteUrl ?? '')
-                  setInstagramHandle(brand?.instagramHandle ?? '')
-                  setTiktokHandle(brand?.tiktokHandle ?? '')
-                  setContactEmail(brand?.contactEmail ?? '')
-                }}
+                onClick={() => resetProfile(brand)}
                 className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
@@ -603,16 +658,7 @@ export default function SettingsTab({
             </button>
             {addrDirty && !addrSaving && (
               <button
-                onClick={() => {
-                  setLegalName(brand?.legalName ?? '')
-                  setStreet(brand?.addressStreet ?? '')
-                  setPostalCode(brand?.addressPostalCode ?? '')
-                  setCity(brand?.addressCity ?? '')
-                  setCountry(brand?.addressCountry ?? 'DE')
-                  setVatId(brand?.vatId ?? '')
-                  setTaxNumber(brand?.taxNumber ?? '')
-                  setAddrError(null)
-                }}
+                onClick={() => resetAddress(brand)}
                 className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
@@ -749,15 +795,7 @@ export default function SettingsTab({
             </button>
             {retDirty && !retSaving && (
               <button
-                onClick={() => {
-                  setRetRecipient(brand?.returnRecipient ?? '')
-                  setRetStreet(brand?.returnStreet ?? '')
-                  setRetPostalCode(brand?.returnPostalCode ?? '')
-                  setRetCity(brand?.returnCity ?? '')
-                  setRetCountry(brand?.returnCountry ?? 'DE')
-                  setRetInstructions(brand?.returnInstructions ?? '')
-                  setRetError(null)
-                }}
+                onClick={() => resetReturnAddress(brand)}
                 className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
@@ -765,6 +803,34 @@ export default function SettingsTab({
               </button>
             )}
           </div>
+        </div>
+      </SectionCard>
+
+      {/* Delivery time, shown as the expected arrival date on product pages */}
+      <SectionCard title="Lieferzeit">
+        <div className="p-6 space-y-3" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <label htmlFor="delivery-days" className="block text-[12px] leading-[1.6] text-[#6B6B6B]">
+            Wie viele Werktage (Mo–Fr) braucht eine Bestellung in der Regel bis zur Kundschaft? Daraus wird auf deinen Produktseiten das voraussichtliche Lieferdatum berechnet.
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              id="delivery-days"
+              inputMode="numeric"
+              value={days}
+              onChange={e => { setDays(e.target.value); setDaysMessage(null) }}
+              placeholder="z. B. 5"
+              className="h-9 w-28 px-3 border border-[#E8E8E8] text-[13px] focus:outline-none focus:border-[#370E4D]"
+            />
+            <button
+              type="button"
+              onClick={saveDays}
+              disabled={daysSaving || days.trim() === ''}
+              className="h-9 px-5 rounded-none text-[12px] font-medium text-white bg-[#370E4D] hover:bg-[#4A1566] transition-colors duration-200 ease-out-expo disabled:opacity-40"
+            >
+              {daysSaving ? 'Speichert…' : 'Speichern'}
+            </button>
+          </div>
+          {daysMessage && <p role="status" className={`text-[11px] ${daysMessage.ok ? 'text-[#1A5A3C]' : 'text-[#8B1E3F]'}`}>{daysMessage.text}</p>}
         </div>
       </SectionCard>
 

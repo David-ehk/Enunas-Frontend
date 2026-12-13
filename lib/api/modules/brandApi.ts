@@ -61,6 +61,7 @@ export interface RegisterBrandPartnerDto extends SellerIdentity {
 // still, PATCH gibt 200 ohne Persistierung) — sondern über die storageKey aus dem Presign-Flow
 // (POST /brandpartner/media/upload-url). Live gegen Produktion verifiziert.
 export type UpdateBrandPartnerDto = ManufacturerContact & SellerIdentity & {
+  avgShippingDays?: number
   description?: string
   logoStorageKey?: string
   heroStorageKey?: string

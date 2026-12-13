@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { listingTemplateFor, newVariantWeight, batchAddMessage } from './listingTemplate'
+import { listingTemplateFor, listingPrices, newVariantWeight, batchAddMessage } from './listingTemplate'
 
 import type { ApiListing } from '@/types/api'
 
@@ -26,9 +26,10 @@ describe('listingTemplateFor', () => {
     expect(listingTemplateFor({ color: 'BLACK' }, variants, [])).toBeNull()
   })
 
-  it('copies the price fields and never the ids', () => {
+  it('copies the price fields on the basis they were entered, and never the ids', () => {
     const t = listingTemplateFor({ color: 'BLACK' }, variants, [listing(1, {
-      price: 59.9, priceInputMode: 'NET', discountPrice: 49.9, currency: 'EUR', region: 'DE',
+      price: 71.28, priceNet: 59.9, priceInputMode: 'NET', discountPrice: 59.38, discountPriceNet: 49.9,
+      currency: 'EUR', region: 'DE',
       dropDate: '2026-12-24T10:00:00', availableFrom: '2026-12-01T00:00:00', availableUntil: '2027-01-01T00:00:00',
     })])
     expect(t).toEqual({
@@ -37,6 +38,30 @@ describe('listingTemplateFor', () => {
     })
     expect(t).not.toHaveProperty('id')
     expect(t).not.toHaveProperty('variantId')
+  })
+})
+
+describe('listingPrices', () => {
+  it('gives the net figures in NET mode', () => {
+    expect(listingPrices(listing(1, { price: 119, priceNet: 100, discountPrice: 59.5, discountPriceNet: 50 }), 'NET'))
+      .toEqual({ price: 100, discountPrice: 50, priceInputMode: 'NET' })
+  })
+
+  it('falls back to GROSS when no net price is stored, so VAT is never added twice', () => {
+    expect(listingPrices(listing(1, { price: 119, discountPrice: 59.5 }), 'NET'))
+      .toEqual({ price: 119, discountPrice: 59.5, priceInputMode: 'GROSS' })
+  })
+
+  it('treats a sale price of 0 or less as no sale', () => {
+    expect(listingPrices(listing(1, { price: 119, discountPrice: 0 }), 'GROSS'))
+      .toEqual({ price: 119, discountPrice: undefined, priceInputMode: 'GROSS' })
+    expect(listingPrices(listing(1, { price: 119, priceNet: 100, discountPrice: 0, discountPriceNet: 0 }), 'NET').discountPrice)
+      .toBeUndefined()
+  })
+
+  it('never carries a 0 sale into the template for a new size', () => {
+    const t = listingTemplateFor({ color: 'BLACK' }, variants, [listing(1, { price: 119, discountPrice: 0 })])
+    expect(t?.discountPrice).toBeUndefined()
   })
 })
 
@@ -64,5 +89,14 @@ describe('batchAddMessage', () => {
   it('reports a create failure when nothing was created', () => {
     expect(batchAddMessage({ created: [], withoutListing: [], createFailed: true }))
       .toBe('Variante konnte nicht hinzugefügt werden.')
+  })
+})
+
+describe('listingTemplateFor with a NET source', () => {
+  it('copies the net figures, not the gross ones, so VAT is not added twice', () => {
+    const t = listingTemplateFor({ color: 'BLACK' }, variants, [listing(1, {
+      priceInputMode: 'NET', price: 119, priceNet: 100, discountPrice: 95.2, discountPriceNet: 80,
+    })])
+    expect(t).toMatchObject({ price: 100, discountPrice: 80, priceInputMode: 'NET' })
   })
 })

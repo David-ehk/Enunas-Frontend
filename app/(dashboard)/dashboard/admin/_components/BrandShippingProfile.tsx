@@ -2,14 +2,12 @@
 
 import { useState } from 'react'
 import { adminApi } from '@/lib/api'
-import { publicBrandApi } from '@/lib/api/modules/publicBrandApi'
 import type { AdminBrand } from '@/types/api'
 import { parseFreeShippingThreshold } from '@/lib/brandSettingsValidation'
-import { ownShippingCost } from '@/lib/pricing'
 import { fmtEur } from './shared'
 import { FLabel, FInput } from './brandFormFields'
 
-export type ShippingPatch = Pick<AdminBrand, 'shippingCost' | 'freeShippingThreshold' | 'originCountry' | 'avgShippingDays'>
+export type ShippingPatch = Pick<AdminBrand, 'shippingProfile'>
 
 // Form-string mirror of SetShippingProfileDto. shippingCost is kept as a string so the form can
 // tell "left blank" (→ null, not configured) apart from "typed 0" (→ explicit free shipping) —
@@ -18,26 +16,18 @@ interface ShippingDraft {
   shippingCost: string
   freeShippingThreshold: string
   originCountry: string
-  avgShippingDays: string
 }
 
 export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminBrand; onSaved: (brandId: string, patch: ShippingPatch) => void }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<ShippingDraft>({ shippingCost: '', freeShippingThreshold: '', originCountry: 'DE', avgShippingDays: '' })
+  const [draft, setDraft] = useState<ShippingDraft>({ shippingCost: '', freeShippingThreshold: '', originCountry: 'DE' })
   const [saving, setSaving] = useState(false)
-  const [loadFailed, setLoadFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function save() {
     const country = draft.originCountry.trim().toUpperCase()
     if (country.length !== 2) {
       setError('Herkunftsland muss ein 2-stelliger Ländercode sein (z. B. DE).')
-      return
-    }
-    const daysRaw = draft.avgShippingDays.trim()
-    const avgShippingDays = daysRaw === '' ? NaN : Number(daysRaw)
-    if (!Number.isFinite(avgShippingDays) || avgShippingDays < 0) {
-      setError('Ø Versandtage sind erforderlich (Zahl ≥ 0).')
       return
     }
     const costRaw = draft.shippingCost.trim()
@@ -59,52 +49,26 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
     setSaving(true)
     setError(null)
     try {
-      await adminApi.brands.setShippingProfile(brand.id, { shippingCost, freeShippingThreshold, originCountry: country, avgShippingDays })
-      // Full-replace PATCH; response doesn't echo the shipping fields back — same gap as
-      // setPayoutProfile — so show what was actually sent, not a round-trip confirmation.
-      onSaved(brand.id, { shippingCost, freeShippingThreshold, originCountry: country, avgShippingDays })
+      const updated = await adminApi.brands.setShippingProfile(brand.id, { shippingCost, freeShippingThreshold, originCountry: country })
+      onSaved(brand.id, { shippingProfile: updated.shippingProfile })
       setEditing(false)
     } catch {
       setError('Speichern fehlgeschlagen — bitte Eingaben prüfen und erneut versuchen.')
     } finally { setSaving(false) }
   }
 
-  const asDraft = (cost: number | null | undefined, threshold: number | null | undefined) => ({
-    shippingCost: cost != null ? String(cost) : '',
-    freeShippingThreshold: threshold != null ? String(threshold) : '',
-  })
+  // The full-replace PATCH would wipe whatever the form does not show, so saving is blocked when
+  // the brand list did not deliver the stored profile.
+  const stored = brand.shippingProfile
 
-  // GET /admin/brands does not return the profile; read it from the public profile so the
-  // full-replace PATCH does not wipe it. null = unknown, and saving is then blocked (loadFailed).
-  async function loadCurrent() {
-    const p = await publicBrandApi.getShippingOrNull(brand.brandName)
-    return p && { cost: ownShippingCost(p.cost), threshold: p.freeShippingThreshold }
-  }
-
-  async function startEditing() {
+  function startEditing() {
     setError(null)
-    setLoadFailed(false)
-    let cost = brand.shippingCost
-    let threshold = brand.freeShippingThreshold
-    if (cost === undefined || threshold === undefined) {
-      const current = await loadCurrent()
-      if (!current) setLoadFailed(true)
-      if (cost === undefined) cost = current?.cost
-      if (threshold === undefined) threshold = current?.threshold
-    }
     setEditing(true)
     setDraft({
-      ...asDraft(cost, threshold),
-      originCountry: brand.originCountry ?? 'DE',
-      avgShippingDays: brand.avgShippingDays != null ? String(brand.avgShippingDays) : '',
+      shippingCost: stored?.shippingCost != null ? String(stored.shippingCost) : '',
+      freeShippingThreshold: stored?.freeShippingThreshold != null ? String(stored.freeShippingThreshold) : '',
+      originCountry: stored?.originCountry ?? 'DE',
     })
-  }
-
-  async function reload() {
-    const current = await loadCurrent()
-    if (!current) return
-    setDraft(d => ({ ...d, ...asDraft(current.cost, current.threshold) }))
-    setLoadFailed(false)
   }
 
   return (
@@ -124,7 +88,7 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
   
         {editing ? (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <FLabel>Versandkosten (€)</FLabel>
                 <FInput
@@ -152,25 +116,10 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
                   placeholder="DE"
                 />
               </div>
-              <div>
-                <FLabel>Ø Versandtage</FLabel>
-                <FInput
-                  value={draft.avgShippingDays}
-                  onChange={v => setDraft(d => ({ ...d, avgShippingDays: v }))}
-                  placeholder="3"
-                />
-              </div>
             </div>
-            {loadFailed && (
+            {!stored && (
               <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
-                Aktuelle Werte konnten nicht geladen werden.{' '}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={reload}
-                >
-                  Erneut laden
-                </button>
+                Die gespeicherten Werte wurden nicht geladen. Bitte die Seite neu laden.
               </p>
             )}
             {error && (
@@ -188,7 +137,7 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
               </button>
               <button
                 onClick={() => save()}
-                disabled={saving || loadFailed}
+                disabled={saving || !stored}
                 className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                 style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
               >
@@ -196,24 +145,24 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
               </button>
             </div>
           </div>
-        ) : brand.shippingCost !== undefined || brand.originCountry || brand.avgShippingDays != null ? (
+        ) : stored && (stored.shippingCost != null || stored.originCountry || stored.avgShippingDays != null) ? (
           <div className="grid grid-cols-3 gap-3">
             <div>
               <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>Versandkosten</p>
               <p className="text-[12px] text-[#0A0A0A]">
-                {brand.shippingCost == null ? 'Standard (nicht konfiguriert)' : brand.shippingCost === 0 ? 'Kostenlos' : fmtEur(brand.shippingCost)}
+                {stored.shippingCost == null ? 'Standard (nicht konfiguriert)' : stored.shippingCost === 0 ? 'Kostenlos' : fmtEur(stored.shippingCost)}
               </p>
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>Herkunftsland</p>
-              <p className="text-[12px] text-[#0A0A0A]">{brand.originCountry || '—'}</p>
+              <p className="text-[12px] text-[#0A0A0A]">{stored.originCountry || '—'}</p>
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
-                style={{ fontFamily: 'var(--font-league-spartan)' }}>Ø Versandtage</p>
-              <p className="text-[12px] text-[#0A0A0A]">{brand.avgShippingDays ?? '—'}</p>
+                style={{ fontFamily: 'var(--font-league-spartan)' }}>Ø Versandtage (von der Marke)</p>
+              <p className="text-[12px] text-[#0A0A0A]">{stored.avgShippingDays ?? '—'}</p>
             </div>
           </div>
         ) : (

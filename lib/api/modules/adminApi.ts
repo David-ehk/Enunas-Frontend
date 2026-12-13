@@ -31,16 +31,16 @@ export const adminApi = {
       });
     },
 
-    // Backend SetShippingProfileDto = { shippingCost, freeShippingThreshold, originCountry, avgShippingDays }.
-    // ⚠️ Full-replace PATCH despite the verb — every field is written on every call, so callers
-    // must always submit all four (pre-filled with current values), never a partial object; an
+    // Backend SetShippingProfileDto = { shippingCost, freeShippingThreshold, originCountry }.
+    // ⚠️ Full-replace PATCH despite the verb — all three are written on every call, so callers
+    // must always submit all three (pre-filled with current values), never a partial object; an
     // omitted field is cleared. freeShippingThreshold: null = none, never 0.
     // shippingCost: null unsets it (falls back to the platform default rate); 0 is an explicit
     // free-shipping override; a positive number is the brand's flat rate. originCountry is a
-    // 2-letter ISO-3166 code. The response does not echo these fields back (same gap as
-    // setPayoutProfile above) — callers must update their own state optimistically.
+    // 2-letter ISO-3166 code. The response includes the stored shippingProfile, whose delivery
+    // days are set by the brand, not here.
     async setShippingProfile(id: string, dto: {
-      shippingCost: number | null; freeShippingThreshold: number | null; originCountry: string; avgShippingDays: number;
+      shippingCost: number | null; freeShippingThreshold: number | null; originCountry: string;
     }): Promise<AdminBrand> {
       return fetcher<AdminBrand>(`/admin/brands/${id}/shipping-profile`, {
         method: 'PATCH',

@@ -549,6 +549,14 @@ export interface SellerIdentity {
   businessRegistrationNumber?: string | null;
 }
 
+// null shippingCost = platform default, 0 = free shipping, > 0 = flat rate.
+export interface ShippingProfile {
+  shippingCost: number | null;
+  freeShippingThreshold: number | null;
+  originCountry: string | null;
+  avgShippingDays: number | null; // set by the brand, read-only for admins
+}
+
 export interface ApiBrandPartner extends ManufacturerContact, SellerIdentity {
   id: string;
   userId: string;
@@ -565,6 +573,11 @@ export interface ApiBrandPartner extends ManufacturerContact, SellerIdentity {
   vatId?: string;
   taxNumber?: string;
   updatedAt?: string;
+  // Only on the brand's own profile (GET/PATCH /brandpartner/me).
+  shippingProfile?: ShippingProfile;
+  // GPSR defaults still missing, as the backend's create gate sees them; [] = complete.
+  // Absent on older backends: read it through safetyDefaultsStatus, never directly.
+  missingSafetyDefaults?: string[];
   // Public-facing brand profile — shown wherever the storefront surfaces the
   // brand (marken pages, brand hero). Editable via PATCH /brandpartner/me.
   description?: string;
@@ -625,16 +638,9 @@ export interface AdminBrand extends ManufacturerContact, SellerIdentity {
   taxNumber?: string;
   domestic?: boolean;
   updatedAt?: string;
-  // Shipping profile (PATCH /admin/brands/{id}/shipping-profile). Not returned by GET
-  // /admin/brands today (BrandPartnerResponseDto doesn't carry these fields) — these are
-  // populated client-side only, right after a successful save. null shippingCost means
-  // "not configured" (falls back to the platform default); 0 means explicit free shipping;
-  // a positive number is the brand's flat rate. Three distinct states — never collapse them.
-  shippingCost?: number | null;
-  // Free-shipping threshold in EUR; null = none. Same client-side-only origin as shippingCost.
-  freeShippingThreshold?: number | null;
-  originCountry?: string;
-  avgShippingDays?: number;
+  // Sent by GET /admin/brands and the shipping-profile PATCH. Absent means "not delivered", so never
+  // overwrite a stored profile with a missing one.
+  shippingProfile?: ShippingProfile;
 }
 
 export interface AdminCustomer {

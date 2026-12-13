@@ -8,6 +8,7 @@ import { SectionCard, Loader, fmtEur } from '../../../admin/_components/shared'
 import { Plus, Trash2, Edit2, X } from 'lucide-react'
 import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, round2, PRICE_MODE_CONFIG } from './constants'
 import { saleUpdateValue } from '@/lib/productEdit'
+import { listingPrices } from '@/lib/listingTemplate'
 
 export default function ListingsSection({ product }: { product: AdminApiProduct }) {
   const [listings, setListings]             = useState<ApiListing[]>([])
@@ -49,8 +50,21 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
 
   const { priceLabel, priceHint, discountLabel } = PRICE_MODE_CONFIG[priceInputMode]
 
-  // User-triggered toggle — resets fields (intentional UX, prevents stale values)
+  // A legacy listing without a stored net price can only be edited on GROSS; the toggle snaps back.
+  function fillFrom(l: ApiListing, mode: PriceInputMode) {
+    const stored = listingPrices(l, mode)
+    setPriceInputMode(stored.priceInputMode)
+    setPrice(String(stored.price))
+    setDiscountPrice(stored.discountPrice != null ? String(stored.discountPrice) : '')
+  }
+
+  // User-triggered toggle — resets fields (intentional UX, prevents stale values). While editing,
+  // an empty sale field would remove the sale on save, so show the stored figures on the new basis.
   function handleModeToggle(mode: PriceInputMode) {
+    if (editingListing) {
+      if (mode !== priceInputMode) fillFrom(editingListing, mode)
+      return
+    }
     setPriceInputMode(mode)
     setPrice('')
     setDiscountPrice('')
@@ -59,9 +73,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   // Hydrate form from an existing listing — does NOT trigger field reset
   function startEdit(l: ApiListing) {
     setEditingListing(l)
-    setPriceInputMode(l.priceInputMode ?? 'GROSS')
-    setPrice(String(l.price))
-    setDiscountPrice(l.discountPrice != null ? String(l.discountPrice) : '')
+    fillFrom(l, l.priceInputMode ?? 'GROSS')
     setErr(null)
   }
 

@@ -1,9 +1,26 @@
 import type { CreateListingDto } from '@/lib/api/modules/brandApi'
-import type { ApiListing } from '@/types/api'
+import type { ApiListing, PriceInputMode } from '@/types/api'
 
 export type ListingTemplate = Omit<CreateListingDto, 'variantId'>
 
 const DEFAULT_WEIGHT_GRAMS = 250
+
+export interface ListingPrices { price: number; discountPrice?: number; priceInputMode: PriceInputMode }
+
+/** "No sale" is absent only; a legacy 0 would be rejected when sent back. */
+const sale = (v: number | null | undefined) => (v != null && v > 0 ? v : undefined)
+
+/**
+ * A stored listing's prices to send back, with the basis they are on. `price`/`discountPrice` are
+ * gross, so NET is only possible when a net price is stored; otherwise the gross figures come back
+ * with mode GROSS, and VAT is never added a second time.
+ */
+export function listingPrices(l: ApiListing, preferred: PriceInputMode): ListingPrices {
+  if (preferred === 'NET' && l.priceNet != null) {
+    return { price: l.priceNet, discountPrice: sale(l.discountPriceNet), priceInputMode: 'NET' }
+  }
+  return { price: l.price, discountPrice: sale(l.discountPrice), priceInputMode: 'GROSS' }
+}
 
 /** Price settings for a new variant: copied from a same-colour variant's listing, else any listing, else null. */
 export function listingTemplateFor(
@@ -16,9 +33,7 @@ export function listingTemplateFor(
     listings.find(l => l.variantId != null && sameColour.has(String(l.variantId))) ?? listings[0]
   if (!source) return null
   const template: ListingTemplate = {
-    price: source.price,
-    priceInputMode: source.priceInputMode ?? 'GROSS',
-    discountPrice: source.discountPrice,
+    ...listingPrices(source, source.priceInputMode ?? 'GROSS'),
     currency: source.currency,
     region: source.region,
     dropDate: source.dropDate,

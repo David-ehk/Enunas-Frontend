@@ -7,13 +7,13 @@ import { shippingEstimate, type BrandShipping, type ShippingEstimate } from '@/l
 // Module-scope cache shared by the cart sidebar, cart summary and checkout: one request per brand.
 // Only successful loads are cached; a failed fetch is retried the next time the hook mounts.
 const cache = new Map<string, BrandShipping>()
-const pending = new Map<string, Promise<BrandShipping>>()
+const pending = new Map<string, Promise<BrandShipping | null>>()
 
-function load(brand: string): Promise<BrandShipping> {
+function load(brand: string): Promise<BrandShipping | null> {
   let p = pending.get(brand)
   if (!p) {
-    p = publicBrandApi.getShipping(brand)
-      .then(s => { cache.set(brand, s); return s })
+    p = publicBrandApi.getShippingOrNull(brand)
+      .then(s => { if (s) cache.set(brand, s); return s })
       .finally(() => pending.delete(brand))
     pending.set(brand, p)
   }
@@ -30,10 +30,8 @@ export function useBrandShipping(brands: string[]): Record<string, BrandShipping
     let alive = true
     const missing = key === '' ? [] : key.split('\u0000').filter(b => !cache.has(b))
     for (const b of missing) {
-      load(b).then(
-        s => { if (alive) setLoaded(prev => ({ ...prev, [b]: s })) },
-        () => { /* keep the standard-rate fallback; retried on the next mount */ },
-      )
+      // null = unknown: stays undefined (estimates use the standard rate), retried on the next mount.
+      load(b).then(s => { if (alive && s) setLoaded(prev => ({ ...prev, [b]: s })) })
     }
     return () => { alive = false }
   }, [key])

@@ -5,7 +5,8 @@
 /** The backend's GLOBAL_DEFAULT shipping rate, charged once per brand in the order. */
 export const STANDARD_SHIPPING = 5
 
-export interface BrandShipping { cost: number; freeShippingThreshold: number | null }
+/** deliveryDays: working days until arrival, as the brand set them; absent or null = not set. */
+export interface BrandShipping { cost: number; freeShippingThreshold: number | null; deliveryDays?: number | null }
 
 /** What a brand is priced at when its own profile is unknown: the standard rate, no threshold. */
 export const DEFAULT_BRAND_SHIPPING: BrandShipping = { cost: STANDARD_SHIPPING, freeShippingThreshold: null }

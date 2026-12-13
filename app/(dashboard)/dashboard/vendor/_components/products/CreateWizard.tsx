@@ -17,7 +17,7 @@ import FitFields from './FitFields'
 import { useProductSuggestions, SuggestionList } from './useProductSuggestions'
 import { garmentKindForType } from '@/lib/sizeChart'
 import { SafetyFields } from '../../../_shared/SafetyFields'
-import { SAFETY_BANNER, SAFETY_CONTACT_FIELDS, brandDefaultsComplete, safetyFieldLabel } from '@/lib/productSafetyForm'
+import { SAFETY_BANNER, SAFETY_CONTACT_FIELDS, safetyDefaultsStatus, safetyFieldLabel, type SafetyDefaultsStatus } from '@/lib/productSafetyForm'
 import { safetyServerError, parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
@@ -142,14 +142,14 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr]           = useState<string | null>(null)
   const safety = useSafetyForm()
-  // null = still loading. Without complete brand defaults the brand is sent to the settings first.
-  const [hasBrandDefaults, setHasBrandDefaults] = useState<boolean | null>(null)
+  // Only 'missing' blocks: a failed load is 'unknown' and the backend still enforces the rule on create.
+  const [brandDefaults, setBrandDefaults] = useState<SafetyDefaultsStatus | 'loading'>('loading')
   const [otherMaker, setOtherMaker] = useState(false)
 
   useEffect(() => {
     brandApi.getMe()
-      .then(b => setHasBrandDefaults(brandDefaultsComplete(b)))
-      .catch(() => setHasBrandDefaults(false))
+      .then(b => setBrandDefaults(safetyDefaultsStatus(b)))
+      .catch(() => setBrandDefaults('unknown'))
   }, [])
 
   function toggleOtherMaker(on: boolean) {
@@ -224,7 +224,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
     if (!data.careInstructions.trim()) { setErr('Pflegehinweise sind erforderlich.'); return false }
     if (data.catalogueCategory.length === 0) { setErr('Mindestens eine Katalogart wählen.'); return false }
     if (!safety.validate()) { setErr(SAFETY_BANNER); return false }
-    if (hasBrandDefaults === false && !otherMaker) { setErr('Hersteller fehlt: bitte zuerst unter Einstellungen → Produktsicherheit speichern.'); return false }
+    if (brandDefaults === 'missing' && !otherMaker) { setErr('Hersteller fehlt: bitte zuerst unter Einstellungen → Produktsicherheit speichern.'); return false }
     const periodErr = returnPeriodError(data.returnPeriodDays)
     if (periodErr) { setErr(periodErr); return false }
     return true
@@ -505,13 +505,13 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                 {safety.errors.safetyInformation && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.safetyInformation}</p>}
               </div>
 
-              {hasBrandDefaults === false && (
+              {brandDefaults === 'missing' && (
                 <p className="p-3.5 bg-amber-50 border border-amber-200 text-[12px] text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Bevor du Produkte anlegst, trag unter Einstellungen → Produktsicherheit ein, wer für sie verantwortlich ist. Das machst du nur einmal.
                 </p>
               )}
 
-              {hasBrandDefaults !== null && (
+              {brandDefaults !== 'loading' && (
                 <label className="flex items-center gap-2 text-[12px] text-[#2D2D2D] cursor-pointer" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   <input type="checkbox" className="accent-[#370E4D]" checked={otherMaker} onChange={e => toggleOtherMaker(e.target.checked)} />
                   Anderer Hersteller nur für dieses Produkt?

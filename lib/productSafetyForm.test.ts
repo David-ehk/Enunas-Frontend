@@ -3,7 +3,7 @@ import {
   safetyPatch,
   SAFETY_FIELD_LABELS,
   safetyFromBrand,
-  brandDefaultsComplete,
+  safetyDefaultsStatus,
   companyAsManufacturer,
   EMPTY_SAFETY_FORM,
   type SafetyForm,
@@ -54,23 +54,17 @@ describe('safetyFromBrand', () => {
   })
 })
 
-describe('brandDefaultsComplete', () => {
-  const maker = { manufacturerName: 'Acme', manufacturerAddress: 'Weg 1', manufacturerEmail: 'a@acme.de' }
-  const eu = { euResponsibleName: 'Rep', euResponsibleAddress: 'Calle 2', euResponsibleEmail: 'r@rep.es' }
-
-  it('needs only the manufacturer for a brand in the EU', () => {
-    expect(brandDefaultsComplete({ ...maker, addressCountry: 'DE' })).toBe(true)
-    expect(brandDefaultsComplete({ ...maker, manufacturerEmail: ' ', addressCountry: 'DE' })).toBe(false)
+describe('safetyDefaultsStatus', () => {
+  it('reads the backend verdict instead of re-deriving the rule', () => {
+    expect(safetyDefaultsStatus({ missingSafetyDefaults: [] })).toBe('complete')
+    expect(safetyDefaultsStatus({ missingSafetyDefaults: ['manufacturerEmail'] })).toBe('missing')
   })
 
-  it('also needs the EU contact outside the EU or without a country, like the backend', () => {
-    expect(brandDefaultsComplete({ ...maker, addressCountry: 'CH' })).toBe(false)
-    expect(brandDefaultsComplete({ ...maker })).toBe(false)
-    expect(brandDefaultsComplete({ ...maker, ...eu, addressCountry: 'CH' })).toBe(true)
-  })
-
-  it('is false without a brand', () => {
-    expect(brandDefaultsComplete(null)).toBe(false)
+  it('is unknown when the brand did not load or an older backend sends no verdict', () => {
+    expect(safetyDefaultsStatus(null)).toBe('unknown')
+    expect(safetyDefaultsStatus(undefined)).toBe('unknown')
+    expect(safetyDefaultsStatus({})).toBe('unknown')
+    expect(safetyDefaultsStatus({ missingSafetyDefaults: null })).toBe('unknown')
   })
 })
 
