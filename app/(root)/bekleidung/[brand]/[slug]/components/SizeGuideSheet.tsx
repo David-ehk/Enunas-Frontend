@@ -40,12 +40,11 @@ interface SizeGuideSheetProps {
 }
 
 export default function SizeGuideSheet({ open, onOpenChange, productGender, kind, offered, onAddToCart, chart: brandChart, fit }: SizeGuideSheetProps) {
-  // Opens on the product's own chart; unisex runs like men's sizes.
+  // A product has one chart (unisex runs like men's sizes); only without a gender is there a choice.
   const ownChart = productGender ? chartFor('women', productGender) : null
-  const [gender, setGender] = useState<FitGender>(() => ownChart ?? 'women')
+  const [picked, setPicked] = useState<FitGender>('women')
+  const gender = ownChart ?? picked
   const chart = SIZE_CHART[gender]
-  // The product's M is the M of its own chart only; the other tab is for comparing.
-  const canAdd = ownChart === null || gender === ownChart
   const columns = COLUMNS[kind]
 
   const add = (size: string) => {
@@ -63,24 +62,26 @@ export default function SizeGuideSheet({ open, onOpenChange, productGender, kind
 
   return (
     <InfoSheet open={open} onOpenChange={onOpenChange} title="Größentabelle">
-      <div className="pt-4" role="group" aria-label="Damen oder Herren">
-        <div className="grid grid-cols-2 border border-enunas-gray-light">
-          {(['women', 'men'] as const).map(g => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={gender === g}
-              onClick={() => setGender(g)}
-              className={cn(
-                'py-3 text-[12px] uppercase tracking-[0.12em] transition-colors duration-300 ease-out-expo focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-enunas-purple',
-                gender === g ? 'bg-enunas-purple text-white' : 'text-enunas-black hover:bg-enunas-purple-muted',
-              )}
-            >
-              {g === 'women' ? 'Damen' : 'Herren'}
-            </button>
-          ))}
+      {!ownChart && (
+        <div className="pt-4" role="group" aria-label="Damen oder Herren">
+          <div className="grid grid-cols-2 border border-enunas-gray-light">
+            {(['women', 'men'] as const).map(g => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={gender === g}
+                onClick={() => setPicked(g)}
+                className={cn(
+                  'py-3 text-[12px] uppercase tracking-[0.12em] transition-colors duration-300 ease-out-expo focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-enunas-purple',
+                  gender === g ? 'bg-enunas-purple text-white' : 'text-enunas-black hover:bg-enunas-purple-muted',
+                )}
+              >
+                {g === 'women' ? 'Damen' : 'Herren'}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <table className="mt-5 w-full text-center text-[13px] tabular-nums text-enunas-black">
         <caption className="sr-only">Körpermaße in Zentimetern</caption>
@@ -93,7 +94,7 @@ export default function SizeGuideSheet({ open, onOpenChange, productGender, kind
         </thead>
         <tbody>
           {SIZES.map((s: FitSize) => {
-            const cartSize = canAdd ? addableSize(s, offered) : undefined
+            const cartSize = addableSize(s, offered)
             return (
               <tr
                 key={s}
@@ -130,7 +131,6 @@ export default function SizeGuideSheet({ open, onOpenChange, productGender, kind
       <p className="pt-4 text-[12px] leading-relaxed text-enunas-gray-dark">
         {productGender === 'UNISEX' && 'Unisex-Schnitt: fällt wie Herrengrößen aus. '}
         Körpermaße in cm, nicht die Maße des Kleidungsstücks. Liegst du zwischen zwei Größen, nimm die größere für einen lockeren Sitz.
-        {!canAdd && ' In den Warenkorb legst du aus der Tabelle dieses Artikels.'}
       </p>
     </InfoSheet>
   )

@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { formatEuro } from '@/lib/format'
 import { useShippingEstimate } from '@/hooks/useBrandShipping'
 import { PAYMENT_BADGES } from '../constants'
-import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import ShippingInfo from './ShippingInfo'
 
 interface CartSummaryProps {
@@ -43,10 +42,6 @@ export default function CartSummary({ subtotal, items }: CartSummaryProps) {
         <Row label="Versand" value={formatEuro(shipping)} info={<ShippingInfo lines={shippingLines} />} />
         <div className="h-px bg-enunas-gray-light my-1.5" />
         <Row label="Gesamt" value={formatEuro(total)} bold />
-      </div>
-
-      <div className="mb-5 empty:hidden">
-        <WarrantyNotice variant="cart" />
       </div>
 
       <Link

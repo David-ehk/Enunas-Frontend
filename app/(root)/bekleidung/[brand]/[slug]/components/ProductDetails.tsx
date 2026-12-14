@@ -16,7 +16,6 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import SizeSheet from '@/components/SizeSheet'
-import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { useBrandShipping } from '@/hooks/useBrandShipping'
 import { shippingLines } from '@/lib/shippingNote'
 import InfoHint from '@/components/InfoHint'
@@ -272,6 +271,8 @@ export default function ProductDetails({
   const hasDiscount = formattedOriginalPrice != null
   const brandShipping = useBrandShipping([product.brandName])[product.brandName]
   const shipping = shippingLines(brandShipping, priceView.current)
+  // The "i" is raised behind the amount (or behind "Versandkosten" when there is none yet).
+  const arrivalShipping = shipping.atArrival?.match(/^(.*?(?:€|Versandkosten))(.*)$/)
   const priceNote = ['inkl. MwSt.', shipping.atPrice].filter(Boolean).join(', ')
   const sellerLine = `Verkauf durch Enunas · Versand durch ${product.brandName}`
   const collectionLine = collectionAbovePrice(product.collectionName, product.inspirationStory)
@@ -412,9 +413,6 @@ export default function ProductDetails({
                 onBackToPhotos={atTop ? undefined : scrollToTop}
               />
             </div>
-            <div className="relative z-10 bg-white px-6 md:px-0 md:pt-4 empty:hidden">
-              <WarrantyNotice guaranteeYears={product.producerGuaranteeYears} variant="product" />
-            </div>
             {/* Phones: buy row on the first screen, with the swipe cue on the photo's edge. */}
             {/* Its white fades out with the row, and then lets taps through to the photo. */}
             <div className={`relative z-10 md:hidden transition-colors duration-300 ease-out-expo ${atTop ? 'bg-white' : 'bg-transparent pointer-events-none'}`}>
@@ -518,11 +516,10 @@ export default function ProductDetails({
                 >
                   <span
                     aria-hidden="true"
-                    className="text-enunas-black"
+                    className="text-enunas-black text-[16px] md:text-[21px]"
                     style={{
                       fontFamily: 'var(--font-league-spartan)',
-                      fontSize: '28px',
-                      fontWeight: 200,
+                      fontWeight: 300,
                       filter: 'blur(5px)',
                       userSelect: 'none',
                     }}
@@ -555,11 +552,11 @@ export default function ProductDetails({
                 )}
               </div>
             ) : hasDiscount ? (
-              <div role="group" aria-label="Reduzierter Preis" className="flex flex-col items-center gap-2 mb-3 font-league-spartan">
+              <div role="group" aria-label="Reduzierter Preis" className="flex flex-col items-center gap-2 mb-6 md:mb-10 font-league-spartan">
                 <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
-                  <span className="text-[28px] font-extralight leading-none text-[#B3261E]">{formattedPrice}</span>
+                  <span className="text-[16px] md:text-[21px] font-light leading-none text-[#B3261E]">{formattedPrice}</span>
                   <s
-                    className="text-[16px] font-light leading-none text-[#8A8780]"
+                    className="text-[12px] font-light leading-none text-[#8A8780]"
                     style={{ textDecorationThickness: '1px' }}
                   >
                     {formattedOriginalPrice}
@@ -574,10 +571,10 @@ export default function ProductDetails({
                 <span className="text-center text-[11px] text-enunas-gray-medium">Durchgestrichen: niedrigster Preis der letzten 30 Tage</span>
               </div>
             ) : (
-              <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 mb-3">
+              <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 mb-6 md:mb-10">
                 <span
-                  className="text-enunas-black"
-                  style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '28px', fontWeight: 200, color: '#2D2D2D' }}
+                  className="text-[16px] md:text-[21px]"
+                  style={{ fontFamily: 'var(--font-league-spartan)', fontWeight: 300, color: '#2D2D2D' }}
                 >
                   {formattedPrice}
                 </span>
@@ -587,11 +584,6 @@ export default function ProductDetails({
                 >
                   {priceNote}
                 </span>
-              </div>
-            )}
-            {!livePreview && (
-              <div className="mb-2 md:mb-10">
-                <p className="hidden md:block text-center text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">{sellerLine}</p>
               </div>
             )}
 
@@ -676,9 +668,10 @@ export default function ProductDetails({
                 ) : (
                   <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
                 )}
-                {shipping.atArrival && <span className="block mt-1 text-[11px] text-enunas-gray-medium">
-                    {shipping.atArrival}
+                {arrivalShipping && <span className="block mt-1 text-[11px] text-enunas-gray-medium">
+                    {arrivalShipping[1]}
                     <InfoHint label="Info zum Versand">Jede Marke versendet selbst, daher Versand pro Marke.</InfoHint>
+                    {arrivalShipping[2]}
                   </span>}
               </p>
             )}
@@ -733,7 +726,7 @@ export default function ProductDetails({
                   ))}
                 </div>
                 {!livePreview && (
-                  <p className="mt-4 md:hidden text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
+                  <p className="mt-4 text-[11px] leading-[1.7] text-enunas-gray-medium font-league-spartan">
                     {sellerLine}
                   </p>
                 )}

@@ -13,7 +13,6 @@ import { generateSlug } from '@/lib/product'
 import { useCartShelf } from './useCartShelf'
 import CartProductRow from './CartProductRow'
 import WishFavourites from './WishFavourites'
-import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import ShippingInfo from './ShippingInfo'
 
 /* ─────────────────────────────────────────────────────────────────
@@ -801,7 +800,6 @@ export default function CartSidebar() {
               </span>
               <span className="enu-val">{fmt(total)}<span className="enu-sum-vat">inkl. MwSt.</span></span>
             </div>
-            <WarrantyNotice variant="cart" />
 
             <Link href="/checkout" onClick={closeCart} className="enu-checkout">
               <span className="enu-checkout-line top" />
