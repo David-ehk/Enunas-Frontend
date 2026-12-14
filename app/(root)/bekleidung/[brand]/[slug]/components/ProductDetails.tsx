@@ -475,8 +475,8 @@ export default function ProductDetails({
 
             {/* 2. Product name */}
             <h1
-              className="text-enunas-black mb-8"
-              style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '38px', fontWeight: 300, lineHeight: 1.1 }}
+              className="text-enunas-black mb-8 text-[28px] md:text-[38px]"
+              style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontWeight: 300, lineHeight: 1.1 }}
             >
               {product.name}
             </h1>
