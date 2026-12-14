@@ -8,6 +8,8 @@ import GlassCursor from '@/components/GlassCursor'
 interface ImageGalleryProps {
   images: string[];
   productName: string;
+  /** Shown as the second slide, after the cover photo. Plays only when asked; not zoomable. */
+  video?: { url: string; poster?: string };
   /** Wired up by ProductDetails — omitted entirely hides the heart button. */
   saved?: boolean;
   onToggleSaved?: () => void;
@@ -27,7 +29,7 @@ interface ImageGalleryProps {
 // everywhere. Share is native (`navigator.share`) where available, which desktop browsers
 // mostly don't offer, hence `lg:hidden` — on desktop there's no OS share sheet to hand the link
 // to, so the button would just always fall through to "copy link", better done in one place.
-function GalleryActions({ saved, onToggleSaved, justSaved, onShare, shareCopied }: Omit<ImageGalleryProps, 'images' | 'productName'>) {
+function GalleryActions({ saved, onToggleSaved, justSaved, onShare, shareCopied }: Omit<ImageGalleryProps, 'images' | 'productName' | 'video'>) {
   if (!onToggleSaved && !onShare) return null
   return (
     <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
@@ -230,14 +232,19 @@ function ZoomViewer({ images, productName, start, onClose }: {
   )
 }
 
-function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, onShare, shareCopied, onBackToPhotos }: ImageGalleryProps) {
+function ImageGallery({ images, productName, video, saved, onToggleSaved, justSaved, onShare, shareCopied, onBackToPhotos }: ImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [zoomStart, setZoomStart] = useState<ZoomStart | null>(null)
+  // Slide numbers count the video, image numbers (the zoom viewer's) do not.
+  const videoAt = video ? Math.min(1, images.length) : -1
+  const slideOfImage = useCallback((i: number) => (videoAt >= 0 && i >= videoAt ? i + 1 : i), [videoAt])
+  const onVideo = activeIndex === videoAt
+  const videoRef = useRef<HTMLVideoElement>(null)
   const closeZoom = useCallback((lastIndex: number) => {
     setZoomStart(null)
     // Put the gallery back on the image the viewer ended on.
-    imageRefs.current[lastIndex]?.scrollIntoView({ behavior: 'auto', block: 'center' })
-  }, [])
+    imageRefs.current[slideOfImage(lastIndex)]?.scrollIntoView({ behavior: 'auto', block: 'center' })
+  }, [slideOfImage])
   const containerRef = useRef<HTMLDivElement>(null)
   const imageRefs = useRef<(HTMLDivElement | null)[]>([])
 
@@ -258,6 +265,8 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
             const index = imageRefs.current.indexOf(entry.target as HTMLDivElement)
             if (index !== -1) {
               setActiveIndex(index)
+              // Sound must not go on once the video is scrolled away.
+              if (videoRef.current && !entry.target.contains(videoRef.current)) videoRef.current.pause()
             }
           }
         })
@@ -299,7 +308,7 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
     </button>
   )
 
-  if (images.length === 0) {
+  if (images.length === 0 && !video) {
     return (
       <div
         className="relative w-full h-[calc(100svh-176px)] sm:h-[calc(100svh-222px)] md:h-[100vh] flex flex-col items-center justify-center"
@@ -339,7 +348,16 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
 
       {/* Quadrat-Indikator - Unten auf Mobile, Links auf Desktop */}
       <div className="absolute z-20 bottom-8 md:bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 md:translate-x-0 md:flex-col">
-        {images.map((_, index) => (
+        {Array.from({ length: images.length + (video ? 1 : 0) }, (_, index) => index === videoAt ? (
+          <button
+            key="video"
+            onClick={() => scrollToImage(index)}
+            className={`flex items-center justify-center w-2.5 h-2.5 transition-opacity duration-300 ${onVideo ? 'text-[#370E4D]' : 'text-black opacity-40 hover:opacity-70'}`}
+            aria-label="Zum Video scrollen"
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden><path d="M1.5 0l8 5-8 5z" /></svg>
+          </button>
+        ) : (
           <button
             key={index}
             onClick={() => scrollToImage(index)}
@@ -350,7 +368,7 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
                 : 'w-1.5 h-1.5 opacity-40 hover:opacity-70 bg-black'
               }
             `}
-            aria-label={`Zu Bild ${index + 1} scrollen`}
+            aria-label={`Zu Bild ${videoAt >= 0 && index > videoAt ? index : index + 1} scrollen`}
           />
         ))}
       </div>
@@ -365,45 +383,70 @@ function ImageGallery({ images, productName, saved, onToggleSaved, justSaved, on
         }}
       >
         {/* Bilder - Horizontal scrollbar auf Mobile, Vertical auf Desktop */}
-        {images.map((image, index) => (
-          <div
-            key={index}
-            ref={setImageRef(index)}
-            className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50"
-          >
-            <Image
-              src={image}
-              alt={`${productName} - Ansicht ${index + 1}`}
-              fill
-              sizes="(min-width: 1024px) 60vw, 100vw"
-              priority={index === 0}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect()
-                setZoomStart({
-                  index,
-                  fx: (e.clientX - r.left) / r.width,
-                  fy: (e.clientY - r.top) / r.height,
-                })
-              }}
-              className="w-full h-full object-cover cursor-zoom-in"
-            />
-          </div>
-        ))}
+        {(() => {
+          const slides = images.map((image, index) => (
+            <div
+              key={index}
+              ref={setImageRef(slideOfImage(index))}
+              className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50"
+            >
+              <Image
+                src={image}
+                alt={`${productName} - Ansicht ${index + 1}`}
+                fill
+                sizes="(min-width: 1024px) 60vw, 100vw"
+                priority={index === 0}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect()
+                  setZoomStart({
+                    index,
+                    fx: (e.clientX - r.left) / r.width,
+                    fy: (e.clientY - r.top) / r.height,
+                  })
+                }}
+                className="w-full h-full object-cover cursor-zoom-in"
+              />
+            </div>
+          ))
+          if (video) {
+            slides.splice(videoAt, 0, (
+              // The bottom padding on phones keeps the player's controls clear of the dots.
+              <div
+                key="video"
+                ref={setImageRef(videoAt)}
+                className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50 pb-16 md:pb-0"
+              >
+                <video
+                  ref={videoRef}
+                  src={video.url}
+                  poster={video.poster}
+                  controls
+                  playsInline
+                  preload="none"
+                  aria-label={`${productName} - Video`}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ))
+          }
+          return slides
+        })()}
       </div>
 
-      <button
+      {!onVideo && <button
         type="button"
-        onClick={() => setZoomStart({ index: activeIndex, fx: 0.5, fy: 0.5 })}
+        onClick={() => setZoomStart({ index: videoAt >= 0 && activeIndex > videoAt ? activeIndex - 1 : activeIndex, fx: 0.5, fy: 0.5 })}
         aria-label="Bild vergrößern"
         className={`absolute top-4 left-4 z-30 w-8 h-8 rounded-full bg-white/70 backdrop-blur-sm flex items-center justify-center text-enunas-black hover:bg-white/90 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-enunas-purple ${onBackToPhotos ? 'max-md:hidden' : ''}`}
       >
         <ZoomIcon />
-      </button>
+      </button>}
 
       {/* Takes the zoom button's place. */}
       {backButton}
 
-      <GlassCursor targetRef={containerRef} mode="plus" />
+      {/* The zoom cursor would hide the pointer over the player's controls. */}
+      {!onVideo && <GlassCursor targetRef={containerRef} mode="plus" />}
 
       {zoomStart !== null && (
         <ZoomViewer images={images} productName={productName} start={zoomStart} onClose={closeZoom} />

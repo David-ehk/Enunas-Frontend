@@ -402,6 +402,7 @@ export default function ProductDetails({
               <ImageGallery
                 key={selectedColorId ?? 'all'}
                 images={galleryImages}
+                video={product.video}
                 productName={product.name}
                 saved={saved}
                 onToggleSaved={handleToggleSaved}

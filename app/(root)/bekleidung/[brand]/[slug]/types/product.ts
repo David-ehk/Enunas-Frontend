@@ -55,7 +55,7 @@ export interface Product {
   status: ProductStatus;
   updatedAt: string;
   variants: Variant[];
-  videos: string[];
+  video?: { url: string; poster?: string };
 }
 
 export const uniqueColors = (variants: Variant[]): string[] => {

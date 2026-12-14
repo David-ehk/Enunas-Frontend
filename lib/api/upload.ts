@@ -24,6 +24,21 @@ export function validateImageFile(file: File, maxSizeMB: number): void {
   }
 }
 
+export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm']
+// Mirrors the backend limit for PRODUCT_VIDEO: videos are stored and served as uploaded.
+export const MAX_PRODUCT_VIDEO_MB = 30
+
+export function validateVideoFile(file: File): void {
+  if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
+    throw new UploadValidationError('Nicht unterstütztes Format. Erlaubt: MP4, WebM. iPhone-Videos (MOV) bitte als MP4 exportieren.')
+  }
+  if (file.size > MAX_PRODUCT_VIDEO_MB * 1024 * 1024) {
+    throw new UploadValidationError(
+      `Video zu groß (max. ${MAX_PRODUCT_VIDEO_MB} MB, deins hat ${de(file.size / 1024 / 1024)} MB). Bitte kürzen oder kleiner exportieren.`,
+    )
+  }
+}
+
 // `host` and `content-length` are forbidden headers — browsers refuse to let JS set them and
 // silently strip/reject the request if you try (this is what caused the very first "Failed to
 // fetch" during verification). The browser sets both itself from the request URL/body, and the
@@ -31,7 +46,7 @@ export function validateImageFile(file: File, maxSizeMB: number): void {
 const BROWSER_MANAGED_HEADERS = new Set(['host', 'content-length'])
 
 export async function uploadFileToS3(
-  file: File,
+  file: Blob,
   presign: { uploadUrl: string; requiredHeaders: Record<string, string> },
 ): Promise<void> {
   const headers: Record<string, string> = {}

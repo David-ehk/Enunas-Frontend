@@ -110,6 +110,9 @@ export const adminApi = {
     async delete(id: string): Promise<void> {
       return fetcher<void>(`/admin/products/${id}`, { method: 'DELETE' });
     },
+    async deleteVideo(productId: string, videoId: string): Promise<void> {
+      return fetcher<void>(`/admin/products/${productId}/videos/${videoId}`, { method: 'DELETE' });
+    },
     // Backend UpdateProductDto has no `status` or `price` — status changes go through
     // approve/reject/hide; prices live on listings. Variant updates are BRAND_PARTNER-only.
     async update(id: string, dto: object): Promise<AdminApiProduct> {

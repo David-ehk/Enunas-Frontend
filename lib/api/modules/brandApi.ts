@@ -1,7 +1,7 @@
 import type { ChartKind, ProductFit } from '@/lib/sizeChart'
 import { fetcher } from '../fetcher'
 import { isRevenueOrder } from '@/lib/brandRevenue'
-import type { ProductStatus, ApiBrandPartner, ManufacturerContact, SellerIdentity, AdminApiProduct, AdminApiVariant, ApiOrder, ApiListing, ApiProductImage, AdminPayout } from '@/types/api'
+import type { ProductStatus, ApiBrandPartner, ManufacturerContact, SellerIdentity, AdminApiProduct, AdminApiVariant, ApiOrder, ApiListing, ApiProductImage, ApiProductVideo, AdminPayout } from '@/types/api'
 
 export interface CreateProductVariantDto {
   color: string
@@ -312,6 +312,33 @@ export const brandApi = {
     },
     async delete(productId: string, imageId: string): Promise<void> {
       return fetcher<void>(`/products/${productId}/media/images/${imageId}`, { method: 'DELETE' })
+    },
+  },
+
+  videos: {
+    async list(productId: string): Promise<ApiProductVideo[]> {
+      return fetcher<ApiProductVideo[]>(`/products/${productId}/media/videos`)
+    },
+    async getUploadUrl(
+      productId: string,
+      purpose: 'PRODUCT_VIDEO' | 'VIDEO_THUMB',
+      contentType: string,
+      contentLength: number,
+    ): Promise<MediaUploadUrlResponse> {
+      return fetcher<MediaUploadUrlResponse>(`/products/${productId}/media/upload-url`, {
+        method: 'POST',
+        body: JSON.stringify({ purpose, contentType, contentLength }),
+      })
+    },
+    // The backend keeps one video per product and answers 409 for a second one.
+    async add(productId: string, dto: { storageKey: string; thumbnailStorageKey?: string }): Promise<ApiProductVideo> {
+      return fetcher<ApiProductVideo>(`/products/${productId}/media/videos`, {
+        method: 'POST',
+        body: JSON.stringify(dto),
+      })
+    },
+    async delete(productId: string, videoId: string): Promise<void> {
+      return fetcher<void>(`/products/${productId}/media/videos/${videoId}`, { method: 'DELETE' })
     },
   },
 

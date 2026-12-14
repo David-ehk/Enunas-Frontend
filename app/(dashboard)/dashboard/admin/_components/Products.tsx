@@ -8,7 +8,7 @@ import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
-import type { AdminApiProduct, ApiOrder, ApiProductImage } from '@/types/api'
+import type { AdminApiProduct, ApiOrder, ApiProductImage, ApiProductVideo } from '@/types/api'
 import { PageHeader, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Pencil, RotateCcw, X, Download } from 'lucide-react'
 import ImageDropzone from '@/components/ui/ImageDropzone'
@@ -104,6 +104,22 @@ function MediaEditor({ productId }: { productId: string }) {
   const [loadingImgs, setLoadingImgs] = useState(true)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [uploadErr, setUploadErr] = useState<string | null>(null)
+  const [videos, setVideos]   = useState<ApiProductVideo[]>([])
+
+  useEffect(() => {
+    brandApi.videos.list(productId).then(setVideos).catch(() => setVideos([]))
+  }, [productId])
+
+  async function removeVideo(id: string) {
+    if (!window.confirm('Video wirklich löschen?')) return
+    setUploadErr(null)
+    try {
+      await adminApi.products.deleteVideo(productId, id)
+      setVideos(prev => prev.filter(v => v.id !== id))
+    } catch {
+      setUploadErr('Video konnte nicht gelöscht werden.')
+    }
+  }
 
   useEffect(() => {
     brandApi.images.list(productId)
@@ -173,6 +189,17 @@ function MediaEditor({ productId }: { productId: string }) {
             </div>
           )
       }
+
+      {videos.map(v => (
+        <div key={v.id} className="space-y-1">
+          <video src={v.videoUrl} poster={v.thumbnailUrl ?? undefined} controls playsInline preload="none"
+            className="w-full rounded-lg object-contain bg-[#F0F0EB]" style={{ aspectRatio: '3/4' }} />
+          <button type="button" onClick={() => removeVideo(v.id)}
+            className="text-[10px] text-[#8B1E3F] underline" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            Video löschen
+          </button>
+        </div>
+      ))}
 
       <ImageDropzone
         label={images.length > 0 ? 'Bild ersetzen' : 'Bild hochladen'}

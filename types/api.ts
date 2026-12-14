@@ -340,6 +340,7 @@ export interface ApiProduct {
    *  once the backend returns per-image colour metadata; consumers that only need URLs keep
    *  using `images`. The PDP gallery filters this by the selected colour. */
   imageObjects?: ApiProductImageObject[];
+  video?: ProductVideo;
   colours: { id?: string; hex: string; name: string; colorFamily?: string }[];
   /** Backend colourways (`colors[]`), carrying the real ProductColor ids. Absent on
    *  mock/pre-connect data — fall back to `colours` (name-keyed) then. */
@@ -774,6 +775,18 @@ export interface ApiProductImage {
   productColorId?: number | null;
   /** Display name of the tagged colourway, echoed by the backend for convenience. */
   color?: string | null;
+}
+
+export interface ApiProductVideo {
+  id: string
+  videoUrl: string
+  thumbnailUrl?: string | null
+}
+
+/** A product video as the shop shows it. */
+export interface ProductVideo {
+  url: string
+  poster?: string
 }
 
 export type DiscountType = 'ADMIN' | 'BRAND';

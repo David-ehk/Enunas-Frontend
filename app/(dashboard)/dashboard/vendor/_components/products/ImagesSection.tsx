@@ -5,6 +5,7 @@ import { brandApi } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, ApiProductColor, ApiProductImage } from '@/types/api'
 import { SectionCard, Loader } from '../../../admin/_components/shared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
+import VideoSlot from './VideoSlot'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { Star, Trash2 } from 'lucide-react'
 import { COLOR_LABELS, COLOR_SWATCHES } from './constants'
@@ -128,7 +129,7 @@ export default function ImagesSection({
   const showNudge = hasColourways && groups.length > 2 && sharedCount > 0
 
   return (
-    <SectionCard title="Produktbilder">
+    <SectionCard title="Produktbilder & Video">
       <div className="p-6 space-y-6">
         {loading ? <Loader /> : (
           <>
@@ -239,6 +240,7 @@ export default function ImagesSection({
             {uploadErr && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
           </>
         )}
+        <VideoSlot productId={product.id} />
       </div>
     </SectionCard>
   )

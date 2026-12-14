@@ -81,6 +81,7 @@ export interface RawProductResponse {
   returnPeriodDays?: number;
   variants?: RawVariant[];
   images?: RawImage[];
+  videos?: { id: number; videoUrl: string; thumbnailUrl?: string | null }[];
   /** Backend colourways with their real ProductColor ids. Absent on older responses. */
   colors?: RawColor[];
   // The backend sends a trimmed product shape here; only id/name/price are guaranteed.
@@ -163,6 +164,8 @@ export function adaptProduct(raw: RawProductResponse): ApiProduct {
       }))
     : undefined;
 
+  const video = raw.videos?.[0];
+
   return {
     id: String(raw.id),
     name: raw.name,
@@ -199,6 +202,7 @@ export function adaptProduct(raw: RawProductResponse): ApiProduct {
     producerGuaranteeYears: raw.producerGuaranteeYears ?? null,
     images,
     ...(imageObjects ? { imageObjects } : {}),
+    ...(video ? { video: { url: video.videoUrl, poster: video.thumbnailUrl ?? undefined } } : {}),
     colours,
     ...(colors.length > 0 ? { colors } : {}),
     sizes,

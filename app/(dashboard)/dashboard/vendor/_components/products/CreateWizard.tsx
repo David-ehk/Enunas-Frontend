@@ -360,7 +360,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                   Bilder nach Erstellung hochladen
                 </p>
                 <p className="text-[11px] text-[#C0C0BC] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                  JPG, PNG, WebP · max. {MAX_PRODUCT_IMAGE_MB} MB je Bild · bis zu 8 Bilder
+                  JPG, PNG, WebP · max. {MAX_PRODUCT_IMAGE_MB} MB je Bild · bis zu 8 Bilder · optional ein Video
                 </p>
               </div>
             </div>

@@ -228,3 +228,14 @@ describe('adaptProduct product safety', () => {
     expect(p.producerGuaranteeYears).toBeNull()
   })
 })
+
+describe('adaptProduct video', () => {
+  it('carries the product video and its poster', () => {
+    const p = adaptProduct(raw({ videos: [{ id: 1, videoUrl: 'v.mp4', thumbnailUrl: 'p.jpg' }] }))
+    expect(p.video).toEqual({ url: 'v.mp4', poster: 'p.jpg' })
+  })
+
+  it('has none when the product has no video', () => {
+    expect(adaptProduct(raw({ videos: [] })).video).toBeUndefined()
+  })
+})

@@ -92,7 +92,7 @@ function toNewProduct(p: ApiProduct): PdpProduct {
     status: 'ACTIVE',
     updatedAt: p.createdAt,
     variants,
-    videos: [],
+    video: p.video,
   }
 }
 
