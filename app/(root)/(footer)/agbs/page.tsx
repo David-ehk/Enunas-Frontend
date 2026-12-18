@@ -22,8 +22,8 @@ const sections: LegalSection[] = [
     id: 's3', num: '§ 3', label: 'Preise & Zahlung', title: 'Preise und Zahlung',
     paras: [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
-      ['Akzeptierte Zahlungsarten', 'Visa, Mastercard, American Express, PayPal, Klarna (Sofortüberweisung, Rechnung, Ratenkauf), Apple Pay und Google Pay.'],
-      'Der Rechnungsbetrag ist mit Bestellabschluss fällig. Bei Zahlung auf Rechnung gilt das jeweilige Zahlungsziel gemäß Klarna-Bedingungen.',
+      ['Akzeptierte Zahlungsarten', 'Kreditkarte (Visa, Mastercard), PayPal, Klarna und Apple Pay.'],
+      'Der Rechnungsbetrag ist mit Bestellabschluss fällig. Bei Zahlung über Klarna gelten ergänzend die Bedingungen von Klarna.',
     ],
   },
   {
@@ -85,7 +85,7 @@ export default function AgbsPage() {
       kicker="Rechtliches — AGB"
       title={<>Allgemeine<br />Geschäfts&shy;bedingungen</>}
       lede="Klare Spielregeln schaffen Vertrauen — für Sie als Kund:in und für uns als Plattform."
-      meta={['Fassung 2.0', 'Gültig ab Juni 2026']}
+      meta={['Fassung 2.1', 'Gültig ab Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Etwas unklar? Wir erklären jeden Paragrafen gern in einfachen Worten.',

@@ -224,7 +224,6 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
     if (!data.careInstructions.trim()) { setErr('Pflegehinweise sind erforderlich.'); return false }
     if (data.catalogueCategory.length === 0) { setErr('Mindestens eine Katalogart wählen.'); return false }
     if (!safety.validate()) { setErr(SAFETY_BANNER); return false }
-    if (brandDefaults === 'missing' && !otherMaker) { setErr('Hersteller fehlt: bitte zuerst unter Einstellungen → Produktsicherheit speichern.'); return false }
     const periodErr = returnPeriodError(data.returnPeriodDays)
     if (periodErr) { setErr(periodErr); return false }
     return true
@@ -506,8 +505,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               </div>
 
               {brandDefaults === 'missing' && (
-                <p className="p-3.5 bg-amber-50 border border-amber-200 text-[12px] text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                  Bevor du Produkte anlegst, trag unter Einstellungen → Produktsicherheit ein, wer für sie verantwortlich ist. Das machst du nur einmal.
+                <p className="p-3.5 bg-enunas-off-white border border-enunas-gray-light text-[12px] text-enunas-gray-dark" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  Herstellerangaben sind optional und erscheinen klein auf der Produktseite. Du kannst sie unter Einstellungen → Produktsicherheit einmal für alle Produkte eintragen.
                 </p>
               )}
 

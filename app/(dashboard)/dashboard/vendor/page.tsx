@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/context/AuthContext'
 import { brandApi } from '@/lib/api/modules/brandApi'
-import { safetyDefaultsStatus } from '@/lib/productSafetyForm'
 import type { ApiBrandPartner } from '@/types/api'
 import { LayoutDashboard, Package, ShoppingBag, BarChart2, RotateCcw, CreditCard, Megaphone, Settings2, LogOut, Tag, Ruler } from 'lucide-react'
 import { StatusBadge } from '../admin/_components/shared'
@@ -118,17 +117,6 @@ export default function VendorPage() {
           </h2>
         </div>
         <div className="p-8 space-y-6">
-          {tab !== 'settings' && safetyDefaultsStatus(brand) === 'missing' && (
-            <div role="status" className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-amber-50 border border-amber-200 text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              <div className="flex-1 text-[13px] leading-relaxed">
-                <p className="font-semibold">Herstellerangaben fehlen</p>
-                <p>Ohne sie kannst du keine Produkte anlegen oder wieder aktivieren. Du trägst sie nur einmal ein.</p>
-              </div>
-              <button type="button" onClick={() => setTab('settings')} className="shrink-0 h-9 px-5 bg-[#370E4D] text-white text-[12px] font-medium hover:bg-[#4A1566] transition-colors duration-200">
-                Jetzt eintragen
-              </button>
-            </div>
-          )}
           {tab === 'overview'   && <Overview    onNavigate={(t) => setTab(t as Tab)} />}
           {tab === 'orders'     && <Fulfillment />}
           {tab === 'products'   && <Products />}

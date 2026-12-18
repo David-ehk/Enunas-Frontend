@@ -841,7 +841,7 @@ export default function SettingsTab({
         <div className="p-6 space-y-5">
           <div className="space-y-2 text-[12px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             <p className="text-[14px] font-semibold text-[#0A0A0A]">Wer steht hinter deinen Produkten?</p>
-            <p>Kund:innen müssen wissen, an wen sie sich bei Fragen zur Sicherheit wenden können. Das schreibt die EU vor. Ohne diese Angaben kannst du keine Produkte anlegen.</p>
+            <p>Kund:innen müssen wissen, an wen sie sich bei Fragen zur Sicherheit wenden können. Das schreibt die EU vor. Die Angaben sind optional und erscheinen klein auf der Produktseite.</p>
             <p>Verkaufst du unter eigenem Markennamen, trag <strong className="text-[#2D2D2D]">deine eigenen Daten</strong> ein, nicht die der Näherei.</p>
             <p>
               Diese Angaben sind auf deinen Produktseiten öffentlich sichtbar und gelten für alle Produkte, solange ein Produkt keine eigenen Angaben hat.{' '}

@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useCart } from '@/app/context/CartContext'
 import { trackBeginCheckout } from '@/lib/analyticsEvents'
 import { useAuth } from '@/app/context/AuthContext'
+import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import CheckoutNavbar from '@/app/(root)/cart/components/CheckoutNavbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import CheckoutAuthModal from './components/CheckoutAuthModal'
@@ -668,6 +669,7 @@ export default function CheckoutPage() {
                       <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
                         inkl. MwSt.
                       </p>
+                      <div className="text-center"><WarrantyNotice /></div>
                     </div>
 
                     <DiscountField

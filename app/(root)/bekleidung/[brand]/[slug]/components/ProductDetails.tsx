@@ -37,6 +37,7 @@ import { productApi } from '@/lib/api'
 import { listingPriceView } from '@/lib/pricing'
 import { effectiveReturnPeriodDays } from '@/lib/returnPolicy'
 import { colourwayCoverImage, colourwayGallery } from '@/lib/colourwayImage'
+import WarrantyNotice from '@/components/legal/WarrantyNotice'
 import { collectionAbovePrice } from '@/lib/collectionLine'
 import { colourHref, withColourFirst } from '@/lib/product'
 import type { ApiListing } from '@/types/api'
@@ -678,6 +679,9 @@ export default function ProductDetails({
 
             {/* 12. Accordions */}
             <div className="w-full max-w-[560px] text-left mt-4">
+              <div className="mb-3">
+                <WarrantyNotice />
+              </div>
 
               <PdpAccordion
                 id="details"

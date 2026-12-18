@@ -1,18 +1,25 @@
-import { warrantySlotMode } from '@/lib/warrantyNotice'
+import Image from 'next/image'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
-interface WarrantyNoticeProps {
-  guaranteeYears?: number | null
-  variant: 'product' | 'cart'
-}
-
-export default function WarrantyNotice({ guaranteeYears, variant }: WarrantyNoticeProps) {
-  if (warrantySlotMode(process.env.NODE_ENV) === 'hidden') return null
-
-  const showLabel = variant === 'product' && guaranteeYears != null
+export default function WarrantyNotice() {
   return (
-    <div className="border border-dashed border-enunas-gray-medium p-4 font-league-spartan text-xs text-enunas-gray-medium">
-      <p>Platzhalter: harmonisierter Hinweis (EU 2025/1960), Asset fehlt</p>
-      {showLabel && <p className="mt-1">Label: {guaranteeYears} Jahre</p>}
-    </div>
+    <Sheet>
+      <SheetTrigger
+        className="font-league-spartan tracking-[0.04em] text-[11px] text-enunas-purple underline underline-offset-4 cursor-pointer transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+      >
+        Gesetzliche Gewährleistung: mindestens 2 Jahre
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetTitle className="sr-only">Gesetzliche Gewährleistung</SheetTitle>
+        <Image
+          src="/assets/legal/gesetzliche-gewaehrleistung.jpg"
+          alt="Gesetzliche Gewährleistung – harmonisierte Mitteilung der EU"
+          width={1219}
+          height={1668}
+          className="w-full h-auto"
+          sizes="(max-width: 640px) 100vw, 448px"
+        />
+      </SheetContent>
+    </Sheet>
   )
 }
