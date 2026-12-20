@@ -206,7 +206,7 @@ const CATEGORIES: Category[] = [
 
 /* ─── Icons ──────────────────────────────────────────────────── */
 function IClose() {
-  return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
 }
 function IChevR() {
   return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
@@ -326,22 +326,26 @@ const MEGA_CSS = `
   background: var(--mn-rail-bg); color: var(--mn-rail-fg);
   min-width: 0;
 }
-.mn-rail-head {
-  display: flex; align-items: center; justify-content: space-between;
-  height: 72px; padding: 0 28px; flex-shrink: 0;
-  border-bottom: 1px solid var(--mn-rail-hair);
+/* Both headers are as tall as the navbar and share its side padding, so the close button lands
+   exactly where the hamburger was. */
+.mn-rail-head, .mn-sub-mobile-head {
+  align-items: center; gap: 20px; flex-shrink: 0;
+  height: 55px; padding: 0 16px;
 }
+@media (min-width: 640px) {
+  .mn-rail-head, .mn-sub-mobile-head { height: 71px; padding: 0 40px; }
+}
+.mn-rail-head { display: flex; border-bottom: 1px solid var(--mn-rail-hair); }
 .mn-mark {
   font-family: var(--mn-serif); font-size: 26px;
   letter-spacing: 0.03em; line-height: 1;
 }
-.mn-rail-close {
-  background: none; border: 0; padding: 8px; margin: -8px; cursor: pointer;
-  display: flex; align-items: center; gap: 8px;
-  font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
-  color: var(--mn-rail-muted); font-family: var(--mn-sans);
+.mn-rail-close, .mn-sub-mobile-close {
+  background: none; border: 0; padding: 12px; margin: -12px; cursor: pointer;
+  display: flex;
   transition: color 240ms cubic-bezier(0.25,1,0.5,1);
 }
+.mn-rail-close { color: var(--mn-rail-muted); }
 .mn-rail-close:hover { color: var(--mn-rail-fg); }
 
 .mn-rail-nav {
@@ -427,8 +431,6 @@ const MEGA_CSS = `
 /* Mobile-only back header — hidden on desktop */
 .mn-sub-mobile-head {
   display: none;
-  height: 64px; padding: 0 24px; flex-shrink: 0;
-  align-items: center; justify-content: space-between;
   border-bottom: 1px solid var(--mn-pane-hair);
 }
 .mn-mobile-back {
@@ -439,13 +441,7 @@ const MEGA_CSS = `
   transition: color 240ms cubic-bezier(0.25,1,0.5,1);
 }
 .mn-mobile-back:hover { color: var(--mn-pane-fg); }
-.mn-sub-mobile-close {
-  background: none; border: 0; cursor: pointer;
-  display: flex; align-items: center; gap: 8px;
-  font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
-  color: var(--mn-pane-muted); font-family: var(--mn-sans);
-  transition: color 240ms cubic-bezier(0.25,1,0.5,1);
-}
+.mn-sub-mobile-close { color: var(--mn-pane-muted); }
 .mn-sub-mobile-close:hover { color: var(--mn-pane-fg); }
 
 .mn-sub-body { padding: 26px 32px 22px; overflow-y: auto; flex: 1; }
@@ -644,7 +640,6 @@ const MEGA_CSS = `
   .mn-sub-mobile-head { display: flex; }
 
   /* Tighter mobile spacing */
-  .mn-rail-head  { height: 64px; padding: 0 24px; }
   .mn-mark       { font-size: 24px; }
   .mn-rail-nav   { padding: 6px 0; }
   .mn-rail-link  { height: 56px; padding: 0 24px; }
@@ -655,9 +650,6 @@ const MEGA_CSS = `
 
   /* Hide active-on-hover state — touch devices set active on tap only */
   .mn-rail-link:hover .mn-rl-label { letter-spacing: 0.24em; transform: none; }
-
-  /* Icon-only close on mobile — the "Schließen" label is redundant next to a plain X. */
-  .mn-close-label { display: none; }
 }
 
 /* ── Reduced motion ── */
@@ -780,10 +772,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* ── Column 1 · ink rail ── */}
         <div className="mn-rail">
           <div className="mn-rail-head">
-            <span className="mn-mark">Enunas</span>
             <button ref={closeRef} className="mn-rail-close" onClick={onClose} aria-label="Schließen">
-              <IClose /> <span className="mn-close-label">Schließen</span>
+              <IClose />
             </button>
+            <span className="mn-mark">Enunas</span>
           </div>
 
           <div className="mn-rail-nav">
@@ -817,11 +809,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="mn-sub">
           {/* Mobile header (back + close) */}
           <div className="mn-sub-mobile-head">
+            <button className="mn-sub-mobile-close" onClick={onClose} aria-label="Schließen">
+              <IClose />
+            </button>
             <button className="mn-mobile-back" onClick={() => setMobilePanel('rail')}>
               <IChevL /> {active.label}
-            </button>
-            <button className="mn-sub-mobile-close" onClick={onClose} aria-label="Schließen">
-              <IClose /> <span className="mn-close-label">Schließen</span>
             </button>
           </div>
 

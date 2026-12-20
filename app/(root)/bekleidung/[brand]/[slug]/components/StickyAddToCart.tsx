@@ -16,6 +16,8 @@ interface StickyAddToCartProps {
   /** Preview ("Coming Soon") CTA: clickable (opens the countdown note) but visually muted. */
   ctaMuted?: boolean
   onCta: () => void
+  /** Makes the product name a button. */
+  onNameClick?: () => void
   watchRef: RefObject<HTMLButtonElement | null>
   /** Phones: the same row as part of the page, on screen from the start. */
   inline?: boolean
@@ -33,6 +35,7 @@ export default function StickyAddToCart({
   isOutOfStock,
   ctaMuted = false,
   onCta,
+  onNameClick,
   watchRef,
   inline = false,
   dismissed = false,
@@ -76,7 +79,15 @@ export default function StickyAddToCart({
             className="text-sm text-enunas-black truncate"
             style={{ fontFamily: 'var(--font-Cormorant-Garamond)' }}
           >
-            {productName}
+            {onNameClick ? (
+              <button
+                type="button"
+                onClick={onNameClick}
+                className="max-w-full truncate text-left cursor-pointer transition-colors duration-200 ease-out-quart hover:text-enunas-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-enunas-purple"
+              >
+                {productName}
+              </button>
+            ) : productName}
           </p>
           <div className="flex items-center gap-3 mt-0.5">
             <span

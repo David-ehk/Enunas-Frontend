@@ -168,7 +168,7 @@ export default function UeberUnsPage() {
     <div className="bg-white min-h-screen" style={{ fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A' }}>
 
       {/* Pinned tinted hero — scroll slides the text columns sideways */}
-      <HorizontalHero video="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbpR5K1iOCwcgFKdqleIRySxzn6ZXroN0M3Ha7" title={<>Wir sind<br />Enunas</>} tagline={tagline} paragraphs={missionParagraphs} />
+      <HorizontalHero video="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbpR5K1iOCwcgFKdqleIRySxzn6ZXroN0M3Ha7" poster="/assets/video-poster/about.webp" title={<>Wir sind<br />Enunas</>} tagline={tagline} paragraphs={missionParagraphs} />
 
       {/* Werte — giant title, then staggered image/text rows */}
       <section className="pt-24 lg:pt-32 pb-24 lg:pb-32 overflow-x-clip">

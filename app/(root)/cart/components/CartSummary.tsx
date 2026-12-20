@@ -1,10 +1,11 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { formatEuro } from '@/lib/format'
 import { useShippingEstimate } from '@/hooks/useBrandShipping'
-import { PAYMENT_BADGES } from '../constants'
+import { PAYMENT_METHODS } from './CartFooter'
 import ShippingInfo from './ShippingInfo'
 
 interface CartSummaryProps {
@@ -16,12 +17,12 @@ function Row({ label, value, bold, info }: { label: string; value: string; bold?
   return (
     <div
       className={cn(
-        'flex justify-between font-league-spartan',
-        bold ? 'text-base text-enunas-black font-medium' : 'text-sm text-enunas-gray-dark font-normal'
+        'flex justify-between items-baseline font-league-spartan',
+        bold ? 'text-sm text-enunas-black font-medium' : 'text-xs text-enunas-gray-medium'
       )}
     >
       <span>{label}{info}</span>
-      <span>{value}</span>
+      <span className="tabular-nums">{value}</span>
     </div>
   )
 }
@@ -32,8 +33,11 @@ export default function CartSummary({ subtotal, items }: CartSummaryProps) {
   const total = subtotal + shipping
 
   return (
-    <aside className="bg-enunas-off-white p-7 lg:p-8 lg:sticky lg:top-28 h-fit">
-      <h2 className="font-league-spartan text-[11px] tracking-[0.25em] uppercase text-enunas-gray-medium mb-6">
+    <aside className="relative bg-enunas-off-white p-7 lg:p-8 lg:sticky lg:top-28 h-fit">
+      {/* The two hairlines of the buttons, as on the checkout's order summary. */}
+      <span aria-hidden className="absolute left-0 top-[6px] h-px w-full bg-enunas-purple/30" />
+      <span aria-hidden className="absolute left-0 bottom-[6px] h-px w-full bg-enunas-purple/30" />
+      <h2 className="font-cormorant text-[18px] tracking-[0.06em] text-enunas-black mb-6">
         Bestellübersicht
       </h2>
 
@@ -56,18 +60,12 @@ export default function CartSummary({ subtotal, items }: CartSummaryProps) {
         <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
       </Link>
 
-      <p className="font-league-spartan text-[10px] tracking-[0.15em] uppercase text-enunas-gray-medium text-center mt-6 mb-3">
+      <p className="font-cormorant text-[16px] tracking-[0.06em] text-enunas-gray-dark text-center mt-6 mb-3">
         Sichere Zahlung mit
       </p>
-      <div className="flex justify-center gap-2">
-        {PAYMENT_BADGES.map((p) => (
-          <div
-            key={p.code}
-            className="px-2.5 py-1.5 bg-white border border-enunas-gray-light font-league-spartan text-[9px] tracking-[0.1em] text-enunas-gray-medium"
-            title={p.label}
-          >
-            {p.code}
-          </div>
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {PAYMENT_METHODS.map(({ file, label }) => (
+          <Image key={file} src={`/assets/icons/payment/${file}.svg`} alt={label} width={60} height={40} className="w-10 h-auto" />
         ))}
       </div>
     </aside>

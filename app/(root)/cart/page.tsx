@@ -30,7 +30,7 @@ export default function CartPage() {
     <>
       <CheckoutNavbar />
 
-      <div className="min-h-screen bg-white pb-20 px-4 sm:px-8 lg:px-16" style={{ paddingTop: '74px' }}>
+      <div className="min-h-screen lg:min-h-0 bg-white pb-8 md:pb-20 lg:pb-12 px-4 sm:px-8 lg:px-16" style={{ paddingTop: '74px' }}>
         <div className="max-w-[1440px] mx-auto">
           <CartHeader itemCount={itemCount} />
 
@@ -43,19 +43,20 @@ export default function CartPage() {
 
               <CartUpsell />
 
-              <div className="flex justify-between items-center pt-6 flex-wrap gap-3">
+              <div className="flex flex-col items-center gap-4 pt-8 sm:flex-row-reverse sm:justify-between">
+                <Link
+                  href="/bekleidung"
+                  className="group flex w-full sm:w-auto items-center justify-center gap-3 border border-enunas-purple px-8 py-3.5 font-cormorant text-[18px] tracking-[0.06em] text-enunas-purple transition-colors duration-300 ease-out-expo hover:bg-enunas-purple hover:text-white"
+                >
+                  Weiter einkaufen
+                  <span aria-hidden className="transition-transform duration-300 ease-out-expo group-hover:translate-x-1 motion-reduce:transition-none">→</span>
+                </Link>
                 <button
                   onClick={clearCart}
-                  className="font-league-spartan text-xs tracking-[0.15em] uppercase text-enunas-black underline underline-offset-4 hover:text-enunas-error transition-colors duration-300"
+                  className="py-2 font-cormorant italic text-[16px] text-enunas-gray-medium underline underline-offset-4 decoration-enunas-gray-light cursor-pointer transition-colors duration-300 ease-out-expo hover:text-enunas-error"
                 >
                   Warenkorb leeren
                 </button>
-                <Link
-                  href="/bekleidung"
-                  className="font-league-spartan text-xs tracking-[0.15em] uppercase text-enunas-black underline underline-offset-4 hover:text-enunas-purple transition-colors duration-300"
-                >
-                  Weiter einkaufen →
-                </Link>
               </div>
             </section>
 

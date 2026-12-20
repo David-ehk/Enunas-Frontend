@@ -34,7 +34,7 @@ export default function SizeGuideRow({ sizes, onSelectSize, productGender, kind,
 
   return (
     <>
-      <div className="flex justify-between items-baseline w-full max-w-[460px] mb-[18px]">
+      <div className="flex justify-between items-baseline w-full max-w-[460px] lg:max-w-[540px] lg:px-4 mb-[18px]">
         <button type="button" aria-haspopup="dialog" onClick={() => setGuideOpen(true)} className={linkClass}>
           Größentabelle
         </button>

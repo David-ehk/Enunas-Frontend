@@ -125,7 +125,7 @@ const css = `
 @keyframes enuItemOut { to { opacity: 0; transform: translateX(40px); } }
 
 .enu-item-media {
-  position: relative; width: 92px; height: 120px;
+  position: relative; width: 93px; height: 124px;
   background: var(--panel); overflow: hidden; flex-shrink: 0;
   display: block; text-decoration: none;
 }
@@ -201,14 +201,13 @@ const css = `
   color: var(--muted); margin: 8px 0 4px; font-weight: 400;
 }
 .enu-pick {
-  display: grid; grid-template-columns: 78px 1fr; gap: 12px;
+  display: grid; grid-template-columns: auto 1fr; gap: 14px;
   padding: 12px; border: 1px solid var(--hair-c);
 }
 .enu-pick-media {
-  /* Fills the row's height and reaches into its padding, leaving 6px to the border: a bigger
-     photo without a bigger box or a narrower text column. */
-  position: relative; display: block; width: 84px; min-height: 96px; margin: -6px 0 -6px -6px;
-  align-self: stretch; overflow: hidden; background: var(--panel);
+  /* The product photos are 3:4; stretching the frame to the row's height would crop them. */
+  position: relative; display: block; width: 90px; aspect-ratio: 3 / 4;
+  align-self: start; overflow: hidden; background: var(--panel);
 }
 .enu-pick-media img { transition: transform 800ms var(--ease); }
 .enu-pick:hover .enu-pick-media img { transform: scale(1.05); }
@@ -268,8 +267,7 @@ const css = `
   font-family: var(--font-league-spartan), system-ui, sans-serif;
 }
 .enu-upsell .enu-picks-title { font-size: 13px; color: #2D2D2D; }
-/* 14px padding here, so 8px more photo keeps the same 6px to the border. */
-.enu-upsell .enu-pick-media { width: 86px; margin: -8px 0 -8px -8px; }
+.enu-upsell .enu-pick-media { width: 96px; }
 .enu-upsell .enu-pick {
   border-color: #0A0A0A; padding: 14px; transition: border-color 240ms var(--ease-q);
   /* A row that replaces an added one arrives softly. */
@@ -434,7 +432,7 @@ const css = `
   .enu-summary { padding: 18px 20px 22px; }
   .enu-cart-tab { font-size: 19px; }
   .enu-item { grid-template-columns: 76px 1fr; gap: 14px; padding: 20px 0; }
-  .enu-item-media { width: 76px; height: 100px; }
+  .enu-item-media { width: 78px; height: 104px; }
   .enu-item-name { font-size: 16px; }
   .enu-item-price {
     font-family: var(--font-league-spartan), system-ui, sans-serif;

@@ -78,4 +78,26 @@ describe('StickyAddToCart inline', () => {
 
     expect(screen.queryByRole('button', { name: 'Größe wählen' })).not.toBeInTheDocument()
   })
+
+  it('goes back up only when the product name itself is tapped', () => {
+    const onNameClick = vi.fn()
+    render(
+      <StickyAddToCart
+        inline
+        productName="Cargo Pant"
+        formattedPrice="99,95 €"
+        selectedSize={null}
+        ctaLabel="Größe wählen"
+        isOutOfStock={false}
+        onCta={() => {}}
+        onNameClick={onNameClick}
+        watchRef={{ current: null }}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('99,95 €'))
+    expect(onNameClick).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargo Pant' }))
+    expect(onNameClick).toHaveBeenCalledTimes(1)
+  })
 })

@@ -30,8 +30,8 @@ export default function CartSimilarProducts() {
   if (!loading && products.length === 0) return null
 
   return (
-    <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-16 border-t border-enunas-gray-light">
-      <h2 className="font-league-spartan text-[11px] tracking-[0.28em] uppercase text-enunas-gray-medium mb-8">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-8 md:py-16 lg:py-10 border-t border-enunas-gray-light">
+      <h2 className="font-league-spartan text-[11px] tracking-[0.28em] uppercase text-enunas-gray-medium mb-5 md:mb-8">
         Das könnte dir gefallen
       </h2>
 

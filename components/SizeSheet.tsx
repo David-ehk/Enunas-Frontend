@@ -17,6 +17,8 @@ interface SizeSheetProps {
   /** Top left: the colour being bought, or "Größe". */
   label: string
   sizes: SheetSize[]
+  /** Size buttons instead of the wheel; tapping one confirms it. */
+  buttons?: boolean
   pending?: boolean
   onPick?: () => void
   onConfirm: (size: string) => void
@@ -28,7 +30,8 @@ interface SizeSheetProps {
 
 /**
  * The one size popup: a sheet that slides up from the bottom (a centred card from tablet width).
- * The size in the middle of the wheel is added with the button below. Styles: "SIZE SHEET" in
+ * The size in the middle of the wheel is added with the button below; with `buttons`, a tap on a
+ * size adds it. Styles: "SIZE SHEET" in
  * globals.css.
  */
 export default function SizeSheet({ open, onOpenChange, children, ...body }: SizeSheetProps) {
@@ -50,7 +53,7 @@ export default function SizeSheet({ open, onOpenChange, children, ...body }: Siz
 
 // Mounted with the sheet, so every opening starts on the middle size, and the choice stays on
 // screen while the sheet slides away.
-function SheetBody({ productName, label, sizes, pending = false, onPick, onConfirm, message }: Omit<SizeSheetProps, 'open' | 'onOpenChange' | 'children'>) {
+function SheetBody({ productName, label, sizes, buttons = false, pending = false, onPick, onConfirm, message }: Omit<SizeSheetProps, 'open' | 'onOpenChange' | 'children'>) {
   const [index, setIndex] = useState(() => startIndex(sizes))
   const current = sizes[index]
   const buyable = !!current && !current.unavailable
@@ -70,6 +73,30 @@ function SheetBody({ productName, label, sizes, pending = false, onPick, onConfi
         </Dialog.Close>
       </div>
 
+      {buttons ? (
+        <>
+          <div className="flex min-h-0 flex-wrap justify-center gap-2 overflow-y-auto py-5">
+            {sizes.map(({ size, unavailable }) => (
+              <button
+                key={size}
+                type="button"
+                disabled={unavailable || pending}
+                aria-label={unavailable ? `${size}, ausverkauft` : undefined}
+                onClick={() => onConfirm(size)}
+                className={`min-w-[72px] border px-5 py-3.5 text-[13px] tracking-[0.06em] transition-colors duration-200 ease-out-quart ${
+                  unavailable
+                    ? 'border-enunas-gray-light bg-enunas-off-white text-enunas-gray-medium line-through cursor-not-allowed'
+                    : 'border-enunas-gray-light bg-white text-enunas-black cursor-pointer hover:border-enunas-black'
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+          <p className="text-center text-xs leading-snug text-enunas-black [&:not(:empty)]:pb-3" aria-live="polite">{message}</p>
+        </>
+      ) : (
+      <>
       <SizeWheel
         label={`Größe für ${productName}`}
         sizes={sizes}
@@ -91,6 +118,8 @@ function SheetBody({ productName, label, sizes, pending = false, onPick, onConfi
         <span className="relative z-10">{buyable ? 'In den Warenkorb' : 'Ausverkauft'}</span>
         <span aria-hidden className="absolute bottom-[10%] left-1/2 h-px w-full -translate-x-1/2 bg-white/70 transition-all duration-500 ease-out-expo group-hover:w-[75%]" />
       </button>
+      </>
+      )}
     </>
   )
 }

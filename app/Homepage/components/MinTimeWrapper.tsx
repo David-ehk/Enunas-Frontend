@@ -1,8 +1,8 @@
 'use client'
 import { ReactNode } from 'react'
 
-// The route curtain (components/PageTransition) now covers page changes, so the old timed
-// "Enunas" splash is gone and content renders immediately.
+// The old timed "Enunas" splash is gone and content renders immediately. The curtain
+// (components/PageTransition) only plays when someone arrives on the site.
 export default function MinTimeWrapper({
   navbar,
   children,

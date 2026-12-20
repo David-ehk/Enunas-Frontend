@@ -54,6 +54,7 @@ export default function CheckoutPage() {
   const [couponMessage, setCouponMessage] = useState<CouponMessage | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [topSummaryOpen, setTopSummaryOpen] = useState(false)
   const [latestPreview, setPreview] = useState<OrderPreviewResponseDto | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [focusCouponSignal, setFocusCouponSignal] = useState(0)
@@ -313,6 +314,94 @@ export default function CheckoutPage() {
   // order summary, address entry and payment options everyone else does, and only discover they
   // need to sign in via the notice at the top, not by being blocked outright. Cart items already
   // live in CartContext/localStorage, so nothing is lost while they log in or register inline.
+  // Items and totals, shown by both order summaries.
+  const summaryBreakdown = (
+    <>
+    {/* Items */}
+    <div className="space-y-5 mb-6">
+      {cartItems.map(item => (
+        <div key={item.id} className="flex gap-3 items-start">
+          <div className="relative w-16 h-20 flex-shrink-0 bg-white border border-enunas-gray-light">
+            {item.image && (
+              <Image
+                src={item.image}
+                alt={item.name}
+                fill
+                className="object-cover"
+              />
+            )}
+            <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-enunas-purple text-white text-[10px] flex items-center justify-center leading-none">
+              {item.quantity}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-league-spartan text-[10px] text-enunas-gray-medium uppercase tracking-[0.05em] mb-0.5">
+              {item.brand}
+            </p>
+            <p className="font-league-spartan text-xs text-enunas-black leading-snug">
+              {item.name}
+            </p>
+            <p className="font-league-spartan text-[10px] text-enunas-gray-medium mt-1">
+              Größe: {item.size}
+              {item.color && ` · ${item.color.name}`}
+            </p>
+          </div>
+          <p className="font-league-spartan text-xs text-enunas-black flex-shrink-0">
+            {formatEuro(item.price * item.quantity)}
+          </p>
+        </div>
+      ))}
+    </div>
+
+    {/* Totals — once `preview` has loaded (POST /orders/preview, requires a
+        chosen shipping address) these are the backend-authoritative numbers,
+        guaranteed to match what order creation actually charges. Until then,
+        the client-side estimate from lib/pricing.ts is shown instead. */}
+    <div className="border-t border-enunas-gray-light pt-4 space-y-2">
+      <div className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
+        <span>Zwischensumme</span>
+        <span>{formatEuro(displaySubtotal)}</span>
+      </div>
+
+      {preview?.shippingBreakdown && preview.shippingBreakdown.length > 0 ? (
+        preview.shippingBreakdown.map((line) => (
+          <div key={line.brandId} className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
+            <span>
+              Versand — {line.brandName}
+              <span className="text-enunas-gray-medium/70"> · {shippingMethodLabel(line.calculationMethod)}</span>
+            </span>
+            <span>{line.amount === 0 ? 'Kostenlos' : formatEuro(line.amount)}</span>
+          </div>
+        ))
+      ) : (
+        <div className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
+          <span>Versand{previewLoading ? ' …' : ''}</span>
+          <span>{displayShippingTotal === 0 ? 'Kostenlos' : formatEuro(displayShippingTotal)}</span>
+        </div>
+      )}
+
+      {displayDiscount > 0 && (
+        <div className="flex justify-between font-league-spartan text-xs text-enunas-success">
+          <span>
+            {offerDiscount > 0
+              ? 'Exklusiv-Rabatt (-10 %)'
+              : preview?.discountCode ? `Rabatt (${preview.discountCode})` : 'Rabatt'}
+          </span>
+          <span>−{formatEuro(offerDiscount > 0 ? offerDiscount : displayDiscount)}</span>
+        </div>
+      )}
+      <div className="flex justify-between font-league-spartan text-sm text-enunas-black pt-3 border-t border-enunas-gray-light">
+        <span className="font-medium">Gesamt</span>
+        <span className="font-medium">{formatEuro(displayTotal)}</span>
+      </div>
+      <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
+        inkl. MwSt.
+      </p>
+      <div className="text-center"><WarrantyNotice /></div>
+    </div>
+    </>
+  )
+
   return (
     <>
       <CheckoutNavbar />
@@ -330,12 +419,7 @@ export default function CheckoutPage() {
               <span className="mx-2">/</span>
               <span className="text-enunas-black">Kasse</span>
             </p>
-            <h1
-              className="text-3xl lg:text-4xl text-enunas-black font-light tracking-[0.02em]"
-              style={{ fontFamily: 'var(--font-Cormorant-Garamond)' }}
-            >
-              Kasse
-            </h1>
+            <h1 className="sr-only">Kasse</h1>
           </div>
 
           {/* Non-blocking sign-in notice — guests see the full checkout page (summary, address,
@@ -360,6 +444,39 @@ export default function CheckoutPage() {
           <CheckoutAuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 md:gap-12 lg:gap-16">
+
+            {/* Short summary above the form, below lg only. The full one with the discount code
+                stays further down. */}
+            <div className="relative lg:hidden bg-enunas-off-white -mx-4 sm:-mx-8 px-4 sm:px-8 py-2">
+              {/* The two hairlines of the buttons, in purple so they show on beige. */}
+              <span aria-hidden className="absolute left-0 top-[6px] h-px w-full bg-enunas-purple/30" />
+              <span aria-hidden className="absolute left-0 bottom-[6px] h-px w-full bg-enunas-purple/30" />
+              <button
+                type="button"
+                onClick={() => setTopSummaryOpen((open) => !open)}
+                aria-expanded={topSummaryOpen}
+                aria-controls="order-summary-top"
+                className="w-full flex items-center justify-between gap-4 py-3 cursor-pointer"
+              >
+                <span className="flex items-center gap-2 font-cormorant text-[18px] tracking-[0.06em] text-enunas-black">
+                  Bestellübersicht
+                  <svg
+                    width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                    className={`text-enunas-gray-medium transition-transform duration-300 ease-out-expo motion-reduce:transition-none ${topSummaryOpen ? 'rotate-180' : ''}`}
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+                <span className="font-league-spartan text-[16px] md:text-[21px] font-light text-enunas-gray-dark tabular-nums">
+                  {formatEuro(displayTotal)}
+                </span>
+              </button>
+              {topSummaryOpen && (
+                <div id="order-summary-top" className="pt-4 pb-3 animate-fade-in motion-reduce:animate-none">
+                  {summaryBreakdown}
+                </div>
+              )}
+            </div>
 
             {/* ── Left: form ──────────────────────────────── */}
             <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 flex flex-col gap-10">
@@ -527,14 +644,17 @@ export default function CheckoutPage() {
                   onClick={handleAddDiscountClick}
                   className="md:hidden w-full flex items-center justify-center gap-1.5 font-league-spartan text-[11px] uppercase tracking-[0.15em] text-enunas-purple border border-enunas-purple py-3 mb-4 hover:bg-enunas-purple hover:text-white transition-colors duration-200"
                 >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="relative -top-px" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                   Rabatt hinzufügen
                 </button>
                 )}
 
-                <div className="bg-enunas-off-white p-6">
+                <div className="relative bg-enunas-off-white p-6">
+                {/* The same two hairlines as the bar above, on phones and tablets. */}
+                <span aria-hidden className="lg:hidden absolute left-0 top-[6px] h-px w-full bg-enunas-purple/30" />
+                <span aria-hidden className="lg:hidden absolute left-0 bottom-[6px] h-px w-full bg-enunas-purple/30" />
 
                 {/* Collapsed state — phone only, and only while closed. This is the entire
                     collapsed view; the full breakdown below replaces it once opened instead of
@@ -557,7 +677,7 @@ export default function CheckoutPage() {
                       </span>
                     </span>
                     <span className="flex items-center gap-2 flex-shrink-0">
-                      <span className="font-league-spartan text-sm text-enunas-black font-medium">
+                      <span className="font-league-spartan text-[16px] md:text-[21px] font-light text-enunas-gray-dark tabular-nums">
                         {formatEuro(displayTotal)}
                       </span>
                       <svg
@@ -574,7 +694,7 @@ export default function CheckoutPage() {
                     tablet/desktop (md+) regardless of summaryOpen. */}
                 <div className={`${summaryOpen ? 'block' : 'hidden'} md:block animate-fade-in`}>
                     <div className="flex items-center justify-between mb-6">
-                      <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium">
+                      <h2 className="font-cormorant text-[18px] tracking-[0.06em] text-enunas-black">
                         Bestellübersicht
                       </h2>
                       <button
@@ -589,88 +709,7 @@ export default function CheckoutPage() {
                       </button>
                     </div>
 
-                    {/* Items */}
-                    <div className="space-y-5 mb-6">
-                      {cartItems.map(item => (
-                        <div key={item.id} className="flex gap-3 items-start">
-                          <div className="relative w-16 h-20 flex-shrink-0 bg-white border border-enunas-gray-light">
-                            {item.image && (
-                              <Image
-                                src={item.image}
-                                alt={item.name}
-                                fill
-                                className="object-cover"
-                              />
-                            )}
-                            <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-enunas-purple text-white text-[10px] flex items-center justify-center leading-none">
-                              {item.quantity}
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-league-spartan text-[10px] text-enunas-gray-medium uppercase tracking-[0.05em] mb-0.5">
-                              {item.brand}
-                            </p>
-                            <p className="font-league-spartan text-xs text-enunas-black leading-snug">
-                              {item.name}
-                            </p>
-                            <p className="font-league-spartan text-[10px] text-enunas-gray-medium mt-1">
-                              Größe: {item.size}
-                              {item.color && ` · ${item.color.name}`}
-                            </p>
-                          </div>
-                          <p className="font-league-spartan text-xs text-enunas-black flex-shrink-0">
-                            {formatEuro(item.price * item.quantity)}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Totals — once `preview` has loaded (POST /orders/preview, requires a
-                        chosen shipping address) these are the backend-authoritative numbers,
-                        guaranteed to match what order creation actually charges. Until then,
-                        the client-side estimate from lib/pricing.ts is shown instead. */}
-                    <div className="border-t border-enunas-gray-light pt-4 space-y-2">
-                      <div className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
-                        <span>Zwischensumme</span>
-                        <span>{formatEuro(displaySubtotal)}</span>
-                      </div>
-
-                      {preview?.shippingBreakdown && preview.shippingBreakdown.length > 0 ? (
-                        preview.shippingBreakdown.map((line) => (
-                          <div key={line.brandId} className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
-                            <span>
-                              Versand — {line.brandName}
-                              <span className="text-enunas-gray-medium/70"> · {shippingMethodLabel(line.calculationMethod)}</span>
-                            </span>
-                            <span>{line.amount === 0 ? 'Kostenlos' : formatEuro(line.amount)}</span>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
-                          <span>Versand{previewLoading ? ' …' : ''}</span>
-                          <span>{displayShippingTotal === 0 ? 'Kostenlos' : formatEuro(displayShippingTotal)}</span>
-                        </div>
-                      )}
-
-                      {displayDiscount > 0 && (
-                        <div className="flex justify-between font-league-spartan text-xs text-enunas-success">
-                          <span>
-                            {offerDiscount > 0
-                              ? 'Exklusiv-Rabatt (-10 %)'
-                              : preview?.discountCode ? `Rabatt (${preview.discountCode})` : 'Rabatt'}
-                          </span>
-                          <span>−{formatEuro(offerDiscount > 0 ? offerDiscount : displayDiscount)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between font-league-spartan text-sm text-enunas-black pt-3 border-t border-enunas-gray-light">
-                        <span className="font-medium">Gesamt</span>
-                        <span className="font-medium">{formatEuro(displayTotal)}</span>
-                      </div>
-                      <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
-                        inkl. MwSt.
-                      </p>
-                      <div className="text-center"><WarrantyNotice /></div>
-                    </div>
+                    {summaryBreakdown}
 
                     <DiscountField
                       offerApplied={upsellOfferId != null}

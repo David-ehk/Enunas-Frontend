@@ -9,7 +9,7 @@ export default function ServiceStrip() {
       <div className="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-8">
         <div>
           <h3 className={HEADING}>Versand</h3>
-          <p className={BODY}>Wir liefern nur innerhalb Deutschlands.</p>
+          <p className={BODY}>Alle Marken auf Enunas liefern ausschließlich innerhalb Deutschlands.</p>
         </div>
         <div>
           <h3 className={HEADING}>Für dich da</h3>

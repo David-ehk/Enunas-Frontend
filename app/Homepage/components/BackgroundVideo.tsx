@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type VideoHTMLAttributes } from 'react'
 import { useRobustAutoplay } from '@/hooks/use-robust-autoplay'
 
-type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' | 'aria-hidden'> & {
+type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' | 'aria-hidden' | 'poster'> & {
   src: string
   /** The same clip as an animated image, for phones that refuse to autoplay video. */
   fallbackSrc: string

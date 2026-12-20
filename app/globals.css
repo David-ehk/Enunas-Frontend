@@ -663,3 +663,12 @@ video[autoplay]::-webkit-media-controls-start-playback-button {
   display: none !important;
   -webkit-appearance: none;
 }
+
+/* Arrival curtain (components/PageTransition): holds for a moment, then slides out. */
+.page-curtain {
+  animation: curtain-leave 800ms cubic-bezier(0.16, 1, 0.3, 1) 700ms forwards;
+}
+
+@keyframes curtain-leave {
+  to { transform: translateY(100%); visibility: hidden; }
+}

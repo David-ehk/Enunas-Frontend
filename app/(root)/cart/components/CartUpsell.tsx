@@ -16,6 +16,7 @@ export default function CartUpsell() {
 
   return (
     <section className="enu-upsell" aria-label="Passend zu deinem Warenkorb">
+      <h2 className="font-cormorant text-[18px] tracking-[0.06em] text-enunas-black mt-6 mb-3">Empfohlen für dich</h2>
       {picks.map(p => (
         <CartProductRow
           key={p.id}

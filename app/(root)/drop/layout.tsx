@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Footer from '../../Homepage/components/footer'
+import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import DropNavbar from './components/navbar'
 import MinTimeWrapper from '@/app/Homepage/components/MinTimeWrapper'
 
@@ -14,7 +14,7 @@ export default function DropLayout({ children}: { children: React.ReactNode}) {
      <MinTimeWrapper>
       <DropNavbar />
       {children}
-      <Footer/>
+      <CartFooter />
       </MinTimeWrapper> 
     </div>
   )

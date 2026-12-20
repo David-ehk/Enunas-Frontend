@@ -15,6 +15,7 @@ import { safetyRowContent, hasSafetyDetails } from '@/lib/productSafety'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
+import { onlySize } from '@/lib/onlySize'
 import SizeSheet from '@/components/SizeSheet'
 import { useBrandShipping } from '@/hooks/useBrandShipping'
 import { shippingLines } from '@/lib/shippingNote'
@@ -107,7 +108,9 @@ export default function ProductDetails({
   const [selectedColor, setSelectedColor] = useState<Color | null>(
     colorsForSelector.find(c => c.name.toLowerCase() === initialColor?.toLowerCase()) ?? colorsForSelector[0] ?? null,
   )
-  const [selectedSize, setSelectedSize] = useState<string | null>(null)
+  // With one size there is nothing to choose.
+  const singleSize = onlySize(product.variants)
+  const [selectedSize, setSelectedSize] = useState<string | null>(singleSize)
   const [showSizeModal, setShowSizeModal] = useState(false)
   // What can't be bought — not released yet, or sold out — stays clickable and opens a note
   // (preview CTA, blurred price, sold-out CTA) instead of doing nothing.
@@ -281,7 +284,7 @@ export default function ProductDetails({
   // Reset size when color changes if selected size no longer available for new color
   const handleColorSelect = (color: Color) => {
     setSelectedColor(color)
-    if (selectedSize) {
+    if (selectedSize && !singleSize) {
       const v = findVariant(product.variants, color.name, selectedSize)
       if (!v || v.stockQuantity === 0) setSelectedSize(null)
     }
@@ -791,11 +794,13 @@ export default function ProductDetails({
         isOutOfStock={ctaDisabled}
         ctaMuted={ctaMuted}
         onCta={handleCta}
+        onNameClick={scrollToTop}
         watchRef={ctaRef}
       />
 
-      {/* ── Size selection sheet, the same as the cards' quick add ── */}
+      {/* ── Size selection sheet ── */}
       <SizeSheet
+        buttons
         open={showSizeModal}
         onOpenChange={setShowSizeModal}
         productName={product.name}
