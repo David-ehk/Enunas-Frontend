@@ -148,6 +148,9 @@ export default function Einstellungen() {
         <p className="font-league-spartan text-sm text-enunas-gray-medium">
           Dieses Dashboard ist nur für Kunden zugänglich.
         </p>
+        <AccountButton onClick={logout} className="mt-6">
+          Abmelden
+        </AccountButton>
       </section>
     )
   }
@@ -242,6 +245,14 @@ export default function Einstellungen() {
         >
           {passwordSaving ? 'Wird geändert …' : 'Passwort ändern'}
         </AccountButton>
+      </div>
+
+      {/* Divider */}
+      <div className="border-t border-enunas-gray-light mb-14" />
+
+      {/* Sign out */}
+      <div className="mb-14">
+        <AccountButton onClick={logout}>Abmelden</AccountButton>
       </div>
 
       {/* Divider */}

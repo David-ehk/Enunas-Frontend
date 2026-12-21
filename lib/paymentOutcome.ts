@@ -50,3 +50,45 @@ export function takePendingCheckout(orderNumber: string, storage: ReadWriteStora
     return false
   }
 }
+
+/**
+ * Apple Pay charges the card before the webhook marks the order paid. While it is still PENDING the
+ * confirmation page must not treat it as an abandoned redirect.
+ */
+const CHARGED_CHECKOUT_STORAGE_KEY = 'enunas_charged_checkout'
+const EMPTIED_CART_STORAGE_KEY = 'enunas_charged_cart_emptied'
+
+export function rememberChargedCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): void {
+  try {
+    storage.setItem(CHARGED_CHECKOUT_STORAGE_KEY, orderNumber)
+  } catch {
+    // Storage unavailable — the page falls back to the redirect wording.
+  }
+}
+
+export function isChargedCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+  try {
+    return storage.getItem(CHARGED_CHECKOUT_STORAGE_KEY) === orderNumber
+  } catch {
+    return false
+  }
+}
+
+/** True the first time only: the caller empties the cart then, and never a newer one. */
+export function markCartEmptied(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+  if (wasCartEmptied(orderNumber, storage)) return false
+  try {
+    storage.setItem(EMPTIED_CART_STORAGE_KEY, orderNumber)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function wasCartEmptied(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+  try {
+    return storage.getItem(EMPTIED_CART_STORAGE_KEY) === orderNumber
+  } catch {
+    return false
+  }
+}

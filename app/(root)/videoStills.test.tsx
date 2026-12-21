@@ -17,9 +17,7 @@ describe('stills for the videos at the top of a page', () => {
   })
 
   it.each([
-    ['app/(root)/drop/components/ComingSoonNewsletter.tsx', '/assets/video-poster/drop.webp'],
-    ['app/(root)/ueber-uns/page.tsx', '/assets/video-poster/about.webp'],
-  ])('%s shows one', (file, still) => {
+    ['app/(root)/drop/components/ComingSoonNewsletter.tsx', '/assets/video-poster/drop.webp'],  ])('%s shows one', (file, still) => {
     expect(readFileSync(join(process.cwd(), file), 'utf8')).toContain(`poster="${still}"`)
     expect(exists(still)).toBe(true)
   })

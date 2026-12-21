@@ -93,9 +93,9 @@ const PopularProduct = () => {
             border: 'none',
           }}
         >
-          <span className="absolute left-1/2 -translate-x-1/2 top-[12%] w-full h-[1px] bg-black/30 transition-all duration-500 ease-out-expo group-hover:w-[75%]" />
+          <span className="absolute left-1/2 -translate-x-1/2 top-[12%] w-full h-[1px] bg-enunas-purple transition-all duration-500 ease-out-expo group-hover:w-[75%]" />
           <span className="relative z-10">Mehr entdecken</span>
-          <span className="absolute left-1/2 -translate-x-1/2 bottom-[12%] w-full h-[1px] bg-black/30 transition-all duration-500 ease-out-expo group-hover:w-[75%]" />
+          <span className="absolute left-1/2 -translate-x-1/2 bottom-[12%] w-full h-[1px] bg-enunas-purple transition-all duration-500 ease-out-expo group-hover:w-[75%]" />
         </Link>
       </div>
     </section>

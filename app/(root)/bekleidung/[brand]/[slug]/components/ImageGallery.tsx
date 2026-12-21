@@ -24,7 +24,7 @@ interface ImageGalleryProps {
   onBackToPhotos?: () => void;
 }
 
-// Heart + share, overlaid top-right on the hero image — same spot and same heart used on
+// Heart + share, overlaid top-right on the hero image (heart top-left from lg) — same heart used on
 // product cards elsewhere (PopularProductCard.tsx), so saving reads as the same action
 // everywhere. Share is native (`navigator.share`) where available, which desktop browsers
 // mostly don't offer, hence `lg:hidden` — on desktop there's no OS share sheet to hand the link
@@ -32,7 +32,7 @@ interface ImageGalleryProps {
 function GalleryActions({ saved, onToggleSaved, justSaved, onShare, shareCopied }: Omit<ImageGalleryProps, 'images' | 'productName' | 'video'>) {
   if (!onToggleSaved && !onShare) return null
   return (
-    <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+    <div className="absolute top-4 right-4 lg:right-auto lg:left-4 z-30 flex items-center gap-2">
       {onToggleSaved && (
         <button
           type="button"
@@ -437,7 +437,7 @@ function ImageGallery({ images, productName, video, saved, onToggleSaved, justSa
         type="button"
         onClick={() => setZoomStart({ index: videoAt >= 0 && activeIndex > videoAt ? activeIndex - 1 : activeIndex, fx: 0.5, fy: 0.5 })}
         aria-label="Bild vergrößern"
-        className={`absolute top-4 left-4 z-30 w-8 h-8 rounded-full bg-white/70 backdrop-blur-sm flex items-center justify-center text-enunas-black hover:bg-white/90 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-enunas-purple ${onBackToPhotos ? 'max-md:hidden' : ''}`}
+        className={`lg:hidden absolute top-4 left-4 z-30 w-8 h-8 rounded-full bg-white/70 backdrop-blur-sm flex items-center justify-center text-enunas-black hover:bg-white/90 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-enunas-purple ${onBackToPhotos ? 'max-md:hidden' : ''}`}
       >
         <ZoomIcon />
       </button>}

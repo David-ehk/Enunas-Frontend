@@ -12,7 +12,12 @@ import { STANDARD_SORTS, resolveSort, type ProductSort } from '@/lib/productSort
 import { partitionPreview } from '@/lib/preview'
 import SortDropdown from './SortDropdown'
 import BlurFilterBar from './BlurFilterBar'
+import { useRevealInBatches } from '@/hooks/use-reveal-in-batches'
+import type { ApiProduct } from '@/types/api'
 import CategoryNavigation from './CategoryNavigation'
+
+// Divisible by both grid widths (2 and 4 columns), so a batch never ends mid-row.
+const CARDS_PER_BATCH = 24
 
 interface Props {
   basePath: string
@@ -62,6 +67,8 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
 
   const [allProducts, setAllProducts] = useState<ProductCardShape[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
+  // The full products behind the cards, for quick add.
+  const [byId, setById] = useState(new Map<string, ApiProduct>())
   const loading = productsLoading || sorts === null
 
   const [activeCat, setActiveCat] = useState(() => {
@@ -89,7 +96,10 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
 
   useEffect(() => {
     productApi.list({ size: 200 })
-      .then(r => setAllProducts(r.content.flatMap(apiProductToColourwayCards)))
+      .then(r => {
+        setById(new Map(r.content.map(p => [p.id, p])))
+        setAllProducts(r.content.flatMap(apiProductToColourwayCards))
+      })
       .catch(() => setAllProducts([]))
       .finally(() => setProductsLoading(false))
   }, [])
@@ -126,6 +136,8 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
     if (filters.marken.length > 0)      r = r.filter(p => filters.marken.includes(p.brandName))
     return partitionPreview(activeSort.apply(r), previewMode)
   }, [brandScopedProducts, activeCat, gender, filters, previewMode, activeSort])
+
+  const { shown, hasMore, showMore, sentinelRef, startRef } = useRevealInBatches(visibleProducts, CARDS_PER_BATCH)
 
   const activeFilterCount = filters.kategorien.length + filters.farben.length + filters.groessen.length + filters.marken.length
 
@@ -230,7 +242,8 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
       </div>
 
       {/* Product grid */}
-      <section style={{ maxWidth: 1800, margin: '0 auto', padding: isMobile ? '24px 16px 72px' : '40px 48px 96px' }}>
+      {/* scrollMarginTop keeps the first row clear of the header and the sticky category strip. */}
+      <section ref={startRef} style={{ maxWidth: 1800, margin: '0 auto', padding: isMobile ? '24px 16px 72px' : '40px 48px 96px', scrollMarginTop: navH + 56 }}>
         {loading ? (
           <div style={{
             display: 'grid',
@@ -282,7 +295,22 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
             gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
             columnGap: isMobile ? 12 : 16, rowGap: isMobile ? 36 : 52,
           }}>
-            {visibleProducts.map(p => <PopularProductCard key={p.id} {...p} colours={p.allColours ?? p.colours} />)}
+            {shown.map(p => (
+              <PopularProductCard key={p.id} {...p} colours={p.allColours ?? p.colours} quickAddProduct={byId.get(p.productId)} />
+            ))}
+          </div>
+        )}
+        {!loading && hasMore && (
+          // Loads by itself as it nears the screen; the button covers keyboard use.
+          <div ref={sentinelRef} style={{ textAlign: 'center', paddingTop: 44 }}>
+            <button onClick={showMore} style={{
+              background: 'transparent', border: 'none', cursor: 'pointer',
+              fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase',
+              color: '#0A0A0A', fontFamily: 'inherit', padding: '26px 0 2px',
+              borderBottom: '1px solid #0A0A0A',
+            }}>
+              Mehr anzeigen
+            </button>
           </div>
         )}
       </section>

@@ -36,6 +36,10 @@ export function usePdpSnap(breadcrumbRef: RefObject<HTMLElement | null>) {
 
   const scrollToTop = useCallback(() => glideTo(0), [])
 
+  const showPhoto = useCallback(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) glideTo(0)
+  }, [])
+
   useEffect(() => {
     // Only a finger arms it, so scripted scrolling is never redirected.
     let from: number | null = null
@@ -101,5 +105,5 @@ export function usePdpSnap(breadcrumbRef: RefObject<HTMLElement | null>) {
     }
   }, [breadcrumbRef])
 
-  return { atTop, scrollToStop, scrollToTop }
+  return { atTop, scrollToStop, scrollToTop, showPhoto }
 }

@@ -82,7 +82,7 @@ export default function AccountSidebar({ active, onChange }: AccountSidebarProps
         aria-label="Konto Navigation"
         style={{ scrollbarWidth: 'none' }}
       >
-        <ul className="flex gap-6 pb-3 border-b border-enunas-gray-light whitespace-nowrap">
+        <ul className="flex w-max min-w-full gap-6 pb-3 border-b border-enunas-gray-light whitespace-nowrap">
           {NAV_ITEMS.map((item) => {
             const isActive = active === item.id
             return (
@@ -101,14 +101,6 @@ export default function AccountSidebar({ active, onChange }: AccountSidebarProps
               </li>
             )
           })}
-          <li>
-            <button
-              onClick={logout}
-              className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium pb-2 hover:text-enunas-black transition-colors"
-            >
-              Abmelden
-            </button>
-          </li>
         </ul>
       </nav>
     </>

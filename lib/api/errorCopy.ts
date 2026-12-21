@@ -17,14 +17,15 @@ const BY_STATUS: Record<number, string> = {
   415: 'Das Format der Anfrage wird nicht unterstützt.',
 };
 
-// Stable backend failure codes. These are the whole set the backend ships today; every one of
-// them comes from DELETE /products/delete/{id}. Copy is ours — the backend `message` is English
+// Stable backend failure codes. These are the whole set the backend ships today: the PRODUCT_*
+// ones come from DELETE /products/delete/{id}, the PAYMENT_* ones from POST /orders. Copy is ours — the backend `message` is English
 // and explicitly reworded over time, so it is never shown for a code we recognise.
 //
 // `remedy` drives which way out the UI offers, so a caller never invents an action the backend
 // has already ruled out (a product that has been ordered can never be deleted, so offering
 // "delete the listings and retry" there would be a dead end).
-export type ApiErrorCode = 'PRODUCT_HAS_ORDERS' | 'PRODUCT_HAS_LISTINGS' | 'PRODUCT_REFERENCED';
+export type ApiErrorCode = 'PRODUCT_HAS_ORDERS' | 'PRODUCT_HAS_LISTINGS' | 'PRODUCT_REFERENCED'
+  | 'PAYMENT_DECLINED' | 'PAYMENT_UNCLEAR';
 
 export type ErrorRemedy = 'archive' | 'delete-listings' | 'support';
 
@@ -46,6 +47,18 @@ export const ERROR_CODE_COPY: Record<ApiErrorCode, { message: string; remedies: 
       'Dieses Produkt ist noch an anderer Stelle verknüpft und lässt sich nicht selbst löschen. ' +
       'Bitte wende dich an den Support.',
     remedies: ['support'],
+  },
+  PAYMENT_DECLINED: {
+    message:
+      'Die Zahlung mit Apple Pay wurde abgelehnt. Bitte versuche es erneut oder wähle eine andere ' +
+      'Zahlungsart.',
+    remedies: [],
+  },
+  PAYMENT_UNCLEAR: {
+    message:
+      'Wir konnten deine Zahlung nicht bestätigen. Bitte prüfe deine Bestellungen und deine E-Mails, ' +
+      'bevor du es erneut versuchst.',
+    remedies: [],
   },
 };
 

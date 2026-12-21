@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import PopularProductCard from '@/app/Homepage/components/PopularProductCard'
 import { productApi, apiProductToCardShape } from '@/lib/api'
 import type { ProductCardShape } from '@/lib/api'
+import type { ApiProduct } from '@/types/api'
 import { useIsMobile } from '@/hooks/use-mobile'
 import BlurFilterBar from './components/BlurFilterBar'
 import SortDropdown from './components/SortDropdown'
@@ -65,6 +66,8 @@ function BekleidungContent() {
 
   const [allProducts, setAllProducts]   = useState<ProductCardShape[]>([])
   const [loading, setLoading]           = useState(true)
+  // The full products behind the cards, for quick add.
+  const [byId, setById]                 = useState(new Map<string, ApiProduct>())
   const catParam    = searchParams.get('cat')
   const genderParam = searchParams.get('gender')
   const [activeCat, setActiveCat] = useState(() =>
@@ -96,11 +99,11 @@ function BekleidungContent() {
     // A slower answer to an earlier search must not replace the current one.
     let stale = false
     productApi.listAll(searchQuery)
-      .then(all => all.map(apiProductToCardShape))
-      .catch(() => [])
-      .then(cards => {
+      .catch((): ApiProduct[] => [])
+      .then(all => {
         if (stale) return
-        setAllProducts(cards)
+        setById(new Map(all.map(p => [p.id, p])))
+        setAllProducts(all.map(apiProductToCardShape))
         setLoading(false)
       })
     return () => { stale = true }
@@ -370,7 +373,7 @@ function BekleidungContent() {
             columnGap: isMobile ? 12 : 16, rowGap: isMobile ? 36 : 52,
           }}>
             {shown.map(p => (
-              <PopularProductCard key={p.id} {...p} />
+              <PopularProductCard key={p.id} {...p} quickAddProduct={byId.get(p.productId)} />
             ))}
           </div>
         )}

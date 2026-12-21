@@ -13,12 +13,13 @@ import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
 import { orderApi, FetchError, type OrderPreviewResponseDto } from '@/lib/api'
+import { canUseApplePay, startApplePay } from '@/lib/applePay'
 import { useShippingEstimate } from '@/hooks/useBrandShipping'
 import { buildOrderRequest } from '@/lib/orderRequest'
 import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
 import type { AddressSelection } from '@/lib/address'
-import { rememberPendingCheckout } from '@/lib/paymentOutcome'
+import { rememberChargedCheckout, rememberPendingCheckout } from '@/lib/paymentOutcome'
 import { couponErrorMessage } from '@/lib/api/errorCopy'
 import { formatEuro } from '@/lib/format'
 import type { ShippingCalculationMethod } from '@/types/api'
@@ -35,6 +36,7 @@ const shippingMethodLabel = (method: string): string =>
   SHIPPING_METHOD_LABEL[method as ShippingCalculationMethod] ?? 'Versand'
 
 const ADDRESS_REQUIRED_ERROR = 'Bitte wähle oder gib eine Lieferadresse ein.'
+const TOTAL_PENDING_ERROR = 'Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.'
 
 export default function CheckoutPage() {
   const { cartItems, itemCount, totalPrice } = useCart()
@@ -57,6 +59,15 @@ export default function CheckoutPage() {
   const [topSummaryOpen, setTopSummaryOpen] = useState(false)
   const [latestPreview, setPreview] = useState<OrderPreviewResponseDto | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  // The request the preview above answers: Apple Pay may only show a total priced for this cart.
+  const [previewKey, setPreviewKey] = useState('')
+  const [applePayAvailable, setApplePayAvailable] = useState(false)
+  // The card may have been charged: shown next to a link to the orders, never with "try again".
+  const [paymentUnclear, setPaymentUnclear] = useState<string | null>(null)
+  // Errors belong next to the buttons that caused them; on a phone the two are a screen apart.
+  const [errorAtExpress, setErrorAtExpress] = useState(false)
+  // One cart must not create two orders, also between a click and the next render.
+  const paying = useRef(false)
   const [focusCouponSignal, setFocusCouponSignal] = useState(0)
   const [openAddressFormSignal, setOpenAddressFormSignal] = useState(0)
   // The post-purchase offer accepted on /angebot.
@@ -69,6 +80,7 @@ export default function CheckoutPage() {
   } = useAppliedOffer()
   const preview = currentPreview(latestPreview, upsellOfferId)
   const couponInputRef = useRef<HTMLInputElement>(null)
+  const topCouponRef = useRef<HTMLInputElement>(null)
   const signInNoticeRef = useRef<HTMLDivElement>(null)
   const addressSectionRef = useRef<HTMLElement>(null)
 
@@ -99,10 +111,9 @@ export default function CheckoutPage() {
     let cancelled = false
     const timer = setTimeout(async () => {
       setPreviewLoading(true)
+      const request = buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId)
       try {
-        const res = await orderApi.preview(
-          buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId),
-        )
+        const res = await orderApi.preview(request)
         if (cancelled) return
         if (upsellOfferId != null && res.upsellError) {
           // The figures exclude the discount. Dropping the offer re-runs this preview without it.
@@ -110,6 +121,7 @@ export default function CheckoutPage() {
           setSummaryOpen(true)
         }
         setPreview(res)
+        setPreviewKey(JSON.stringify(request))
         if (promoCode.trim()) {
           setCouponMessage(
             res.discountAmount
@@ -157,8 +169,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (focusCouponSignal === 0) return
     const frame = requestAnimationFrame(() => {
-      couponInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      couponInputRef.current?.focus()
+      // The open top summary's field if there is one, so the page does not jump away from it.
+      const input = topCouponRef.current ?? couponInputRef.current
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      input?.focus()
     })
     return () => cancelAnimationFrame(frame)
   }, [focusCouponSignal])
@@ -194,38 +208,91 @@ export default function CheckoutPage() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  useEffect(() => {
+    // Only known in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setApplePayAvailable(canUseApplePay())
+    // Back from PayPal or Mollie may restore this page as it was left, with the buttons locked.
+    const unlock = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      paying.current = false
+      setLoading(false)
+    }
+    window.addEventListener('pageshow', unlock)
+    return () => window.removeEventListener('pageshow', unlock)
+  }, [])
+
+  function lock() {
+    paying.current = true
+    setError(null)
+    setPaymentUnclear(null)
+    setLoading(true)
+  }
+
+  function unlock() {
+    paying.current = false
+    setLoading(false)
+  }
+
+  /** What every pay button needs first. Says why when it is missing. */
+  function readyAddress(): AddressSelection | null {
+    if (paying.current) return null
     if (!isAuthenticated) {
       setAuthModalOpen(true)
-      return
+      return null
     }
     if (!addressSelection) {
       setError(ADDRESS_REQUIRED_ERROR)
       addressSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       setOpenAddressFormSignal((s) => s + 1)
+      return null
+    }
+    const missingListing = cartItems.find((item) => !item.defaultListingId)
+    if (missingListing) {
+      setError(
+        `"${missingListing.name}" kann nicht bestellt werden — bitte entferne es und füge es erneut hinzu.`
+      )
+      return null
+    }
+    return addressSelection
+  }
+
+  function showOrderError(err: unknown) {
+    // 422 with an offer: no order was created. Show why, and re-price without the offer.
+    if (upsellOfferId != null && err instanceof FetchError && err.status === 422) {
+      setError(err.serverMessage ?? err.message)
+      removeOffer()
       return
     }
-    setError(null)
-    setLoading(true)
-    try {
-      const missingListing = cartItems.find((item) => !item.defaultListingId)
-      if (missingListing) {
-        setError(
-          `"${missingListing.name}" kann nicht bestellt werden — bitte entferne es und füge es erneut hinzu.`
-        )
-        setLoading(false)
-        return
-      }
+    const notReleased =
+      err instanceof FetchError &&
+      err.status === 409 &&
+      /not yet released/i.test(err.serverMessage ?? err.message)
+    setError(
+      notReleased
+        ? 'Ein Artikel in deinem Warenkorb ist noch nicht erhältlich (Coming Soon). Bitte entferne ihn, um fortzufahren.'
+        : err instanceof FetchError
+        ? err.message
+        : 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.'
+    )
+  }
 
+  // Without a method the backend opens Mollie's own list: card, Klarna and the rest.
+  async function placeOrder(method?: 'PAYPAL') {
+    const address = readyAddress()
+    if (!address) return
+    lock()
+    try {
       // Exactly one of savedAddressId / shippingAddress — never both, never neither. See
       // docs/superpowers/specs/2026-08-05-checkout-address-design.md §2.
-      const order = await orderApi.create(
-        buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId),
-      )
+      const order = await orderApi.create({
+        ...buildOrderRequest(cartItems, address, promoCode, upsellOfferId),
+        ...(method && { paymentMethod: method }),
+      })
 
       if (!order.checkoutUrl) {
         setError('Kein Zahlungslink erhalten. Bitte versuche es erneut.')
+        unlock()
         return
       }
 
@@ -234,26 +301,56 @@ export default function CheckoutPage() {
       rememberPendingCheckout(order.orderNumber ?? String(order.id))
       window.location.href = order.checkoutUrl
     } catch (err) {
-      // 422 with an offer: no order was created. Show why, and re-price without the offer.
-      if (upsellOfferId != null && err instanceof FetchError && err.status === 422) {
-        setError(err.serverMessage ?? err.message)
-        removeOffer()
-        return
-      }
-      const notReleased =
-        err instanceof FetchError &&
-        err.status === 409 &&
-        /not yet released/i.test(err.serverMessage ?? err.message)
-      setError(
-        notReleased
-          ? 'Ein Artikel in deinem Warenkorb ist noch nicht erhältlich (Coming Soon). Bitte entferne ihn, um fortzufahren.'
-          : err instanceof FetchError
-          ? err.message
-          : 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.'
-      )
-    } finally {
-      setLoading(false)
+      showOrderError(err)
+      unlock()
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setErrorAtExpress(false)
+    placeOrder()
+  }
+
+  // The wallet buttons are type="button" so that Enter in a form field never picks a wallet.
+  function handlePayPalClick(form: HTMLFormElement | null) {
+    // Same field checks the submit button gets from the browser; auth still comes first.
+    if (isAuthenticated && form && !form.reportValidity()) return
+    setErrorAtExpress(true)
+    placeOrder('PAYPAL')
+  }
+
+  // No await before startApplePay: Safari only opens the sheet directly from the click.
+  function handleApplePayClick() {
+    setErrorAtExpress(true)
+    const address = readyAddress()
+    if (!address) return
+    const request = buildOrderRequest(cartItems, address, promoCode, upsellOfferId)
+    if (!preview || previewLoading || previewKey !== JSON.stringify(request)) {
+      setError(TOTAL_PENDING_ERROR)
+      return
+    }
+    lock()
+    startApplePay({
+      amount: preview.total,
+      currency: preview.currency,
+      validateMerchant: (url) => orderApi.applePaySession(url),
+      pay: (applePayPaymentToken) =>
+        orderApi.create({ ...request, paymentMethod: 'APPLE_PAY', applePayPaymentToken }),
+      onSuccess: (order) => {
+        const orderNumber = order.orderNumber ?? String(order.id)
+        rememberPendingCheckout(orderNumber)
+        rememberChargedCheckout(orderNumber)
+        window.location.href = `/orders/${encodeURIComponent(orderNumber)}/confirmation`
+      },
+      onFailure: (failure) => {
+        if (failure.unclear) setPaymentUnclear(failure.message)
+        else if (failure.message) setError(failure.message)
+        else showOrderError(failure.error)
+        unlock()
+      },
+      onCancel: unlock,
+    })
   }
 
   const inputClass =
@@ -402,6 +499,26 @@ export default function CheckoutPage() {
     </>
   )
 
+  // Shown in both summaries; they share the typed code, only the input's ref differs.
+  const discountField = (inputRef: React.RefObject<HTMLInputElement | null>) => (
+    <DiscountField
+      offerApplied={upsellOfferId != null}
+      offerDiscounted={offerDiscount > 0}
+      offerError={offerError}
+      onRemoveOffer={removeOffer}
+      inputRef={inputRef}
+      value={couponInput}
+      onChange={value => {
+        setCouponInput(value)
+        // An emptied field removes the code from the order too — otherwise a
+        // rejected code keeps being sent and blocks payment.
+        if (!value.trim()) { setPromoCode(''); setCouponMessage(null) }
+      }}
+      onApply={handleApplyCoupon}
+      message={couponMessage}
+    />
+  )
+
   return (
     <>
       <CheckoutNavbar />
@@ -445,8 +562,7 @@ export default function CheckoutPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 md:gap-12 lg:gap-16">
 
-            {/* Short summary above the form, below lg only. The full one with the discount code
-                stays further down. */}
+            {/* Short summary above the form, below lg only. The full one stays further down. */}
             <div className="relative lg:hidden bg-enunas-off-white -mx-4 sm:-mx-8 px-4 sm:px-8 py-2">
               {/* The two hairlines of the buttons, in purple so they show on beige. */}
               <span aria-hidden className="absolute left-0 top-[6px] h-px w-full bg-enunas-purple/30" />
@@ -474,12 +590,56 @@ export default function CheckoutPage() {
               {topSummaryOpen && (
                 <div id="order-summary-top" className="pt-4 pb-3 animate-fade-in motion-reduce:animate-none">
                   {summaryBreakdown}
+                  {discountField(topCouponRef)}
                 </div>
               )}
             </div>
 
             {/* ── Left: form ──────────────────────────────── */}
             <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 flex flex-col gap-10">
+
+              {/* Express checkout */}
+              <section aria-labelledby="express-heading">
+                <h2 id="express-heading" className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium text-center mb-4">
+                  Express-Checkout
+                </h2>
+                <div className={`grid gap-3 ${applePayAvailable ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {applePayAvailable && (
+                    // Apple draws this button itself; its guidelines rule out a home-made one.
+                    <button
+                      type="button"
+                      lang="de"
+                      onClick={handleApplePayClick}
+                      disabled={loading}
+                      aria-label="Mit Apple Pay bezahlen"
+                      className="apple-pay-button h-14 w-full rounded-[6px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-enunas-purple"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => handlePayPalClick(e.currentTarget.form)}
+                    disabled={loading}
+                    aria-label="Mit PayPal bezahlen"
+                    className="flex h-14 items-center justify-center rounded-[6px] bg-[#FFC439] cursor-pointer transition-[opacity,transform] duration-300 ease-out-expo hover:opacity-85 active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-enunas-purple"
+                  >
+                    <Image src="/assets/icons/payment/paypal-mark.svg" alt="" width={83} height={22} />
+                  </button>
+                </div>
+                {paymentUnclear && (
+                  <p role="alert" className="mt-4 text-center font-league-spartan text-xs leading-relaxed text-enunas-error">
+                    {paymentUnclear}{' '}
+                    <Link href="/account" className="underline hover:no-underline">Meine Bestellungen</Link>
+                  </p>
+                )}
+                {error && errorAtExpress && (
+                  <p role="alert" className="mt-4 text-center font-league-spartan text-xs text-enunas-error">{error}</p>
+                )}
+                <div className="flex items-center gap-4 mt-8" role="separator">
+                  <span className="h-px flex-1 bg-enunas-gray-light" />
+                  <span className="font-league-spartan text-[11px] uppercase tracking-[0.15em] text-enunas-gray-medium">Oder</span>
+                  <span className="h-px flex-1 bg-enunas-gray-light" />
+                </div>
+              </section>
 
               {/* Contact */}
               <section>
@@ -591,7 +751,7 @@ export default function CheckoutPage() {
               )}
 
               {/* Error */}
-              {error && (
+              {error && !errorAtExpress && (
                 <p className="font-league-spartan text-xs text-enunas-error">{error}</p>
               )}
 
@@ -711,22 +871,7 @@ export default function CheckoutPage() {
 
                     {summaryBreakdown}
 
-                    <DiscountField
-                      offerApplied={upsellOfferId != null}
-                      offerDiscounted={offerDiscount > 0}
-                      offerError={offerError}
-                      onRemoveOffer={removeOffer}
-                      inputRef={couponInputRef}
-                      value={couponInput}
-                      onChange={value => {
-                        setCouponInput(value)
-                        // An emptied field removes the code from the order too — otherwise a
-                        // rejected code keeps being sent and blocks payment.
-                        if (!value.trim()) { setPromoCode(''); setCouponMessage(null) }
-                      }}
-                      onApply={handleApplyCoupon}
-                      message={couponMessage}
-                    />
+                    {discountField(couponInputRef)}
                 </div>
                 </div>
               </div>

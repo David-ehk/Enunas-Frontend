@@ -154,7 +154,7 @@ export default function ProductDetails({
   const { isAuthenticated } = useAuth()
   const ctaRef = useRef<HTMLButtonElement>(null)
   const breadcrumbRef = useRef<HTMLElement>(null)
-  const { atTop, scrollToStop, scrollToTop } = usePdpSnap(breadcrumbRef)
+  const { atTop, scrollToStop, scrollToTop, showPhoto } = usePdpSnap(breadcrumbRef)
   const { addToCart, openCart } = useCart()
   const { isSaved, toggle: toggleWishlist } = useWishlist()
 
@@ -283,6 +283,7 @@ export default function ProductDetails({
 
   // Reset size when color changes if selected size no longer available for new color
   const handleColorSelect = (color: Color) => {
+    if (color.id !== selectedColor?.id) showPhoto()
     setSelectedColor(color)
     if (selectedSize && !singleSize) {
       const v = findVariant(product.variants, color.name, selectedSize)

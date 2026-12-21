@@ -672,3 +672,25 @@ video[autoplay]::-webkit-media-controls-start-playback-button {
 @keyframes curtain-leave {
   to { transform: translateY(100%); visibility: hidden; }
 }
+
+/* Apple's own button, drawn by Safari. Only rendered where ApplePaySession exists. */
+.apple-pay-button {
+  -webkit-appearance: -apple-pay-button;
+  -apple-pay-button-type: buy;
+  -apple-pay-button-style: black;
+}
+
+/* Product loader: a shine running down the right-hand edge of the sword's blade, from below the ring to the
+   point. zeichen-edge.webp holds only that edge and masks the light. */
+.zeichen-glow { filter: drop-shadow(0 0 2px rgba(155, 77, 202, 0.8)); }
+.zeichen-mask {
+  -webkit-mask: url('/assets/icons/zeichen-edge.webp') center / contain no-repeat;
+  mask: url('/assets/icons/zeichen-edge.webp') center / contain no-repeat;
+}
+.zeichen-glint {
+  background: linear-gradient(180deg, transparent 32%, #9B4DCA 42%, #E2C4F7 50%, #9B4DCA 56%, transparent 62%);
+  animation: zeichenGlint 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* Only the last quarter of the logo is lit, so the light travels just that stretch. */
+@keyframes zeichenGlint { from { transform: translateY(10%); } to { transform: translateY(70%); } }
+@media (prefers-reduced-motion: reduce) { .zeichen-glint { display: none; } }

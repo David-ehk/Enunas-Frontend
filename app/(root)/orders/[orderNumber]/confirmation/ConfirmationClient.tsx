@@ -12,7 +12,13 @@ import { requestUpsellOffer, msLeft, forgetAppliedOffer, orderDiscountLabel } fr
 import { useOfferCountdown } from '@/hooks/use-offer-countdown'
 import OfferConfirmation from './components/OfferConfirmation'
 import PrimaryLink from './components/PrimaryLink'
-import { paymentOutcome, takePendingCheckout } from '@/lib/paymentOutcome'
+import {
+  isChargedCheckout,
+  markCartEmptied,
+  paymentOutcome,
+  takePendingCheckout,
+  wasCartEmptied,
+} from '@/lib/paymentOutcome'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { shippingAddressLines } from '@/lib/orderAddress'
 import { itemGross } from '@/lib/brandRevenue'
@@ -223,7 +229,8 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   useEffect(() => {
     if (outcome !== 'confirmed' && outcome !== 'failed' && outcome !== 'refunded') return
     if (takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) && outcome === 'confirmed') {
-      clearCart()
+      // An Apple Pay cart may already have been emptied while pending; spare what came after.
+      if (!wasCartEmptied(mainOrder?.orderNumber ?? orderNumber)) clearCart()
       // takePendingCheckout answers true only once per checkout, so a reload counts no second sale.
       trackPurchase(mainOrder?.total ?? 0, mainOrder?.items?.reduce((n, i) => n + i.quantity, 0) ?? 0)
     }
@@ -237,6 +244,13 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   }, [outcome, mainOrder, orderNumber, clearCart])
 
   const offerOrderNumber = mainOrder?.orderNumber ?? orderNumber
+
+  // Apple Pay already charged the card, so a pending order is not an abandoned one. Emptying the
+  // cart keeps it from being bought a second time.
+  const chargedPending = outcome === 'processing' && pollExhausted && isChargedCheckout(offerOrderNumber)
+  useEffect(() => {
+    if (chargedPending && markCartEmptied(offerOrderNumber)) clearCart()
+  }, [chargedPending, offerOrderNumber, clearCart])
 
   // The backend rolls once per paid order and repeats its answer, so asking again is harmless.
   useEffect(() => {
@@ -259,14 +273,19 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   // nothing below (every case says “Bestellung bestätigt”) may render until the order is paid. ──
   if (outcome !== 'confirmed') {
     const stillChecking = outcome === null || (outcome === 'processing' && !pollExhausted)
+    // With an emptied cart there is nothing to go back to.
+    const cartEmptied = chargedPending || wasCartEmptied(offerOrderNumber)
     const heading =
       stillChecking ? 'Zahlung wird geprüft…'
+      : chargedPending ? 'Bestellung eingegangen.'
       : outcome === 'failed' ? 'Zahlung nicht abgeschlossen.'
       : outcome === 'refunded' ? 'Bestellung storniert'
       : outcome === 'processing' ? 'Zahlung noch nicht bestätigt.'
       : 'Status nicht verfügbar.'
     const body =
       stillChecking ? 'Einen Moment bitte — wir warten auf die Bestätigung deiner Zahlung.'
+      : chargedPending ? 'Wir bestätigen noch deine Zahlung und schicken dir eine E-Mail, sobald sie eingegangen ist. Bitte bezahle nicht erneut.'
+      : outcome === 'failed' && cartEmptied ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht.'
       : outcome === 'failed' ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht, und deine Artikel liegen weiterhin im Warenkorb.'
       : outcome === 'refunded' ? 'Deine Bestellung wurde storniert. Die Zahlung ist eingegangen, die Bestellung konnte aber nicht erfüllt werden. Der vollständige Betrag wird auf deine ursprüngliche Zahlungsmethode erstattet (5–10 Werktage).'
       : outcome === 'processing' ? 'Falls du die Zahlung abgebrochen hast, wird die Bestellung innerhalb von 30 Minuten automatisch storniert — es wird nichts abgebucht und du musst nichts weiter tun. Deine Artikel liegen weiterhin im Warenkorb.'
@@ -297,8 +316,10 @@ export default function ConfirmationClient({ orderNumber }: Props) {
 
             {!stillChecking && (
               <div className="flex flex-col items-center gap-5 pt-4 pb-4">
-                {outcome === 'unknown' ? (
+                {outcome === 'unknown' || chargedPending ? (
                   <PrimaryLink href="/account">Meine Bestellungen</PrimaryLink>
+                ) : cartEmptied ? (
+                  <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
                 ) : (
                   <PrimaryLink href="/cart">Zum Warenkorb</PrimaryLink>
                 )}

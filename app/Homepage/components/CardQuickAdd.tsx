@@ -31,7 +31,7 @@ export default function CardQuickAdd({ product, href }: { product: ApiProduct; h
     return () => window.clearTimeout(timer)
   }, [result])
 
-  const offer = cardQuickAdd(product)
+  const offer = cardQuickAdd(product, href)
   if (!offer) return null
   const { colour, sizes, manyColours } = offer
 
@@ -72,15 +72,15 @@ export default function CardQuickAdd({ product, href }: { product: ApiProduct; h
     >
       <div className="md:hidden font-league-spartan">
         {/* Same box as the card's 3/4 photo, so the "+" sits exactly on the photo. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex aspect-[3/4] flex-col justify-end">
-          {/* Bottom counterpart of the card's heart: same inset, tap area and icon size. The white
-              halo keeps it readable on dark photos. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex aspect-[3/4] flex-col justify-end mix-blend-difference">
+          {/* Bottom counterpart of the card's heart: same inset, tap area and icon size. Like the
+              heart it turns white on dark photos and black on light ones. */}
           <Dialog.Trigger
             aria-label={`${product.name} schnell hinzufügen`}
-            className="pointer-events-auto absolute bottom-1.5 right-1.5 p-2 text-enunas-black"
+            className="pointer-events-auto absolute bottom-1.5 right-1.5 p-2 text-white"
           >
             <svg
-              className="h-4 w-4 [filter:drop-shadow(0_0_2px_white)]"
+              className="h-4 w-4"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

@@ -168,13 +168,13 @@ const PopularProductCard = ({
           <button
             className={`absolute top-1.5 right-1.5 p-2 transition-opacity duration-300 ${
               canHover ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'
-            }`}
+            } ${saved ? '' : 'mix-blend-difference'}`}
             onClick={handleToggleSaved}
             aria-label={saved ? 'Von Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
             aria-pressed={saved}
           >
             <svg
-              className={`w-4 h-4 transition-colors ${saved ? 'text-enunas-purple' : 'text-enunas-black hover:text-enunas-purple'} ${justSaved ? 'animate-heart-pop' : ''}`}
+              className={`w-4 h-4 transition-colors ${saved ? 'text-enunas-purple [filter:drop-shadow(0_0_2px_white)]' : 'text-white'} ${justSaved ? 'animate-heart-pop' : ''}`}
               fill={saved ? 'currentColor' : 'none'}
               stroke="currentColor"
               viewBox="0 0 24 24"

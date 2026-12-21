@@ -48,8 +48,9 @@ const css = `
   border-bottom: 1px solid var(--hair-c);
 }
 .foot-mark {
-  font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
-  font-weight: 300; font-size: 64px; line-height: 0.9; letter-spacing: 0.01em;
+  /* Same face, weight and tracking as the navbar logo. */
+  font-family: var(--font-Cormorant-Garamond, serif);
+  font-weight: 400; font-size: 64px; line-height: 0.9; letter-spacing: 0.025em;
 }
 .foot-tagline {
   text-align: right; max-width: 340px;

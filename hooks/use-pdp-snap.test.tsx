@@ -45,6 +45,20 @@ describe('usePdpSnap stop', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 844 - 55, behavior: 'smooth' })
   })
 
+  // After another colour is picked: phones go back up to the photo, wider screens show it beside.
+  it.each([
+    ['a phone', true, 1],
+    ['a wide screen', false, 0],
+  ])('showPhoto on %s', (_, phone, calls) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query.includes('max-width') }))
+    const { result } = setup(844)
+    scrollY = 1200
+    act(() => result.current.showPhoto())
+
+    expect(scrollTo).toHaveBeenCalledTimes(calls)
+    if (phone) expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+  })
+
   it('carries a slow, short swipe on to the same stop', () => {
     vi.useFakeTimers()
     setup(664)

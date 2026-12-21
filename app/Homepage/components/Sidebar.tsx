@@ -337,8 +337,9 @@ const MEGA_CSS = `
 }
 .mn-rail-head { display: flex; border-bottom: 1px solid var(--mn-rail-hair); }
 .mn-mark {
-  font-family: var(--mn-serif); font-size: 26px;
-  letter-spacing: 0.03em; line-height: 1;
+  /* Same face, weight and tracking as the navbar logo. */
+  font-family: var(--font-Cormorant-Garamond, var(--mn-serif)); font-size: 26px;
+  font-weight: 400; letter-spacing: 0.025em; line-height: 1;
 }
 .mn-rail-close, .mn-sub-mobile-close {
   background: none; border: 0; padding: 12px; margin: -12px; cursor: pointer;

@@ -1,3 +1,6 @@
 Payment logos from https://github.com/datatrans/payment-logos (unmodified).
 Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
 The marks are trademarks of their respective owners.
+
+apple-pay-mark-white.svg and paypal-mark.svg: the logo shapes of apple-pay.svg and paypal.svg
+without the card background, for the express checkout buttons.

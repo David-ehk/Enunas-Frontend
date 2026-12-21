@@ -18,7 +18,7 @@ function Row({ label, value, bold, info }: { label: string; value: string; bold?
     <div
       className={cn(
         'flex justify-between items-baseline font-league-spartan',
-        bold ? 'text-sm text-enunas-black font-medium' : 'text-xs text-enunas-gray-medium'
+        bold ? 'text-sm text-enunas-black' : 'text-xs text-enunas-gray-medium'
       )}
     >
       <span>{label}{info}</span>

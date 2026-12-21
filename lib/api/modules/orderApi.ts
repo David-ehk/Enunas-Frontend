@@ -32,7 +32,13 @@ export interface CreateOrderDto {
   discountCode?: string;
   // Never together with discountCode — the backend answers 422.
   upsellOfferId?: number;
+  // Missing means HOSTED, Mollie's own method list. Not sent to the preview.
+  paymentMethod?: PaymentMethod;
+  // JSON of Apple's payment token. Required with APPLE_PAY, rejected with anything else.
+  applePayPaymentToken?: string;
 }
+
+export type PaymentMethod = 'HOSTED' | 'APPLE_PAY' | 'PAYPAL';
 
 // Mirrors backend ReturnRequestDto
 export interface ReturnRequestDto {
@@ -104,6 +110,14 @@ export const orderApi = {
   // renders is guaranteed to match what create() actually charges.
   async preview(dto: CreateOrderDto): Promise<OrderPreviewResponseDto> {
     return fetcher<OrderPreviewResponseDto>('/orders/preview', { method: 'POST', body: JSON.stringify(dto) });
+  },
+
+  // Apple's merchant session, handed unchanged to completeMerchantValidation.
+  async applePaySession(validationUrl: string): Promise<unknown> {
+    return fetcher<unknown>('/checkout/apple-pay/session', {
+      method: 'POST',
+      body: JSON.stringify({ validationUrl }),
+    });
   },
 
   // Idempotent: the first call for a paid order rolls once, later calls return the stored result.

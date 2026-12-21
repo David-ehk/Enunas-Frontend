@@ -21,6 +21,17 @@ describe('cardQuickAdd', () => {
     })
   })
 
+  // Listings show one card per colour: its "+" must add the colour in the photo.
+  const twoColours = () => product({ variants: [variant('Black', 'M', 2), variant('White', 'M', 4), variant('Red', 'M', 0)] })
+
+  it('offers the colour the card links to', () => {
+    expect(cardQuickAdd(twoColours(), '/bekleidung/b/track-jacket?color=White')?.colour).toBe('White')
+  })
+
+  it('offers nothing when the colour the card links to is sold out', () => {
+    expect(cardQuickAdd(twoColours(), '/bekleidung/b/track-jacket?color=Red')).toBeNull()
+  })
+
   it('offers nothing for a coming-soon product', () => {
     expect(cardQuickAdd(product({ preview: true }))).toBeNull()
   })

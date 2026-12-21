@@ -57,7 +57,7 @@ export default function AddressCard({
         Deutschland
       </p>
 
-      <div className="flex gap-5 mt-4">
+      <div className="flex flex-wrap gap-x-5 gap-y-3 mt-4">
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onEdit() }}
@@ -77,7 +77,7 @@ export default function AddressCard({
           </button>
         )}
         {confirmingDelete ? (
-          <span className="flex items-center gap-3">
+          <span className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2">
             <span className="font-league-spartan text-[11px] text-enunas-gray-medium">Wirklich löschen?</span>
             <button
               type="button"

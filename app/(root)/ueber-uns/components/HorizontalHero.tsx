@@ -110,16 +110,16 @@ export default function HorizontalHero({
             aria-hidden
             className="absolute inset-0 h-full w-full object-cover brightness-[1.9] contrast-[0.9]"
           />
-        ) : (
+        ) : image ? (
           <Image
-            src={image!}
+            src={image}
             alt=""
             fill
             priority
             sizes="100vw"
             className="object-cover grayscale brightness-[1.35] contrast-[0.9]"
           />
-        )}
+        ) : null}
         <div className="absolute inset-0 bg-[#5B1F80] mix-blend-multiply" aria-hidden />
 
         <div

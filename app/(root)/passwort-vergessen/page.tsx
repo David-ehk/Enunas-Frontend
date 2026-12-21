@@ -88,6 +88,18 @@ export default function PasswortVergessenPage() {
               <PrimaryButton type="submit" disabled={submitting}>
                 {submitting ? 'Bitte warten…' : 'Code senden'}
               </PrimaryButton>
+              {/* The reset needs the address too, so the field's own check runs first. */}
+              <button
+                type="button"
+                onClick={e => {
+                  if (!e.currentTarget.form?.reportValidity()) return
+                  setError(null)
+                  setStep('code')
+                }}
+                className="block mx-auto text-xs uppercase tracking-[0.12em] text-enunas-gray-medium hover:text-enunas-black transition-colors duration-200"
+              >
+                Ich habe schon einen Code
+              </button>
             </form>
           )}
 
