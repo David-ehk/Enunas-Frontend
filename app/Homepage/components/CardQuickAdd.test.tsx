@@ -32,36 +32,26 @@ function openSheet() {
 beforeEach(() => addToCart.mockClear())
 
 describe('CardQuickAdd sheet', () => {
-  // M, L, XL (sold out): the wheel opens on the middle one.
-  it('opens with the middle size picked and the add button ready, adding nothing yet', async () => {
+  it('opens with the sizes as buttons, adding nothing yet', async () => {
     openSheet()
 
-    expect(screen.getByRole('button', { name: 'L' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'In den Warenkorb' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'M' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'In den Warenkorb' })).not.toBeInTheDocument()
     await new Promise(r => setTimeout(r, 0))
     expect(addToCart).not.toHaveBeenCalled()
   })
 
-  it('adds the size rolled to the middle, and closes', async () => {
+  it('adds the tapped size at once, and closes', async () => {
     openSheet()
     fireEvent.click(screen.getByRole('button', { name: 'M' }))
-    fireEvent.click(screen.getByRole('button', { name: 'In den Warenkorb' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(addToCart).toHaveBeenCalledTimes(1)
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ size: 'M', defaultListingId: '11' }))
   })
 
-  it('does not let a sold-out size be bought when the wheel rolls onto it', () => {
+  it('does not let a sold-out size be bought', () => {
     openSheet()
     expect(screen.getByRole('button', { name: 'XL, ausverkauft' })).toBeDisabled()
-
-    const wheel = screen.getByRole('group', { name: 'Größe für Track Jacket' })
-    // The first touch takes over from the opening roll; XL is the third row of 48px.
-    fireEvent.pointerDown(wheel)
-    Object.defineProperty(wheel, 'scrollTop', { configurable: true, value: 2 * 48 })
-    fireEvent.scroll(wheel)
-
-    expect(screen.getByRole('button', { name: 'Ausverkauft' })).toBeDisabled()
   })
 })

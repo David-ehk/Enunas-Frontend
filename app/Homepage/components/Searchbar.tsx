@@ -302,20 +302,21 @@ function SearchSidebar({
         aria-label="Suche"
         inert={!isOpen}
         className={[
-          'fixed inset-y-0 right-0 z-[9999]',
+          'fixed inset-y-0 max-sm:left-0 sm:right-0 z-[9999]',
           'w-full max-w-[480px] bg-enunas-off-white',
           'flex flex-col',
           'transition-transform duration-[760ms] ease-out-expo',
-          isOpen ? 'translate-x-0' : 'translate-x-full',
+          // Phones: in from the left, the side the menu and the search icon are on.
+          isOpen ? 'translate-x-0' : 'max-sm:-translate-x-full sm:translate-x-full',
         ].join(' ')}
       >
-        {/* Close button */}
-        <div className="flex justify-end pt-7 pr-7 pb-0 flex-none">
+        {/* Close button — on phones exactly where the search icon that opened the panel is */}
+        <div className="flex justify-end pt-7 pr-7 pb-0 flex-none max-sm:h-14">
           <button
             type="button"
             onClick={onClose}
             aria-label="Suche schließen"
-            className="p-1 text-enunas-black hover:text-enunas-purple transition-colors duration-150 ease-out-expo focus:outline-none"
+            className="p-1 text-enunas-black hover:text-enunas-purple transition-colors duration-150 ease-out-expo focus:outline-none max-sm:absolute max-sm:top-[11px] max-sm:left-[42px] max-sm:pointer-coarse:left-[38px] max-sm:flex max-sm:h-8 max-sm:w-8 max-sm:items-center max-sm:justify-center"
           >
             <CloseIcon />
           </button>

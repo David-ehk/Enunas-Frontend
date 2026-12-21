@@ -13,8 +13,7 @@ import type { ApiProduct } from '@/types/api'
 const ADDED_FEEDBACK_MS = 2000
 
 /**
- * Phone-only "+" for a product card: tapping it opens a sheet from the bottom, where the size is
- * picked first and added with the button below. Must sit inside the card's `relative` box, outside
+ * "+" for a product card: it opens the size sheet, and a tap on a size adds it. Must sit inside the card's `relative` box, outside
  * its link.
  */
 export default function CardQuickAdd({ product, href }: { product: ApiProduct; href: string }) {
@@ -60,6 +59,7 @@ export default function CardQuickAdd({ product, href }: { product: ApiProduct; h
       productName={product.name}
       label={manyColours ? colour : 'Größe'}
       sizes={sizes}
+      buttons
       pending={pending}
       onPick={() => setResult(null)}
       onConfirm={add}
@@ -70,14 +70,14 @@ export default function CardQuickAdd({ product, href }: { product: ApiProduct; h
         : null
       }
     >
-      <div className="md:hidden font-league-spartan">
+      <div className="font-league-spartan">
         {/* Same box as the card's 3/4 photo, so the "+" sits exactly on the photo. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex aspect-[3/4] flex-col justify-end mix-blend-difference">
           {/* Bottom counterpart of the card's heart: same inset, tap area and icon size. Like the
               heart it turns white on dark photos and black on light ones. */}
           <Dialog.Trigger
             aria-label={`${product.name} schnell hinzufügen`}
-            className="pointer-events-auto absolute bottom-1.5 right-1.5 p-2 text-white"
+            className="pointer-events-auto absolute bottom-1.5 right-1.5 p-2 text-white cursor-pointer"
           >
             <svg
               className="h-4 w-4"
