@@ -22,6 +22,10 @@ const Subscribe = () => {
           />
         </div>
 
+        <p className="text-center font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium">
+          Newsletter coming soon
+        </p>
+
       {/* Seo Text C4A47C/f9dc84  */}
       <div className="py-6 sm:py-8 px-6 sm:px-12 text-lg md:text-xl">
 

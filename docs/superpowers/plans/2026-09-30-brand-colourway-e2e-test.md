@@ -56,7 +56,7 @@ These are the five failure modes most likely to bite a real shopper. No unit tes
 | Q3 | **Task 1's code change** only reaches production after a deploy; no deploys mid-test. | (a) Take Task 1 out as a separate follow-up, and run the Playwright spec against `https://www.enunas.com` without the local `webServer`. (b) Deploy Task 1 first, then test. | (a). Test exactly what is live, with no app code changes in this plan. |
 | Q4 | **Which version is tested.** Findings must refer to the deployed commit (see F5). | Confirm via `vercel` CLI, or the user confirms in the Vercel dashboard. | Check that the production deploy matches `12d7298` (or record the real commit) before Task 3, and put it in the report header. |
 | Q5 | **Side effects on production.** "Problem melden", ship, return and refund send real emails. Discount codes and brand bio edits are briefly public. | (a) Allow all of it on the two test brands and the test customer, and undo it in the same session. (b) Skip anything that emails or is public. | (a). Otherwise "every button" can't be tested. |
-| Q6 | **Admin access** for approval, delivery, returns and hiding. The seeded `admin@enunas.com / ***REMOVED***` also works on production (a known security hole). | (a) The user gives the `enunas.munich@gmail.com` password. (b) The user logs in as admin themselves in the Chrome window at each admin step. (c) Use the seeded admin. | (b). The password never enters the transcript. Separately, `***REMOVED***` should be disabled on production. |
+| Q6 | **Admin access** for approval, delivery, returns and hiding. The seeded `admin@enunas.com / <PASSWORD>` also works on production (a known security hole). | (a) The user gives the `enunas.munich@gmail.com` password. (b) The user logs in as admin themselves in the Chrome window at each admin step. (c) Use the seeded admin. | (b). The password never enters the transcript. Separately, `<PASSWORD>` should be disabled on production. |
 | Q7 | **How far "production ready" goes.** Functional only, or also quality audits? | (a) Functional only. (b) Also `lighthouse_audit` on the homepage, `/bekleidung`, the P1 PDP and checkout, plus an image-optimisation check (AVIF/WebP, `sizes`). | (b), as a new Task 11b. Any score below 90 is a finding. |
 | Q8 | **What happens when a bug is found.** Fixes need a deploy. | (a) Log only, fix later. (b) Stop at a serious bug, fix, deploy, continue. | (a), except stop and ask the user if the buy path or the brand's order view is completely blocked. |
 
@@ -66,7 +66,7 @@ These are the five failure modes most likely to bite a real shopper. No unit tes
 - **Q3:** Everything is deployed; production matches the current code.
 - **Q4:** The user commits all pending changes before the run. Task 2 records the deployed commit hash in the report header.
 - **Q5:** Every side effect is allowed on production. Emails go to the user's own aliases.
-- **Q6:** **The user logs in as admin themselves.** Claude must never know, ask for, type or use the live admin password, and must never use the seeded `***REMOVED***` account either. Every admin step is a hand-off: Claude pauses, the user logs in, and Claude takes no snapshot or screenshot while credentials are being typed.
+- **Q6:** **The user logs in as admin themselves.** Claude must never know, ask for, type or use the live admin password, and must never use the seeded `<PASSWORD>` account either. Every admin step is a hand-off: Claude pauses, the user logs in, and Claude takes no snapshot or screenshot while credentials are being typed.
 - **Q7:** Lighthouse and image-optimisation audits are **out of scope** (a separate run later).
 - **Q8:** **Log only.** Bugs are fixed later in separate tasks.
 
@@ -97,7 +97,7 @@ These are the five failure modes most likely to bite a real shopper. No unit tes
 - **One isolated tab per role.** Use `new_page({ url, isolatedContext })` with contexts `admin`, `brandA`, `brandB` and `customer`.
   - The `admin` context (page 2 at the start) is **already logged in by the user and must never be logged out, closed, or navigated outside `/dashboard/admin*`**. Admin actions are button clicks in that tab.
   - Never click "Abmelden" in the admin tab.
-- **Never type, ask for or read an admin password.** Never use `***REMOVED***`.
+- **Never type, ask for or read an admin password.** Never use `<PASSWORD>`.
 - **Payments:** production uses a Mollie **test** key. On the Mollie test page, choose the status (Paid, Failed or Canceled) and click the continue button.
 - **Emails:** don't check them. At each step that sends one, add a line to the report's "Emails to verify" section with the recipient, trigger, and expected product, colour and image.
 - **Bugs (revised by the user mid-run, 2026-09-30):** test phases on production **log** each bug with a screenshot, the failing request (`get_network_request`) and repro steps. After all test phases, a **fix phase** handles every frontend bug:

@@ -21,9 +21,13 @@ describe('homepage brand block', () => {
     expect(headline!.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('has no newsletter sign-up', () => {
+  // Requirement changed: a "coming soon" note under the video is wanted, still no sign-up form.
+  it('announces the newsletter as coming soon under the video, without a sign-up', () => {
     expect(host.querySelector('form, input')).toBeNull()
-    expect(host.textContent).not.toMatch(/newsletter/i)
+    const note = [...host.querySelectorAll('p')].find(p => /newsletter/i.test(p.textContent ?? ''))
+    expect(note?.textContent).toMatch(/Newsletter.*(coming soon|bald)/i)
+    const video = host.querySelector('video')!
+    expect(video.compareDocumentPosition(note!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('is on the homepage', () => {

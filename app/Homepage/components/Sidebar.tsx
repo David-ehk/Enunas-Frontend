@@ -125,7 +125,7 @@ const CATEGORIES: Category[] = [
       { label: 'Accessoires',         href: '/bekleidung?gender=damen&cat=accessoires', deep: true },
       { label: 'Schuhe',              href: '/bekleidung?gender=damen&cat=schuhe', deep: true },
     ],
-    highlights: [{ label: 'Herbstkollektion 2026' }, { label: 'Die Book Cover Kollektion' }, { label: 'Hochzeitsoutfits' }],
+    highlights: [{ label: 'Die Book Cover Kollektion' }, { label: 'Die Iconic Runway Kollektion' }],
     tiles: [
       { video: true, kicker: 'Damen · Kampagne', name: 'Herbst 2026',          img: IMG.trendy },
       { kicker: 'Prêt-à-porter', name: 'Cashmere Crew, Crema', img: IMG.t1     },
@@ -142,7 +142,7 @@ const CATEGORIES: Category[] = [
       { label: 'Schuhe',               href: '/bekleidung?gender=herren&cat=schuhe', deep: true },
 
     ],
-    highlights: [{ label: 'Tailoring' }, { label: 'Die Sneaker-Galerie' }, { label: 'Workwear' }],
+    highlights: [{ label: 'Die Sneaker-Galerie' }, { label: 'Workwear' }],
     tiles: [
       { video: true, kicker: 'Herren · Kampagne', name: 'Nach Sonnenuntergang', img: IMG.newin },
       { kicker: 'Tailoring',     name: 'Atelier Overcoat',  img: IMG.t4    },
@@ -176,7 +176,7 @@ const CATEGORIES: Category[] = [
      // { label: 'Vergangene Drops',      href: '/drop' },
      // { label: 'Erinnerung aktivieren', href: '/drop' },
     ],
-    highlights: [{ label: 'Drop Vol.1' }, { label: 'Worlds End × Enunas' }, { label: 'Der Countdown' }],
+    highlights: [{ label: 'Drop Vol.1' }, { label: 'Der Countdown' }],
     tiles: [
       { video: true, kicker: 'Live · endet in 02:14:08', name: 'Drop Vol.1',            img: IMG.t1    },
       { kicker: 'Kommend',   name: 'Worlds End × Enunas', img: IMG.newin },

@@ -2,7 +2,8 @@ import Image from 'next/image'
 
 export default function Loading() {
   return (
-    <div className="min-h-[100svh] max-lg:pb-[16svh] bg-white flex items-center justify-center" role="status">
+    // Fixed under the navbar so the layout's footer, which renders right away beneath this, stays covered.
+    <div className="fixed inset-x-0 top-[54px] sm:top-[70px] z-40 h-[100svh] max-lg:pb-[16svh] bg-white flex items-center justify-center" role="status">
       <span className="sr-only">Produkt wird geladen</span>
       {/* Large screens: the plain ring. */}
       <div className="hidden lg:block w-8 h-8 border-2 border-enunas-gray-light border-t-enunas-purple rounded-full animate-spin" />
