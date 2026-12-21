@@ -195,6 +195,9 @@ export default function Einstellungen() {
         <AccountButton onClick={handleSaveProfile} disabled={saving || !authCustomer}>
           {saving ? 'Wird gespeichert …' : 'Profil speichern'}
         </AccountButton>
+        <div className="mt-4">
+          <AccountButton onClick={logout}>Abmelden</AccountButton>
+        </div>
       </div>
 
       {/* Divider */}
@@ -245,14 +248,6 @@ export default function Einstellungen() {
         >
           {passwordSaving ? 'Wird geändert …' : 'Passwort ändern'}
         </AccountButton>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-enunas-gray-light mb-14" />
-
-      {/* Sign out */}
-      <div className="mb-14">
-        <AccountButton onClick={logout}>Abmelden</AccountButton>
       </div>
 
       {/* Divider */}

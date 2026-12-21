@@ -6,7 +6,7 @@ export default function Loading() {
       <span className="sr-only">Produkt wird geladen</span>
       {/* Large screens: the plain ring. */}
       <div className="hidden lg:block w-8 h-8 border-2 border-enunas-gray-light border-t-enunas-purple rounded-full animate-spin" />
-      <div className="relative h-24 w-[46px] lg:hidden">
+      <div className="relative h-28 w-[53px] lg:hidden">
         {/* unoptimized: a loader must not wait for the image optimiser. */}
         <Image src="/assets/icons/zeichen-purple.webp" alt="" fill priority unoptimized />
         <div className="zeichen-glow absolute inset-0" aria-hidden>
