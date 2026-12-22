@@ -28,3 +28,9 @@ export function colourwayGallery(
   if (matches.length === 0) return allImages
   return matches.sort((a, b) => Number(b.primary) - Number(a.primary)).map(i => i.url)
 }
+
+/** A card's photos: the cover first, then the rest of `gallery`, without repeats. */
+export function cardImages(cover: string, gallery: string[]): string[] {
+  const rest = gallery.filter(url => url && url !== cover)
+  return cover ? [cover, ...new Set(rest)] : [...new Set(rest)]
+}

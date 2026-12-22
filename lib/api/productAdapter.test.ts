@@ -102,6 +102,43 @@ describe('apiProductToColourwayCards', () => {
   })
 })
 
+describe('card photos', () => {
+  const twoColours = () =>
+    product({
+      images: ['black.jpg', 'shared.jpg', 'white.jpg'],
+      imageObjects: [
+        { url: 'shared.jpg', productColorId: null, primary: false },
+        { url: 'black-2.jpg', productColorId: 10, primary: false },
+        { url: 'black.jpg', productColorId: 10, primary: true },
+        { url: 'white.jpg', productColorId: 11, primary: false },
+      ],
+      colours: [
+        { hex: '#000000', name: 'BLACK' },
+        { hex: '#FFFFFF', name: 'WHITE' },
+      ],
+      variants: [
+        { id: 1, sku: 'B-M', color: 'BLACK', colorId: 10, size: 'M', stockQuantity: 3 },
+        { id: 3, sku: 'W-L', color: 'WHITE', colorId: 11, size: 'L', stockQuantity: 3 },
+      ],
+    })
+
+  it('gives a one-colour product card all its photos, cover first', () => {
+    expect(apiProductToCardShape(product()).images).toEqual(['a.jpg', 'b.jpg'])
+  })
+
+  it("gives a colour card only that colour's photos plus the shared ones, cover first", () => {
+    const [black, white] = apiProductToColourwayCards(twoColours())
+    expect(black.images).toEqual(['black.jpg', 'shared.jpg', 'black-2.jpg'])
+    expect(black.images?.[0]).toBe(black.imgURL)
+    expect(white.images).toEqual(['white.jpg', 'shared.jpg'])
+  })
+
+  it("gives a homepage card the photos of the colour its cover belongs to", () => {
+    const card = apiProductToCoverCard(twoColours())
+    expect(card.images).toEqual(['black.jpg', 'shared.jpg', 'black-2.jpg'])
+  })
+})
+
 describe('sold-out product cards', () => {
   const stocked = (overrides: Partial<ApiProduct> = {}) =>
     product({

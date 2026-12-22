@@ -1,12 +1,14 @@
 import type { ApiProduct } from '@/types/api';
 import { generateSlug, colourHref, withColourFirst } from '@/lib/product';
-import { colourwayCoverImage } from '@/lib/colourwayImage';
+import { colourwayCoverImage, colourwayGallery, cardImages } from '@/lib/colourwayImage';
 
 export interface ProductCardShape {
   id: string;
   /** The product this card shows. Several colourway cards share one; `id` differs per card. */
   productId: string;
   imgURL: string;
+  /** Every photo the card can page through, `imgURL` first. One entry means no controls. */
+  images?: string[];
   brandName: string;
   productName: string;
   price: string;
@@ -57,10 +59,12 @@ export function apiProductToColourwayCards(p: ApiProduct): ProductCardShape[] {
     const variants = (p.variants ?? []).filter(v => v.color === c.name);
     const colorId = variants.find(v => v.colorId != null)?.colorId ?? null;
     const sizes = [...new Set(variants.filter(v => v.stockQuantity > 0).map(v => v.size.trim().toUpperCase()))];
+    const cover = colourwayCoverImage(p.imageObjects, colorId, sharedCover);
     return {
       ...base,
       id: `${p.id}:${c.name}`,
-      imgURL: colourwayCoverImage(p.imageObjects, colorId, sharedCover),
+      imgURL: cover,
+      images: cardImages(cover, colourwayGallery(p.imageObjects, colorId, p.images ?? [])),
       colours: [{ hex: c.hex, name: c.name, colorFamily: c.colorFamily }],
       allColours: withColourFirst(p.colours, c.name).map(o => ({
         hex: o.hex, name: o.name, colorFamily: o.colorFamily,
@@ -86,6 +90,7 @@ export function apiProductToCoverCard(p: ApiProduct): ProductCardShape {
   if (!cover) return base;
   return {
     ...base,
+    images: cardImages(base.imgURL, colourwayGallery(p.imageObjects, coverColorId, p.images ?? [])),
     colours: withColourFirst(base.colours, cover.name),
     href: colourHref(base.href, cover.name),
   };
@@ -104,6 +109,7 @@ export function apiProductToCardShape(p: ApiProduct): ProductCardShape {
     id: p.id,
     productId: p.id,
     imgURL: p.images?.[0] ?? '',
+    images: cardImages(p.images?.[0] ?? '', p.images ?? []),
     brandName: p.brandName,
     productName: p.name,
     // A preview product has no price to format — the card renders "Kommt am …" instead.

@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { useWishlist, type WishlistItem } from "@/app/context/WishlistContext"
 import { SEGMENT_LABELS } from "@/lib/product"
 import { sortSegments } from "@/lib/segmentOrder"
 import ComingSoonCountdown from "@/components/ComingSoonCountdown"
 import { formatReleaseDateShort } from "@/lib/preview"
 import CardQuickAdd from "./CardQuickAdd"
+import CardImageCarousel from "./CardImageCarousel"
 import { sortSizes } from "@/lib/sizeOrder"
 import type { ApiProduct } from "@/types/api"
 
@@ -29,6 +29,8 @@ const STYLE_COLORS: Record<string, { bg: string; text: string }> = {
 interface PopularProductCardProps {
   id?: string;
   imgURL: string;
+  /** All photos to page through, cover first; omitted or one entry means a single photo. */
+  images?: string[];
   brandName: string;
   productName: string;
   /** null when the product has no active listing — the card then omits the price line. */
@@ -62,6 +64,7 @@ const isNewProduct = (createdAt: Date | string): boolean => {
 const PopularProductCard = ({
   id,
   imgURL,
+  images,
   brandName,
   productName,
   price,
@@ -125,15 +128,11 @@ const PopularProductCard = ({
       <Link href={href} className="block">
         {/* Image Container */}
         <div className="relative w-full aspect-[3/4] overflow-hidden bg-enunas-off-white">
-          {imgURL && (
-            <Image
-              className="object-cover transition-transform duration-800 ease-out-expo group-hover:scale-105"
-              src={imgURL}
-              alt={productName}
-              fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            />
-          )}
+          <CardImageCarousel
+            images={images && images.length > 0 ? images : imgURL ? [imgURL] : []}
+            alt={productName}
+            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          />
 
           {preview && (
             <span
@@ -166,15 +165,18 @@ const PopularProductCard = ({
 
           {/* Favorite Icon */}
           <button
-            className={`absolute top-1.5 right-1.5 p-2 transition-opacity duration-300 ${
-              canHover ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'
-            } ${saved ? '' : 'mix-blend-difference'}`}
+            className={`absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/70 backdrop-blur-sm hover:bg-white/90 transition-[opacity,background-color] duration-300 ${
+              // Large hover screens: only on hover (a saved heart stays); everywhere else always there.
+              saved
+                ? 'opacity-100'
+                : 'opacity-100 hover-lg:opacity-0 hover-lg:group-hover:opacity-100 focus-visible:opacity-100'
+            }`}
             onClick={handleToggleSaved}
             aria-label={saved ? 'Von Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
             aria-pressed={saved}
           >
             <svg
-              className={`w-4 h-4 transition-colors ${saved ? 'text-enunas-purple [filter:drop-shadow(0_0_2px_white)]' : 'text-white'} ${justSaved ? 'animate-heart-pop' : ''}`}
+              className={`w-4 h-4 transition-colors ${saved ? 'text-enunas-purple' : 'text-enunas-black'} ${justSaved ? 'animate-heart-pop' : ''}`}
               fill={saved ? 'currentColor' : 'none'}
               stroke="currentColor"
               viewBox="0 0 24 24"

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
+/* Large screens with a real hover (mouse/trackpad): hover-only controls on product cards. */
+@custom-variant hover-lg (@media (hover: hover) and (min-width: 1024px));
 
 @theme inline {
   --color-background: var(--background);
@@ -646,6 +648,11 @@ main {
 }
 @keyframes sizeCardIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes sizeCardOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
+
+/* Quick-add size panel on a product card's photo (CardQuickAdd): fades in with a small lift. */
+.card-quick-panel { animation: cardQuickIn 450ms var(--ease-out-quart) both; }
+@keyframes cardQuickIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .card-quick-panel { animation: none; } }
 
 /* Fit finder slider (FitFinderSheet): a hairline track with a purple dot. */
 .fit-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: pointer; }

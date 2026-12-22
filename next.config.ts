@@ -54,6 +54,10 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
+    // Product photo URLs never change their content, so keep the optimised copies for 31 days
+    // instead of the 4-hour default: every expiry costs a new transformation and cache write.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       // ── Production product images (AWS S3 / CloudFront) — the host that actually
       //    matters; this is where real listing images live per CLAUDE.md. ──

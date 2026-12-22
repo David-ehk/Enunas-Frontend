@@ -58,6 +58,7 @@ export default function NewProducts() {
                 <PopularProductCard
                   id={product.id}
                   imgURL={product.imgURL}
+                  images={product.images}
                   brandName={product.brandName}
                   productName={product.productName}
                   price={product.price}
