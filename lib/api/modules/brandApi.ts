@@ -200,15 +200,20 @@ export const brandApi = {
       // Analytics) agrees, until the backend filters it itself.
       return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/brand/orders?page=0&size=100')).filter(isRevenueOrder)
     },
-    // Mirrors backend ShipmentConfirmationDto: { carrier, trackingNumber, note? }
+    // Mirrors backend ShipmentConfirmationDto: { carrier, trackingNumber, note?, withdrawnItemsShipped? }
+    // Without withdrawnItemsShipped the backend answers 409 while withdrawn items are unanswered.
     async ship(
       orderId: string,
-      dto: { trackingNumber: string; carrier: string; note?: string },
+      dto: { trackingNumber: string; carrier: string; note?: string; withdrawnItemsShipped?: boolean },
     ): Promise<ApiOrder> {
       return fetcher<ApiOrder>(`/brand/orders/${orderId}/ship`, {
         method: 'POST',
         body: JSON.stringify(dto),
       })
+    },
+    // The brand has not sent the withdrawn items. Moves no money; they can never be shipped afterwards.
+    async confirmNotShipped(orderId: string): Promise<ApiOrder> {
+      return fetcher<ApiOrder>(`/brand/orders/${orderId}/withdrawal/not-shipped`, { method: 'POST' })
     },
     async problem(orderId: string, description: string): Promise<ApiOrder> {
       return fetcher<ApiOrder>(`/brand/orders/${orderId}/problem`, {

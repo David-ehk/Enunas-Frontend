@@ -396,6 +396,10 @@ export interface ApiOrderItem {
   refundTransactionId?: string | null;
   // Needed to reconcile a stuck PENDING claim. Never present on brand-scoped order views.
   cancellationClaimKey?: string | null;
+  // Brand-scoped views: the customer withdrew this item, and the brand answered "not shipped".
+  // Absent on older backends, which means false.
+  withdrawn?: boolean;
+  notShippedConfirmed?: boolean;
   // Legacy fields — not returned by the backend; present only in pre-connect mock data.
   productId?: string;
   name?: string;
