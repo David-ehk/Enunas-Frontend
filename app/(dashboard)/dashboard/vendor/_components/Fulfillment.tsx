@@ -83,6 +83,8 @@ function ShipModal({
   const [err, setErr]                   = useState<string | null>(null)
   const parcel = (order.items ?? []).filter(goesIntoParcel)
 
+  const close = submitting ? () => {} : onClose
+
   async function submit() {
     if (!trackingNumber.trim()) { setErr('Tracking-Nummer ist erforderlich.'); return }
     setSubmitting(true); setErr(null)
@@ -108,7 +110,7 @@ function ShipModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="relative bg-white rounded-none shadow-[0_24px_48px_rgba(0,0,0,0.18)] w-full max-w-md mx-4 overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0F0EB]" style={{ background: '#FAFAF8' }}>
@@ -124,7 +126,7 @@ function ShipModal({
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+          <button onClick={close} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -234,7 +236,7 @@ function ShipModal({
               <Truck className="w-3.5 h-3.5" />
               {submitting ? 'Wird versendet…' : 'Versand bestätigen'}
             </button>
-            <button onClick={onClose} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <button onClick={close} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Abbrechen
             </button>
           </div>
@@ -311,6 +313,8 @@ function ProblemModal({
   const [submitting, setSubmitting]   = useState(false)
   const [err, setErr]                 = useState<string | null>(null)
 
+  const close = submitting ? () => {} : onClose
+
   async function submit() {
     if (!description.trim()) { setErr('Beschreibung ist erforderlich.'); return }
     setSubmitting(true); setErr(null)
@@ -325,7 +329,7 @@ function ProblemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="relative bg-white rounded-none shadow-[0_24px_48px_rgba(0,0,0,0.18)] w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0F0EB]" style={{ background: '#FAFAF8' }}>
           <div className="flex items-center gap-3">
@@ -340,7 +344,7 @@ function ProblemModal({
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+          <button onClick={close} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -373,7 +377,7 @@ function ProblemModal({
               <AlertTriangle className="w-3.5 h-3.5" />
               {submitting ? 'Wird gemeldet…' : 'Problem melden'}
             </button>
-            <button onClick={onClose} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <button onClick={close} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Abbrechen
             </button>
           </div>
@@ -646,8 +650,8 @@ export default function Fulfillment() {
     setToast({ message, error })
   }
 
-  // Closes only the dialog this handler was made for: an answer that arrives late must not close
-  // another one that was opened in the meantime.
+  // Closes only the dialog this handler was made for. A saving dialog cannot be closed, but the row
+  // buttons behind it stay reachable by keyboard and can replace it before the answer arrives.
   function closeDialog() {
     setDialog(current => current === dialog ? null : current)
   }

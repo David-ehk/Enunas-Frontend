@@ -175,14 +175,47 @@ describe('"Problem melden"', () => {
   })
 })
 
+async function reportProblem() {
+  fireEvent.click(await screen.findByTitle('Problem melden'))
+  fireEvent.change(screen.getByPlaceholderText(/Paket wurde/), { target: { value: 'Adresse falsch' } })
+  fireEvent.click(screen.getAllByRole('button', { name: 'Problem melden' }).at(-1)!) // the first one is the row icon
+}
+
+describe('a dialog that is saving', () => {
+  async function ship() {
+    fireEvent.click(await screen.findByRole('button', { name: 'Versenden' }))
+    shipWithTracking()
+  }
+
+  /** Every way out of the dialog: "Abbrechen", the X and the backdrop. */
+  const exits: [string, () => Element][] = [
+    ['Abbrechen', () => button('Abbrechen')],
+    ['X', () => button('Abbrechen').closest('.fixed')!.querySelector('button')!],
+    ['backdrop', () => button('Abbrechen').closest('.fixed')!.firstElementChild!],
+  ]
+
+  it.each([
+    ['ship', ship, 'Wird versendet…'],
+    ['problem', reportProblem, 'Wird gemeldet…'],
+  ])('the %s dialog cannot be closed, so a failure stays visible', async (_, start, busy) => {
+    let answer!: (response: Response) => void
+    backend([item('1', 'Mantel')], () => new Promise<Response>(resolve => { answer = resolve }))
+    render(<Fulfillment />)
+    await start()
+    for (const [name, exit] of exits) {
+      fireEvent.click(exit())
+      expect(screen.queryByText(busy), name).toBeTruthy()
+    }
+
+    answer(json({ message: 'Ungültig.' }, 400))
+    expect(await screen.findByText('Ungültig.')).toBeTruthy()
+    fireEvent.click(button('Abbrechen'))
+    expect(screen.queryByText('Ungültig.')).toBeNull()
+  })
+})
+
 describe('messages and dialogs of two actions in a row', () => {
   const open = [item('1', 'Mantel', { withdrawn: true })]
-
-  async function reportProblem() {
-    fireEvent.click(await screen.findByTitle('Problem melden'))
-    fireEvent.change(screen.getByPlaceholderText(/Paket wurde/), { target: { value: 'Adresse falsch' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Problem melden' }).at(-1)!) // the first one is the row icon
-  }
 
   it('shows the second message for its full time', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -207,8 +240,7 @@ describe('messages and dialogs of two actions in a row', () => {
     backend(open, () => new Promise<Response>(resolve => { answer = resolve }))
     render(<Fulfillment />)
     await reportProblem()
-    fireEvent.click(button('Abbrechen'))
-    fireEvent.click(button('Schon versendet'))
+    fireEvent.click(button('Schon versendet')) // reachable by keyboard behind the saving dialog
     answer(json(order(open)))
     await screen.findByText(/Problem wurde gemeldet/)
     expect(button('Versand bestätigen')).toBeTruthy()
