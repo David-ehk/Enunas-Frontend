@@ -48,15 +48,15 @@ function TotalsBlock({ t, onNavigate }: { t: Totals; onNavigate: (to: NavTarget)
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-xl border border-[#E8E8E8] px-4 py-3" style={FONT}>
-            <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-1">Offene Brand-Schulden · nicht abgezogen</p>
+            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Offene Brand-Schulden · nicht abgezogen</p>
             <p className="text-[15px] tabular-nums text-[#0A0A0A]">{fmtMoney(t.unrecoveredBrandDebt)}</p>
-            <p className="text-[10px] text-[#9B9B9B] mt-1">Geld, das Brands schulden — kommt vielleicht zurück, vielleicht nicht.</p>
+            <p className="text-[12px] text-[#6B6B6B] mt-1">Geld, das Brands schulden — kommt vielleicht zurück, vielleicht nicht.</p>
           </div>
           {t.legacyCommissionGross > 0 && (
             <div className="rounded-xl border border-[#E8E8E8] px-4 py-3" style={FONT}>
-              <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-1">Alt-Provision brutto · nicht in „Übrig“</p>
+              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Alt-Provision brutto · nicht in „Übrig“</p>
               <p className="text-[15px] tabular-nums text-[#0A0A0A]">{fmtMoney(t.legacyCommissionGross)}</p>
-              <p className="text-[10px] text-[#9B9B9B] mt-1">Provision aus der Zeit vor dem Netto-Modell, brutto inkl. USt.</p>
+              <p className="text-[12px] text-[#6B6B6B] mt-1">Provision aus der Zeit vor dem Netto-Modell, brutto inkl. USt.</p>
             </div>
           )}
         </div>
@@ -86,11 +86,11 @@ function TotalsBlock({ t, onNavigate }: { t: Totals; onNavigate: (to: NavTarget)
 function Breakdown({ title, rows }: { title: string; rows: { name: string; amount: number }[] }) {
   return (
     <div style={FONT}>
-      <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-2">{title}</p>
-      {rows.length === 0 ? <p className="text-[11px] text-[#9B9B9B]">–</p> : (
+      <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-2">{title}</p>
+      {rows.length === 0 ? <p className="text-[12px] text-[#6B6B6B]">–</p> : (
         <ul className="space-y-1">
           {rows.map(r => (
-            <li key={r.name} className="flex justify-between gap-3 text-[12px]">
+            <li key={r.name} className="flex justify-between gap-3 text-[13px]">
               <span className="text-[#2D2D2D] truncate">{r.name}</span>
               <span className="tabular-nums text-[#0A0A0A]">{fmtMoney(r.amount)}</span>
             </li>
@@ -137,26 +137,26 @@ function MonthCard({ m, onConfirm, onNavigate }: {
           <Breakdown title="Kosten nach Anbieter" rows={m.costsBySupplier.map(c => ({ name: c.supplier, amount: c.amount }))} />
           <div className="space-y-3" style={FONT}>
             <div>
-              <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-1">Plattform-Rabatte</p>
-              <p className="text-[12px] tabular-nums text-[#0A0A0A]">{fmtMoney(m.platformDiscounts)}</p>
-              <p className="text-[10px] text-[#9B9B9B]">Nur Information — senkt die Provision bereits.</p>
+              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Plattform-Rabatte</p>
+              <p className="text-[13px] tabular-nums text-[#0A0A0A]">{fmtMoney(m.platformDiscounts)}</p>
+              <p className="text-[12px] text-[#6B6B6B]">Nur Information — senkt die Provision bereits.</p>
             </div>
             <div>
-              <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-1">Mollie-Gebühren</p>
-              <p className="text-[12px] tabular-nums text-[#0A0A0A]">{m.mollieFees === null ? 'nicht erfasst' : fmtMoney(m.mollieFees)}</p>
+              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Mollie-Gebühren</p>
+              <p className="text-[13px] tabular-nums text-[#0A0A0A]">{m.mollieFees === null ? 'nicht erfasst' : fmtMoney(m.mollieFees)}</p>
             </div>
           </div>
         </div>
 
         {(m.expectedItems.length > 0 || m.unconfirmed > 0) && (
           <div className="rounded-xl border px-4 py-3 space-y-2" style={{ ...FONT, borderColor: 'rgba(122,92,30,0.25)', background: 'rgba(122,92,30,0.04)' }}>
-            <p className="text-[11px] text-[#7A5C1E]"><strong>{fmtMoney(m.unconfirmed)}</strong> der Kosten sind erwartet, nicht bestätigt.</p>
+            <p className="text-[12px] text-[#7A5C1E]"><strong>{fmtMoney(m.unconfirmed)}</strong> der Kosten sind erwartet, nicht bestätigt.</p>
             <ul className="space-y-1.5">
               {m.expectedItems.map(item => (
                 <li key={item.recurringCostId} className="flex items-center justify-between gap-3 flex-wrap">
-                  <span className="text-[12px] text-[#2D2D2D]">
+                  <span className="text-[13px] text-[#2D2D2D]">
                     Erwartet: <strong className="font-medium">{item.supplier}</strong> {fmtMoney(item.expectedAmount)}, noch nicht bestätigt
-                    <span className="text-[#9B9B9B]"> · {categoryLabel(item.category)}</span>
+                    <span className="text-[#6B6B6B]"> · {categoryLabel(item.category)}</span>
                   </span>
                   <Button onClick={() => onConfirm(item)}><Check className="w-3.5 h-3.5" />Bestätigen</Button>
                 </li>
@@ -175,8 +175,8 @@ function MonthCard({ m, onConfirm, onNavigate }: {
         </div>
 
         <div className="pt-2">
-          <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-2" style={FONT}>Je Brand</p>
-          {m.brands.length === 0 ? <p className="text-[11px] text-[#9B9B9B]" style={FONT}>Keine Brand-Umsätze.</p> : (
+          <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-2" style={FONT}>Je Brand</p>
+          {m.brands.length === 0 ? <p className="text-[12px] text-[#6B6B6B]" style={FONT}>Keine Brand-Umsätze.</p> : (
             <div className="overflow-x-auto rounded-xl border border-[#F0F0EB]">
               <table className="w-full">
                 <thead><tr><TH>Brand</TH><TH right>Umsatz</TH><TH right>Provision</TH><TH right>Erstattungen</TH><TH right>Rückgabequote</TH><TH right>Bestellungen</TH></tr></thead>
@@ -233,7 +233,7 @@ function ConfirmPanel({ item, onDone, onCancel }: { item: ExpectedItem; onDone: 
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] text-[#2D2D2D]" style={FONT}>
+      <p className="text-[13px] text-[#2D2D2D]" style={FONT}>
         <strong>{item.supplier}</strong> · {item.month} · erwartet {fmtMoney(item.expectedAmount)}
       </p>
       <Field label="Tatsächlicher Betrag in EUR" hint="0 ist erlaubt.">
@@ -298,12 +298,12 @@ export default function BusinessOverview({ onNavigate }: { onNavigate: (to: NavT
     <div className="space-y-5">
       {be && (
         <div className="rounded-xl px-6 py-5 text-white" style={{ ...FONT, background: '#370E4D' }}>
-          <p className="text-[9px] uppercase tracking-[0.18em] text-white/50 mb-2">Break-even · {be.month}</p>
+          <p className="text-[12px] uppercase tracking-[0.06em] text-white/50 mb-2">Break-even · {be.month}</p>
           <p className="text-[15px] leading-relaxed">
             Um die Fixkosten diesen Monat zu decken, braucht es etwa{' '}
             <strong className="text-[22px] font-semibold tabular-nums">{fmtMoney(be.salesNeeded)}</strong> Umsatz (inkl. USt).
           </p>
-          <p className="text-[11px] text-white/60 mt-2 tabular-nums">
+          <p className="text-[12px] text-white/60 mt-2 tabular-nums">
             Fixkosten {fmtMoney(be.fixedCosts)} − wiederkehrende Einnahmen {fmtMoney(be.recurringOtherIncome)} = benötigte Provision {fmtMoney(be.commissionNeeded)} · Provisionsquote {fmtFraction(be.effectiveCommissionRate)}
           </p>
         </div>
@@ -323,7 +323,7 @@ export default function BusinessOverview({ onNavigate }: { onNavigate: (to: NavT
             <Button key={n} variant="ghost" onClick={() => setRange(lastMonths(berlinMonth(), n))}>{n} Mon.</Button>
           ))}
         </div>
-        {rangeError && <span className="text-[11px] text-[#8B1E3F] pb-2" style={FONT}>{rangeError}</span>}
+        {rangeError && <span className="text-[12px] text-[#8B1E3F] pb-2" style={FONT}>{rangeError}</span>}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}

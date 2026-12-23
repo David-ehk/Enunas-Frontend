@@ -99,12 +99,12 @@ export default function ChartEditor({ initial, chartId, warnings = [], confidenc
     <div className="space-y-5 max-w-5xl">
       {(warnings.length > 0 || confidence) && (
         <div className="border border-[#7A5C1E]/30 bg-[#7A5C1E]/5 px-5 py-4" role="status" style={FONT}>
-          <p className="flex items-center gap-2 text-[12px] font-semibold text-[#7A5C1E]">
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-[#7A5C1E]">
             <TriangleAlert className="w-4 h-4" aria-hidden /> Von der KI vorgeschlagen, noch nicht gespeichert
           </p>
-          {confidence && <p className="text-[12px] text-[#2D2D2D] mt-1.5">{CONFIDENCE_COPY[confidence]}</p>}
+          {confidence && <p className="text-[13px] text-[#2D2D2D] mt-1.5">{CONFIDENCE_COPY[confidence]}</p>}
           {warnings.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 text-[12px] text-[#2D2D2D] space-y-0.5">
+            <ul className="mt-2 list-disc pl-5 text-[13px] text-[#2D2D2D] space-y-0.5">
               {warnings.map(w => <li key={w}>{w}</li>)}
             </ul>
           )}
@@ -120,20 +120,20 @@ export default function ChartEditor({ initial, chartId, warnings = [], confidenc
           <Choice label="Für *" value={gender} onChange={setGender} options={GENDER_LABEL} />
           <Choice label="Art *" value={kind} onChange={setKind} options={KIND_LABEL} />
           <Choice label="Die Maße beschreiben" value={measurementType} onChange={setMeasurementType} options={MEASUREMENT_LABEL} />
-          <label className="flex items-start gap-2.5 text-[12px] text-[#2D2D2D] pt-6 cursor-pointer" style={FONT}>
+          <label className="flex items-start gap-2.5 text-[13px] text-[#2D2D2D] pt-6 cursor-pointer" style={FONT}>
             <input type="checkbox" checked={isDefault} onChange={e => setIsDefault(e.target.checked)} className="mt-0.5 accent-[#370E4D]" />
             <span>
               Standard für {gender ? GENDER_LABEL[gender] : 'dieses Geschlecht'} / {kind ? KIND_LABEL[kind] : 'diese Art'}
-              <span className="block text-[11px] text-[#6B6B6B]">Gilt für alle Produkte ohne eigene Tabelle. Ersetzt den bisherigen Standard.</span>
+              <span className="block text-[12px] text-[#6B6B6B]">Gilt für alle Produkte ohne eigene Tabelle. Ersetzt den bisherigen Standard.</span>
             </span>
           </label>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-[12px]" style={FONT}>
+          <table className="w-full text-[13px]" style={FONT}>
             <caption className="sr-only">Größen und Maße in Zentimetern</caption>
             <thead>
-              <tr className="text-left text-[9.5px] uppercase tracking-[0.14em] text-[#6B6B6B]">
+              <tr className="text-left text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B]">
                 <th scope="col" className="pb-2 pr-2 font-medium">Größe</th>
                 {COLUMNS.map(c => <th key={c.key} scope="col" className="pb-2 pr-2 font-medium whitespace-nowrap">{c.label}</th>)}
                 <th scope="col" className="pb-2"><span className="sr-only">Zeile</span></th>
@@ -171,13 +171,13 @@ export default function ChartEditor({ initial, chartId, warnings = [], confidenc
           <button type="button" className={BTN_GHOST} style={FONT} disabled={rows.length >= MAX_ROWS} onClick={() => setRows(rs => [...rs, blankRow()])}>
             <Plus className="w-3.5 h-3.5" /> Größe hinzufügen
           </button>
-          <span className="text-[11px] text-[#6B6B6B]" style={FONT}>
+          <span className="text-[12px] text-[#6B6B6B]" style={FONT}>
             Maße in cm, zwischen 20 und 250. Oberteile brauchen die Brust, Hosen die Taille. {rows.length}/{MAX_ROWS} Größen.
           </span>
         </div>
 
         {errors.length > 0 && (
-          <ul role="alert" className="border border-[#8B1E3F]/30 bg-[#8B1E3F]/5 px-4 py-3 text-[12px] text-[#8B1E3F] space-y-0.5" style={FONT}>
+          <ul role="alert" className="border border-[#8B1E3F]/30 bg-[#8B1E3F]/5 px-4 py-3 text-[13px] text-[#8B1E3F] space-y-0.5" style={FONT}>
             {errors.map(e => <li key={e}>{e}</li>)}
           </ul>
         )}
@@ -206,7 +206,7 @@ function Choice<T extends string>({ label, value, onChange, options }: {
             type="button"
             aria-pressed={value === k}
             onClick={() => onChange(k)}
-            className="flex-1 py-2 px-2 border text-[11px] font-medium transition-colors duration-150"
+            className="flex-1 py-2 px-2 border text-[12px] font-medium transition-colors duration-150"
             style={{
               ...FONT,
               background: value === k ? '#370E4D' : '#fff',

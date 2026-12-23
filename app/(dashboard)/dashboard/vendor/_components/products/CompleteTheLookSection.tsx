@@ -52,7 +52,7 @@ export default function CompleteTheLookSection({
           onToggle={id => { setSaved(false); setSelected(prev => toggleLookSelection(prev, id)) }}
         />
 
-        {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+        {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
         <button
           onClick={save}

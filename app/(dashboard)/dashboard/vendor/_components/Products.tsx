@@ -118,11 +118,11 @@ export default function Products() {
 
   function PriceCell({ productId }: { productId: string }) {
     const prices = priceMap[productId]
-    if (!prices) return <span className="text-[12px] text-[#C0C0BC]">…</span>
+    if (!prices) return <span className="text-[13px] text-[#767676]">…</span>
     const distinct = [...new Set(prices)]
     if (distinct.length === 0) {
       return (
-        <span className="text-[11px] italic text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="text-[12px] italic text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Kein Preis gesetzt
         </span>
       )
@@ -260,7 +260,7 @@ export default function Products() {
   return (
     <div className="space-y-5">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Produkt"
         italicTitle="verwaltung."
         joined
@@ -277,7 +277,7 @@ export default function Products() {
       />
 
       {/* Filter + search */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <FilterBar options={STATUS_FILTERS} value={filter} onChange={setFilter} />
         <div className="w-56">
           <SearchInput value={search} onChange={setSearch} placeholder="Suche nach Produkten…" />
@@ -311,12 +311,12 @@ export default function Products() {
                             alt="" className="w-8 h-10 object-cover rounded bg-[#F5F5F0] shrink-0" />
                         ) : (
                           <div className="w-8 h-10 bg-[#F5F5F0] rounded shrink-0 flex items-center justify-center">
-                            <Package className="w-3.5 h-3.5 text-[#C0C0BC]" />
+                            <Package className="w-3.5 h-3.5 text-[#767676]" />
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold text-[#0A0A0A] text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{p.name}</p>
-                          <p className="text-[10px] text-[#9B9B9B] font-mono mt-0.5">{p.sku ?? '—'}</p>
+                          <p className="font-semibold text-[#0A0A0A] text-[14px]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{p.name}</p>
+                          <p className="text-[12px] text-[#6B6B6B] font-mono mt-0.5">{p.sku ?? '—'}</p>
                         </div>
                       </div>
                     </TD>
@@ -326,7 +326,7 @@ export default function Products() {
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge status={p.status} />
                         {isSoldOut(variantMap[p.id] ?? []) && (
-                          <span className="text-[10px] uppercase tracking-[0.1em] font-medium text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <span className="text-[12px] uppercase tracking-[0.1em] font-medium text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             Ausverkauft
                           </span>
                         )}
@@ -334,7 +334,7 @@ export default function Products() {
                         {isProductLive(p.status) && listingMap[p.id] && (
                           p.preview || (p.releaseDate && Date.now() < previewReleaseMs(p.releaseDate)) ? (
                             shopState(listingMap[p.id]) !== 'no-listing' && (
-                              <span className="text-[10px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                              <span className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                 Coming Soon — im Shop sichtbar
                               </span>
                             )
@@ -348,19 +348,19 @@ export default function Products() {
                         )}
                       </div>
                     </TD>
-                    <TD className="text-[#9B9B9B]">{fmt(p.createdAt)}</TD>
+                    <TD className="text-[#6B6B6B]">{fmt(p.createdAt)}</TD>
                     <TD>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => { setSelected(p); setView('edit') }}
-                          className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[11px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150 flex items-center gap-1"
+                          className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[12px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150 flex items-center gap-1"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}
                         >
                           <Edit2 className="w-3 h-3" /> Bearbeiten
                         </button>
                         <button
                           onClick={() => { setSelected(p); setView('variants') }}
-                          className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[11px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
+                          className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[12px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}
                         >
                           Varianten
@@ -371,14 +371,14 @@ export default function Products() {
                               <button
                                 onClick={() => sellOutProduct(p.id)}
                                 disabled={sellingOut === p.id}
-                                className="h-7 px-2.5 rounded-none border border-[#8B1E3F]/40 bg-rose-50 text-[11px] text-[#8B1E3F] transition-all duration-150"
+                                className="h-7 px-2.5 rounded-none border border-[#8B1E3F]/40 bg-[#8B1E3F]/6 text-[12px] text-[#8B1E3F] transition-all duration-150"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 {sellingOut === p.id ? '…' : 'Ausverkauft setzen'}
                               </button>
                               <button
                                 onClick={() => { setConfirmSoldOut(null); setSoldOutError(null) }}
-                                className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#9B9B9B] hover:text-[#6B6B6B]"
+                                className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#6B6B6B] hover:text-[#6B6B6B]"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -386,7 +386,7 @@ export default function Products() {
                           ) : (
                             <button
                               onClick={() => { setConfirmSoldOut(p.id); setSoldOutError(null) }}
-                              className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[11px] text-[#6B6B6B] hover:border-[#8B1E3F]/40 hover:text-[#8B1E3F] transition-all duration-150"
+                              className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[12px] text-[#6B6B6B] hover:border-[#8B1E3F]/40 hover:text-[#8B1E3F] transition-all duration-150"
                               style={{ fontFamily: 'var(--font-league-spartan)' }}
                             >
                               Ausverkauft
@@ -397,7 +397,7 @@ export default function Products() {
                           <button
                             onClick={() => setRestockId(restockId === p.id ? null : p.id)}
                             aria-expanded={restockId === p.id}
-                            className="h-7 px-2.5 rounded-none bg-[#370E4D] text-[11px] text-white hover:bg-[#250838] transition-colors duration-200"
+                            className="h-7 px-2.5 rounded-none bg-[#370E4D] text-[12px] text-white hover:bg-[#250838] transition-colors duration-200"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}
                           >
                             Wieder auffüllen
@@ -405,12 +405,12 @@ export default function Products() {
                         )}
                         <button
                           onClick={() => setExpandedId(expandedId === p.id ? null : p.id)}
-                          className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#9B9B9B] hover:border-[#E8E8E8] hover:text-[#6B6B6B] transition-all duration-150"
+                          className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#6B6B6B] hover:border-[#E8E8E8] hover:text-[#6B6B6B] transition-all duration-150"
                         >
                           {expandedId === p.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
                         {soldOutError && confirmSoldOut === p.id && (
-                          <p className="max-w-[240px] text-[11px] leading-snug text-rose-700" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <p className="max-w-[240px] text-[12px] leading-snug text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             {soldOutError}
                           </p>
                         )}
@@ -420,7 +420,7 @@ export default function Products() {
                               <button
                                 onClick={() => deleteProduct(p.id)}
                                 disabled={deleting === p.id}
-                                className="h-7 px-2.5 rounded-none bg-rose-50 border border-rose-200 text-[11px] text-rose-700 hover:bg-rose-100 transition-all duration-150"
+                                className="h-7 px-2.5 rounded-none bg-[#8B1E3F]/6 border border-[#8B1E3F]/25 text-[12px] text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-150"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 {deleting === p.id ? '…' : 'Löschen bestätigen'}
@@ -429,7 +429,7 @@ export default function Products() {
                                 <button
                                   onClick={() => clearListingsAndRetryDelete(p.id)}
                                   disabled={clearingListings === p.id}
-                                  className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[11px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
+                                  className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[12px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   {clearingListings === p.id ? '…' : 'Listings löschen & erneut versuchen'}
@@ -439,7 +439,7 @@ export default function Products() {
                                 <button
                                   onClick={() => archiveProduct(p.id)}
                                   disabled={archiving === p.id}
-                                  className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[11px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
+                                  className="h-7 px-2.5 rounded-none border border-[#E8E8E8] text-[12px] text-[#6B6B6B] hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-150"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   {archiving === p.id ? '…' : 'Stattdessen archivieren'}
@@ -447,14 +447,14 @@ export default function Products() {
                               )}
                               <button
                                 onClick={() => { setConfirmDelete(null); setDeleteError(null) }}
-                                className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#9B9B9B] hover:text-[#6B6B6B]"
+                                className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#6B6B6B] hover:text-[#6B6B6B]"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
                             {deleteError?.id === p.id && (
                               <p
-                                className="max-w-[420px] text-[11px] leading-snug text-rose-700"
+                                className="max-w-[420px] text-[12px] leading-snug text-[#8B1E3F]"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 {deleteError.message}
@@ -464,7 +464,7 @@ export default function Products() {
                         ) : (
                           <button
                             onClick={() => setConfirmDelete(p.id)}
-                            className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#C0C0BC] hover:border-rose-200 hover:text-rose-500 hover:bg-rose-50 transition-all duration-150"
+                            className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#767676] hover:border-[#8B1E3F]/25 hover:text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-150"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -488,14 +488,14 @@ export default function Products() {
                   {expandedId === p.id && (
                     <tr className="bg-[#FAFAF8]">
                       <td colSpan={6} className="px-6 py-4 border-b border-[#F5F5F0]">
-                        <div className="grid grid-cols-3 gap-4 text-[12px]">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[13px]">
                           {[
                             { label: 'Beschreibung', value: p.description || '—' },
                             { label: 'Material', value: (p as AdminApiProduct & { material?: string }).material || '—' },
                             { label: 'Herkunft', value: (p as AdminApiProduct & { originCountry?: string }).originCountry || '—' },
                           ].map(({ label, value }) => (
                             <div key={label}>
-                              <p className="text-[9px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
+                              <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
                               <p className="text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{value}</p>
                             </div>
                           ))}
@@ -511,7 +511,7 @@ export default function Products() {
       </SectionCard>
 
       {/* Summary bar */}
-      <div className="flex items-center gap-4 text-[11px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         <span>{products.length} Produkte gesamt</span>
         <span>·</span>
         <span className="text-[#1A5A3C]">{products.filter(p => isProductLive(p.status)).length} genehmigt</span>

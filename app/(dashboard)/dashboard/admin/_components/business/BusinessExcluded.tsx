@@ -84,9 +84,9 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
               <tbody>
                 {list.map(x => (
                   <TableRow key={x.orderId}>
-                    <TD className="font-mono text-[12px] text-[#0A0A0A]">{x.orderNumber}</TD>
-                    <TD className="text-[12px] text-[#2D2D2D]">{x.reason}</TD>
-                    <TD className="text-[11px] text-[#6B6B6B]">{fmtTs(x.excludedAt)}<p>{x.excludedBy}</p></TD>
+                    <TD className="font-mono text-[13px] text-[#0A0A0A]">{x.orderNumber}</TD>
+                    <TD className="text-[13px] text-[#2D2D2D]">{x.reason}</TD>
+                    <TD className="text-[12px] text-[#6B6B6B]">{fmtTs(x.excludedAt)}<p>{x.excludedBy}</p></TD>
                     <TD>
                       <Button variant="ghost" onClick={() => unexclude(x)} disabled={undoing === x.orderId}>
                         <Undo2 className="w-3.5 h-3.5" />Wieder aufnehmen
@@ -108,17 +108,17 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
               <input className={inputCls} value={query} onChange={e => setQuery(e.target.value)} placeholder="Bestellnummer oder E-Mail" autoFocus />
             </Field>
             <ul className="max-h-[320px] overflow-y-auto rounded-xl border border-[#E8E8E8] divide-y divide-[#F5F5F0]">
-              {candidates.length === 0 && <li className="px-4 py-3 text-[11px] text-[#9B9B9B]" style={FONT}>Keine passende Bestellung.</li>}
+              {candidates.length === 0 && <li className="px-4 py-3 text-[12px] text-[#6B6B6B]" style={FONT}>Keine passende Bestellung.</li>}
               {candidates.map(o => (
                 <li key={o.id}>
                   <button onClick={() => { setPicked(o); setFormError(null) }}
                     className={cn('w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors duration-200 hover:bg-[#FAFAF8]',
                       picked?.id === o.id && 'bg-[rgba(55,14,77,0.06)]')} style={FONT}>
                     <span className="min-w-0">
-                      <span className="font-mono text-[12px] text-[#0A0A0A]">{o.orderNumber ?? `#${o.id}`}</span>
-                      <span className="block text-[11px] text-[#6B6B6B] truncate">{o.buyerEmail ?? '—'} · {new Date(o.createdAt).toLocaleDateString('de-DE')}</span>
+                      <span className="font-mono text-[13px] text-[#0A0A0A]">{o.orderNumber ?? `#${o.id}`}</span>
+                      <span className="block text-[12px] text-[#6B6B6B] truncate">{o.buyerEmail ?? '—'} · {new Date(o.createdAt).toLocaleDateString('de-DE')}</span>
                     </span>
-                    <span className="text-[12px] tabular-nums text-[#2D2D2D] shrink-0">{fmtMoney(o.total ?? o.totalAmount ?? null)}</span>
+                    <span className="text-[13px] tabular-nums text-[#2D2D2D] shrink-0">{fmtMoney(o.total ?? o.totalAmount ?? null)}</span>
                   </button>
                 </li>
               ))}

@@ -45,32 +45,32 @@ export default function OrderRefundPreview({ orderId, onOrderUpdated }: {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
-  if (error) return <p className="text-[11px]" style={{ ...FONT, color: '#7A5C1E' }}>{error}</p>
+  if (error) return <p className="text-[12px]" style={{ ...FONT, color: '#7A5C1E' }}>{error}</p>
   if (!preview || preview.returns.length === 0) return null
 
   const stillToRefund = preview.returns.filter(r => !r.stored).reduce((s, r) => s + r.total, 0)
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Erstattungsvorschau</p>
+      <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Erstattungsvorschau</p>
       <div className="space-y-4">
         {preview.returns.map(r => {
           const mode = releaseModeFor(r)
           return (
             <div key={r.returnNumber} className="border border-[#E8E8E8] p-3">
               <div className="flex items-baseline justify-between gap-3 mb-2">
-                <p className="text-[12px] font-medium" style={{ ...FONT, color: '#0A0A0A' }}>
-                  {r.brandName} <span style={{ color: '#9B9B9B', fontWeight: 400 }}>· {r.returnNumber}</span>
+                <p className="text-[13px] font-medium" style={{ ...FONT, color: '#0A0A0A' }}>
+                  {r.brandName} <span style={{ color: '#6B6B6B', fontWeight: 400 }}>· {r.returnNumber}</span>
                 </p>
                 {r.stored && r.refundState === 'PENDING' && (
-                  <span className="text-[10px] uppercase tracking-[0.12em]" style={{ ...FONT, color: '#7A5C1E' }}>wird erstattet</span>
+                  <span className="text-[12px] uppercase tracking-[0.06em]" style={{ ...FONT, color: '#7A5C1E' }}>wird erstattet</span>
                 )}
               </div>
               <RefundPreviewBreakdown preview={r} />
               {mode && (
                 <button
                   onClick={() => setDialog({ returnNumber: r.returnNumber, mode })}
-                  className="mt-3 h-8 px-3 text-[11px] font-medium border transition-colors duration-200"
+                  className="mt-3 h-8 px-3 text-[12px] font-medium border transition-colors duration-200"
                   style={{ ...FONT, borderColor: '#370E4D', color: '#370E4D' }}
                 >
                   {MODE_LABEL[mode]}
@@ -80,7 +80,7 @@ export default function OrderRefundPreview({ orderId, onOrderUpdated }: {
           )
         })}
       </div>
-      <div className="flex justify-between mt-3 text-[12px] font-medium" style={{ ...FONT, color: '#0A0A0A' }}>
+      <div className="flex justify-between mt-3 text-[13px] font-medium" style={{ ...FONT, color: '#0A0A0A' }}>
         <span>Noch zu erstatten</span>
         <span className="tabular-nums">{fmtEur(stillToRefund)}</span>
       </div>

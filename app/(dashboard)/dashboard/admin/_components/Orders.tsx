@@ -41,8 +41,8 @@ function ActionBtn({
   children: React.ReactNode
 }) {
   const styles = {
-    danger:  'border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600',
-    success: 'border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600',
+    danger:  'border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F]',
+    success: 'border-[#1A5A3C]/25 text-[#1A5A3C] hover:bg-[#1A5A3C] hover:text-white hover:border-[#1A5A3C]',
     purple:  'border-[#370E4D]/30 text-[#370E4D] hover:bg-[#370E4D] hover:text-white hover:border-[#370E4D]',
     ghost:   'border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] hover:text-[#2D2D2D]',
   }
@@ -50,7 +50,7 @@ function ActionBtn({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
+      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     >
       {children}
@@ -59,8 +59,8 @@ function ActionBtn({
 }
 
 // ─── Shared Styles ────────────────────────────────────────────────────────────
-const LABEL = 'block text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5'
-const INPUT = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]'
+const LABEL = 'block text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5'
+const INPUT = 'w-full text-[14px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#767676]'
 
 const CANCEL_REASONS: { value: CancelReason; label: string }[] = [
   { value: 'FRAUD_SUSPICION', label: 'Verdacht auf Betrug' },
@@ -204,7 +204,7 @@ function ReconcileModal({
         <button
           type="button"
           onClick={() => setAction('RECORD')}
-          className="flex-1 h-9 text-[12px] font-medium border transition-all duration-150"
+          className="flex-1 h-9 text-[13px] font-medium border transition-all duration-150"
           style={{ fontFamily: 'var(--font-league-spartan)', background: action === 'RECORD' ? '#370E4D' : '#fff', color: action === 'RECORD' ? '#fff' : '#6B6B6B', borderColor: action === 'RECORD' ? '#370E4D' : '#E8E8E8' }}
         >
           Erstattung gefunden
@@ -212,7 +212,7 @@ function ReconcileModal({
         <button
           type="button"
           onClick={() => setAction('RELEASE')}
-          className="flex-1 h-9 text-[12px] font-medium border transition-all duration-150"
+          className="flex-1 h-9 text-[13px] font-medium border transition-all duration-150"
           style={{ fontFamily: 'var(--font-league-spartan)', background: action === 'RELEASE' ? '#370E4D' : '#fff', color: action === 'RELEASE' ? '#fff' : '#6B6B6B', borderColor: action === 'RELEASE' ? '#370E4D' : '#E8E8E8' }}
         >
           Keine Erstattung
@@ -376,8 +376,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Verwaltung"
-        title="Bestellungen"
+       
+        joined title="Bestell"
         italicTitle="verwaltung."
       />
 
@@ -389,7 +389,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
               key={s.id}
               onClick={() => setFilter(s.id)}
               className={cn(
-                'px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all duration-200 shrink-0',
+                'px-3 py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap transition-all duration-200 shrink-0',
                 filter === s.id
                   ? 'bg-white text-[#370E4D] shadow-[0_1px_4px_rgba(0,0,0,0.08)] border border-[#E8E8E8]'
                   : 'text-[#6B6B6B] hover:text-[#2D2D2D]'
@@ -457,7 +457,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     <TD className="font-medium text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
                     <TD className="text-[#6B6B6B]">{order.items?.length ?? 0}</TD>
                     <TD><StatusBadge status={order.status} /></TD>
-                    <TD className="font-mono text-[11px] text-[#9B9B9B]">
+                    <TD className="font-mono text-[12px] text-[#6B6B6B]">
                       {(order.shipments ?? [])
                         .filter(s => s.trackingNumber)
                         .map(s => [s.carrier, s.trackingNumber].filter(Boolean).join(' '))
@@ -466,7 +466,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     <TD>
                       <button
                         onClick={() => { setExpanded(expanded === order.id ? null : order.id); setSelectedItemIds([]) }}
-                        className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#9B9B9B] hover:text-[#6B6B6B] transition-all duration-200"
+                        className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#6B6B6B] hover:text-[#6B6B6B] transition-all duration-200"
                       >
                         {expanded === order.id
                           ? <ChevronUp className="w-3.5 h-3.5" />
@@ -486,28 +486,28 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                             />
                           </div>
                         )}
-                        <div className="grid grid-cols-3 gap-6 mb-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-5">
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Lieferadresse</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Lieferadresse</p>
                             {order.shippingAddress ? (
-                              <div className="text-[12px] text-[#0A0A0A] space-y-0.5">
+                              <div className="text-[13px] text-[#0A0A0A] space-y-0.5">
                                 {shippingAddressLines(order.shippingAddress).map((line, i) => (
                                   <p key={i} className={i === 0 ? undefined : 'text-[#6B6B6B]'}>{line}</p>
                                 ))}
                                 <p className="text-[#6B6B6B]">{order.shippingAddress.country}</p>
                               </div>
-                            ) : <p className="text-[11px] text-[#9B9B9B]">—</p>}
+                            ) : <p className="text-[12px] text-[#6B6B6B]">—</p>}
                           </div>
 
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Artikel</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Artikel</p>
                             <div className="space-y-2">
                               {order.items?.map(item => {
                                 const d = describeOrderItem(item)
                                 const active = isItemActive(item)
                                 const canSelect = active && orderIsPaidish
                                 return (
-                                  <div key={item.id} className="flex items-center gap-2.5 text-[12px] text-[#0A0A0A]">
+                                  <div key={item.id} className="flex items-center gap-2.5 text-[13px] text-[#0A0A0A]">
                                     {canSelect && (
                                       <input
                                         type="checkbox"
@@ -519,9 +519,9 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                                       />
                                     )}
                                     <OrderItemThumb src={item.imageUrl} alt={d.label} width={30} />
-                                    <span className={cn(!active && 'line-through text-[#9B9B9B]')}>
+                                    <span className={cn(!active && 'line-through text-[#6B6B6B]')}>
                                       {d.label} × {item.quantity}
-                                      {d.variant && <span className="text-[#9B9B9B]"> · {d.variant}</span>}
+                                      {d.variant && <span className="text-[#6B6B6B]"> · {d.variant}</span>}
                                       {d.unitPrice != null && <span className="text-[#6B6B6B]"> — {fmtEur(d.unitPrice)}</span>}
                                     </span>
                                     <ItemCancellationBadge item={item} onReconcile={() => setReconcileTarget({ order, item })} />
@@ -531,7 +531,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                               {selectedItemIds.length > 0 && (
                                 <button
                                   onClick={() => setItemCancelTarget(order)}
-                                  className="inline-flex items-center gap-1 h-7 px-2.5 mt-1 rounded-lg text-[11px] font-medium border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all duration-200"
+                                  className="inline-flex items-center gap-1 h-7 px-2.5 mt-1 rounded-lg text-[12px] font-medium border border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F] transition-all duration-200"
                                 >
                                   <XCircle className="w-3 h-3" /> Ausgewählte Artikel stornieren ({selectedItemIds.length})
                                 </button>
@@ -540,36 +540,36 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                           </div>
 
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Info</p>
-                            <div className="text-[12px] text-[#0A0A0A] space-y-1.5">
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Info</p>
+                            <div className="text-[13px] text-[#0A0A0A] space-y-1.5">
                               <div className="flex justify-between">
-                                <span className="text-[#9B9B9B]">Erstellt</span>
+                                <span className="text-[#6B6B6B]">Erstellt</span>
                                 <span>{fmt(order.createdAt)}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-[#9B9B9B]">Aktualisiert</span>
+                                <span className="text-[#6B6B6B]">Aktualisiert</span>
                                 <span>{order.updatedAt ? fmt(order.updatedAt) : '—'}</span>
                               </div>
                               {order.paidAt && (
                                 <div className="flex justify-between">
-                                  <span className="text-[#9B9B9B]">Bezahlt am</span>
+                                  <span className="text-[#6B6B6B]">Bezahlt am</span>
                                   <span>{fmt(order.paidAt)}</span>
                                 </div>
                               )}
                               <div className="flex justify-between items-center">
-                                <span className="text-[#9B9B9B]">Status</span>
+                                <span className="text-[#6B6B6B]">Status</span>
                                 <StatusBadge status={order.status} />
                               </div>
                               {order.cancellationReason && (
                                 <div className="flex justify-between">
-                                  <span className="text-[#9B9B9B]">Storno-Grund</span>
+                                  <span className="text-[#6B6B6B]">Storno-Grund</span>
                                   <span>{order.cancellationReason}</span>
                                 </div>
                               )}
                               {order.refundTransactionId && (
                                 <div className="flex justify-between">
-                                  <span className="text-[#9B9B9B]">Erstattungs-ID</span>
-                                  <span className="font-mono text-[11px] text-[#6B6B6B]">{order.refundTransactionId}</span>
+                                  <span className="text-[#6B6B6B]">Erstattungs-ID</span>
+                                  <span className="font-mono text-[12px] text-[#6B6B6B]">{order.refundTransactionId}</span>
                                 </div>
                               )}
                             </div>
@@ -578,12 +578,12 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
 
                         {order.shipments && order.shipments.length > 0 && (
                           <div className="border-t border-[#EBEBEB] pt-4 mb-4">
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Sendungen</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Sendungen</p>
                             <div className="space-y-1">
                               {order.shipments.map(s => (
-                                <div key={String(s.brandId)} className="flex items-baseline justify-between gap-4 text-[12px]">
+                                <div key={String(s.brandId)} className="flex items-baseline justify-between gap-4 text-[13px]">
                                   <span className="text-[#0A0A0A]">{s.brandName}</span>
-                                  <span className="text-[#6B6B6B] font-mono text-[11px]">
+                                  <span className="text-[#6B6B6B] font-mono text-[12px]">
                                     {[s.carrier, s.trackingNumber].filter(Boolean).join(' ') || s.status}
                                   </span>
                                 </div>
@@ -593,12 +593,12 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                         )}
 
                         <div className="flex items-center gap-2 flex-wrap border-t border-[#EBEBEB] pt-4">
-                          <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mr-1">Aktionen</p>
+                          <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mr-1">Aktionen</p>
 
                           <select
                             value={statusInput}
                             onChange={e => setStatusInput(e.target.value)}
-                            className="text-[11px] border border-[#E8E8E8] bg-white px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+                            className="text-[12px] border border-[#E8E8E8] bg-white px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}
                           >
                             <option value="">Status ändern…</option>
@@ -611,7 +611,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                             <button
                               disabled={acting === order.id}
                               onClick={() => changeStatus(order.id, statusInput)}
-                              className="inline-flex items-center h-7 px-3 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                              className="inline-flex items-center h-7 px-3 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
                             >
                               Speichern
@@ -630,21 +630,21 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
 
                         {(order.returns?.length ?? 0) > 0 && (
                           <div className="mt-3 pt-3 border-t border-[#E8E8E8]">
-                            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-1.5"
-                              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+                            <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-1.5"
+                              style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
                               Retouren
                             </p>
                             <div className="space-y-1">
                               {order.returns!.map(r => (
-                                <p key={r.returnNumber} className="text-[11.5px]"
+                                <p key={r.returnNumber} className="text-[12px]"
                                   style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
                                   <span style={{ color: '#370E4D' }}>{r.brandName}</span>
                                   {' — '}{r.status}
-                                  <span style={{ color: '#9B9B9B' }}> · {r.returnNumber}</span>
+                                  <span style={{ color: '#6B6B6B' }}> · {r.returnNumber}</span>
                                 </p>
                               ))}
                             </div>
-                            <p className="text-[10.5px] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+                            <p className="text-[12px] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
                               Bearbeitung erfolgt je Retoure im Retouren-Bereich.
                             </p>
                           </div>

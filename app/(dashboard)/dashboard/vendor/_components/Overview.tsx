@@ -2,21 +2,20 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
-import type { AdminApiProduct, ApiOrder, AdminApiVariant, AdminPayout, ApiBrandPartner } from '@/types/api'
+import type { AdminApiProduct, ApiOrder, AdminPayout, ApiBrandPartner } from '@/types/api'
 import {
   ownSkus, ownItems, itemGross, isRevenueOrder, participatesIn,
   grossProductAmount, refundedAmount, summarise, partnerSettlementAmount, brandOrderStatus,
 } from '@/lib/brandRevenue'
+import { groupLowStock } from './lowStock'
 import {
-  VPageHeader, VKPIGrid, VKPI, VCard, VAreaChart, DonutMulti,
-  Grid3, VStatus, VChip, VBtn, fmtEur, fmtEurExact, fmtK, Loader, EmptyState,
+  VPageHeader, VKPIGrid, VKPI, VCard, VAreaChart, HBar,
+  Grid21, VBtn, fmtEur, fmtEurExact, Loader, EmptyState,
 } from './vshared'
 
 // Umsatzdefinition lebt in lib/brandRevenue (isRevenueOrder): bezahlte Bestellungen zählen,
 // PENDING/CANCELLED nicht — und Erstattungen werden als BETRAG abgezogen, statt die Bestellung
 // per Status auszuschließen. Sonst verschwänden Verkauf und Erstattung gemeinsam.
-
-const DONUT_COLORS = ['#370E4D', '#9B7BB5', '#C9B8D6', '#6B4226', '#1A5A3C']
 
 const LOW_STOCK_THRESHOLD = 5
 
@@ -51,7 +50,7 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
   const {
     merchandiseMTD, refundedMTD, shippingMTD, settlementAmount,
     openOrders, pendingReturns, toShip,
-    chartData, chartCompare, chartLabels, categoryMix, mixTotal, lowStock,
+    chartData, chartCompare, chartLabels, categoryMix, lowStock,
   } = useMemo(() => {
     const startMTD = new Date(now.getFullYear(), now.getMonth(), 1)
 
@@ -126,29 +125,16 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
     }
     const categoryMix = [...mixMap.entries()]
       .sort((a, b) => b[1] - a[1])
-      .map(([label, value], i) => ({
+      .map(([label, value]) => ({
         label: label.charAt(0) + label.slice(1).toLowerCase(),
         value,
-        color: DONUT_COLORS[i % DONUT_COLORS.length],
       }))
-    // Mitte des Donuts aus den Segmenten selbst — so kann sie nie von ihnen abweichen. Der Mix
-    // ist brutto vor Erstattungen, deshalb NICHT merchandiseMTD verwenden.
-    const mixTotal = categoryMix.reduce((s, seg) => s + seg.value, 0)
-
     // Lagerwarnungen — echte Varianten mit niedrigem Bestand
-    const lowStock = products.flatMap(p =>
-      (p.variants ?? [])
-        .filter((v: AdminApiVariant) => (v.stockQuantity ?? 0) <= LOW_STOCK_THRESHOLD)
-        .map((v: AdminApiVariant) => ({
-          name: `${p.name} — ${[v.color, v.size].filter(Boolean).join(' / ')}`,
-          sku: v.sku ?? '—',
-          stock: v.stockQuantity ?? 0,
-        }))
-    ).slice(0, 4)
+    const lowStock = groupLowStock(products, LOW_STOCK_THRESHOLD).slice(0, 4)
 
     return {
       merchandiseMTD, refundedMTD, shippingMTD, settlementAmount,
-      openOrders, pendingReturns, toShip, chartData, chartCompare, chartLabels, categoryMix, mixTotal, lowStock,
+      openOrders, pendingReturns, toShip, chartData, chartCompare, chartLabels, categoryMix, lowStock,
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, products, brandId, payouts])
@@ -160,107 +146,81 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
   const needsReturnAddress =
     brand != null && !((brand.returnStreet ?? '').trim() && (brand.returnCity ?? '').trim())
 
+  const hasTasks = needsReturnAddress || toShip.length > 0 || lowStock.length > 0
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <VPageHeader
-        eyebrow="Brand Portal"
         title="Übersicht"
         italicTitle={monthLabel}
         sub="Deine Performance auf einen Blick — live aus deinen Bestellungen."
-        actions={<VBtn variant="ghost" sm onClick={() => onNavigate('analytics')}>Vollständige Analyse</VBtn>}
       />
 
-      {/* 6-KPI row — alles live; Retourenquote & Conversion folgen in Phase 3 */}
-      <VKPIGrid cols={6}>
-        <VKPI label="Warenumsatz MTD" value={fmtEurExact(merchandiseMTD)}
-              delta={refundedMTD > 0 ? `${monthLabel} · abzgl. ${fmtEurExact(refundedMTD)} Erstattungen` : `${monthLabel} · ohne Versand`}
+      <VKPIGrid>
+        <VKPI label="Warenumsatz im Monat" value={fmtEurExact(merchandiseMTD)}
+              delta={refundedMTD > 0 ? `abzgl. ${fmtEurExact(refundedMTD)} Erstattungen` : 'ohne Versand'}
               deltaTone={refundedMTD > 0 ? 'down' : 'muted'} />
-        <VKPI label="Offen"           value={openOrders}        delta="bezahlt, noch nicht versandt"                                  deltaTone={openOrders > 0 ? 'down' : 'muted'} />
-        <VKPI label="Offene Retouren" value={pendingReturns}    delta={pendingReturns > 0 ? 'Aktion erforderlich' : 'Keine offenen'}  deltaTone={pendingReturns > 0 ? 'down' : 'muted'} />
+        <VKPI label="Zu versenden"      value={openOrders}     delta="bezahlt, noch nicht versandt" />
+        <VKPI label="Offene Retouren"   value={pendingReturns} delta={pendingReturns > 0 ? 'Aktion erforderlich' : 'keine offenen'} deltaTone={pendingReturns > 0 ? 'down' : 'muted'} />
         <VKPI label="Offene Auszahlung"
               value={settlementAmount === null ? '—' : fmtEurExact(settlementAmount)}
-              delta={settlementAmount === null ? 'noch nicht abgerechnet' : 'laut Abrechnung, nach Provision'}
-              deltaTone="muted" />
-        <VKPI label="Retourenquote"   value="—"                 delta="Phase 3"                                                       deltaTone="muted" />
-        <VKPI label="Conversion"      value="—"                 delta="Phase 3"                                                       deltaTone="muted" />
+              delta={settlementAmount === null ? 'noch nicht abgerechnet' : 'laut Abrechnung, nach Provision'} />
       </VKPIGrid>
 
-      {/* Umsatzverlauf — echte Tagesumsätze der letzten 14 Tage */}
-      {/* Versanderlöse sind eine eigene Ledger-Zeile: keine Provision darauf, deshalb getrennt
-          vom Warenumsatz ausgewiesen statt hineingerechnet. */}
-      <VCard eyebrow="Umsatz — letzte 14 Tage" title="Umsatzverlauf"
-        action={<VChip tone="ghost">{`Versanderlöse MTD ${fmtEurExact(shippingMTD)}`}</VChip>}>
-        <VAreaChart data={chartData} compare={chartCompare} labels={chartLabels} fmt={fmtEur} height={230} />
-      </VCard>
-
-      {/* Donut + action feed */}
-      <Grid3>
-        <VCard eyebrow="Kategorien" title="Umsatz-Mix">
-          {categoryMix.length > 0 ? (
-            <DonutMulti segments={categoryMix} centerValue={fmtK(mixTotal)} centerLabel="Gesamt" />
-          ) : (
-            <EmptyState message="Noch keine Verkäufe — der Mix erscheint mit der ersten Bestellung." />
-          )}
-        </VCard>
-
-        <VCard eyebrow="Aktionen" title="Offene Punkte" style={{ gridColumn: 'span 2' }}>
-          <div className="divide-y divide-[#F5F5F0]">
-            {toShip.length === 0 && lowStock.length === 0 && !needsReturnAddress && (
-              <p className="py-3 text-[12px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                Keine offenen Punkte.
-              </p>
-            )}
-
+      <Grid21>
+        {/* First in the source so phones show the tasks before the charts. */}
+        <VCard title="Offene Punkte" flush className="xl:order-2 self-start">
+          {!hasTasks && <EmptyState message="Keine offenen Punkte." />}
+          <ul className="divide-y divide-[#EFEFEA]">
             {needsReturnAddress && (
-              <div className="flex items-start justify-between py-3">
-                <div>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#0A0A0A', fontWeight: 500 }}>
-                    Retourenadresse hinterlegen
-                  </p>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#9B9B9B', marginTop: 2 }}>
-                    Ohne eigene Retourenadresse gehen Rücksendungen an deine Geschäftsadresse.
-                  </p>
-                </div>
-                <button onClick={() => onNavigate('settings')} style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#370E4D', background: 'none', border: 'none', cursor: 'pointer' }}>
-                  Einrichten →
-                </button>
-              </div>
+              <Task title="Retourenadresse hinterlegen"
+                    detail="Ohne eigene Retourenadresse gehen Rücksendungen an deine Geschäftsadresse."
+                    action="Einrichten" onClick={() => onNavigate('settings')} />
             )}
-
-            {/* Versandbereite Bestellungen — echt */}
             {toShip.map(o => (
-              <div key={o.id} className="flex items-start justify-between py-3">
-                <div>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#0A0A0A', fontWeight: 500 }}>
-                    Bestellung {o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`} versandbereit
-                  </p>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#9B9B9B', marginTop: 2 }}>
-                    {fmtEur(o.total ?? o.totalAmount ?? 0)} · Bezahlt
-                  </p>
-                </div>
-                <button onClick={() => onNavigate('orders')} style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#370E4D', background: 'none', border: 'none', cursor: 'pointer' }}>
-                  Versenden →
-                </button>
-              </div>
+              <Task key={o.id}
+                    title={`Bestellung ${o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`}`}
+                    detail={`${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
+                    action="Versenden" onClick={() => onNavigate('orders')} />
             ))}
-
-            {/* Lagerwarnungen — echte Varianten-Bestände */}
-            {lowStock.map(item => (
-              <div key={`${item.sku}-${item.name}`} className="flex items-start justify-between py-3">
-                <div>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#0A0A0A', fontWeight: 500 }}>
-                    {item.stock === 0 ? 'Ausverkauft' : 'Niedriger Lagerbestand'} — {item.name}
-                  </p>
-                  <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#9B9B9B', marginTop: 2 }}>
-                    {item.sku} · {item.stock === 0 ? 'Kein Bestand' : `${item.stock} Einh. verbleibend`}
-                  </p>
-                </div>
-                <VStatus tone={item.stock === 0 ? 'error' : 'warn'}>{item.stock === 0 ? 'Ausverkauft' : 'Niedrig'}</VStatus>
-              </div>
+            {lowStock.map(row => (
+              <Task key={row.id} title={row.name}
+                    detail={[
+                      row.soldOut.length > 0 && `Ausverkauft: ${row.soldOut.join(', ')}`,
+                      row.low.length > 0 && `Niedriger Bestand: ${row.low.join(', ')}`,
+                    ].filter(Boolean).join(' · ')}
+                    action="Auffüllen" onClick={() => onNavigate('products')} />
             ))}
-          </div>
+          </ul>
         </VCard>
-      </Grid3>
+
+        <div className="space-y-4 min-w-0 xl:order-1">
+          {/* Versanderlöse sind eine eigene Ledger-Zeile: keine Provision darauf, deshalb getrennt
+              vom Warenumsatz ausgewiesen statt hineingerechnet. */}
+          <VCard title="Umsatzverlauf" eyebrow="Letzte 14 Tage, gestrichelt die 14 Tage davor"
+            action={<span className="text-[13px] text-[#6B6B6B]">Versanderlöse im Monat {fmtEurExact(shippingMTD)}</span>}>
+            <VAreaChart data={chartData} compare={chartCompare} labels={chartLabels} fmt={fmtEur} height={260} />
+          </VCard>
+
+          <VCard title="Umsatz nach Kategorie">
+            {categoryMix.length > 0
+              ? <HBar items={categoryMix} fmt={fmtEur} />
+              : <EmptyState message="Noch keine Verkäufe. Der Mix erscheint mit der ersten Bestellung." />}
+          </VCard>
+        </div>
+      </Grid21>
     </div>
+  )
+}
+
+function Task({ title, detail, action, onClick }: { title: string; detail: string; action: string; onClick: () => void }) {
+  return (
+    <li className="flex items-center justify-between gap-4 px-4 sm:px-6 py-4">
+      <div className="min-w-0">
+        <p className="text-[14px] font-medium text-[#0A0A0A] break-words">{title}</p>
+        <p className="mt-1 text-[13px] leading-snug text-[#6B6B6B]">{detail}</p>
+      </div>
+      <div className="shrink-0"><VBtn sm onClick={onClick}>{action}</VBtn></div>
+    </li>
   )
 }

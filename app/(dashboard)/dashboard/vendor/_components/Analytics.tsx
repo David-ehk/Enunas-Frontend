@@ -84,7 +84,7 @@ export default function Analytics() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Analytics"
         sub="Traffic, Conversion und Top-Performance."
       />
@@ -142,7 +142,7 @@ export default function Analytics() {
                     <div style={{ width: 60, height: 4, background: '#E8E8E8' }}>
                       <div style={{ height: '100%', width: `${r.pct}%`, background: '#370E4D' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#6B6B6B', minWidth: 28, textAlign: 'right' }}>
+                    <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', minWidth: 28, textAlign: 'right' }}>
                       {r.pct}%
                     </span>
                   </div>

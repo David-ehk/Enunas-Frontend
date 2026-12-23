@@ -74,18 +74,18 @@ function AvailableCard({ product, isDragOver, onAdd, onDragStart }: {
           : <div className="w-full h-full" />}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold text-[#0A0A0A] truncate leading-tight"
+        <p className="text-[12px] font-semibold text-[#0A0A0A] truncate leading-tight"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {product.name}
         </p>
-        <p className="text-[10px] text-[#9B9B9B] truncate mt-0.5"
+        <p className="text-[12px] text-[#6B6B6B] truncate mt-0.5"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {product.brandName}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {product.price != null && (
-          <span className="text-[10px] text-[#6B6B6B] tabular-nums"
+          <span className="text-[12px] text-[#6B6B6B] tabular-nums"
             style={{ fontFamily: 'var(--font-league-spartan)' }}>
             €{Math.round(product.price)}
           </span>
@@ -125,32 +125,32 @@ function SelectedCard({ product, index, isDragOver, isAboveFold, onRemove, onDra
       }}
     >
       <span
-        className="text-[9px] font-bold w-4 text-center shrink-0 tabular-nums"
+        className="text-[12px] font-bold w-4 text-center shrink-0 tabular-nums"
         style={{ fontFamily: 'var(--font-league-spartan)', color: isAboveFold ? '#370E4D' : '#CDCDCD' }}
       >
         {index + 1}
       </span>
-      <GripVertical className="w-3 h-3 text-[#D4D4D4] shrink-0" />
+      <GripVertical className="w-3 h-3 text-[#767676] shrink-0" />
       <div className="w-8 h-8 rounded-md bg-[#F0F0EB] flex-shrink-0 overflow-hidden">
         {img
           ? <img src={img} alt="" className="w-full h-full object-cover" />
           : <div className="w-full h-full" />}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold text-[#0A0A0A] truncate leading-tight"
+        <p className="text-[12px] font-semibold text-[#0A0A0A] truncate leading-tight"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {product?.name ?? '—'}
         </p>
-        <p className="text-[10px] text-[#9B9B9B] truncate mt-0.5"
+        <p className="text-[12px] text-[#6B6B6B] truncate mt-0.5"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {product?.brandName}
         </p>
       </div>
       <button
         onClick={onRemove}
-        className="w-5 h-5 rounded flex items-center justify-center transition-colors duration-150 shrink-0 hover:bg-rose-50 group/rm"
+        className="w-5 h-5 rounded flex items-center justify-center transition-colors duration-150 shrink-0 hover:bg-[#8B1E3F]/6 group/rm"
       >
-        <X className="w-3 h-3 text-[#CDCDCD] group-hover/rm:text-rose-400 transition-colors" />
+        <X className="w-3 h-3 text-[#767676] group-hover/rm:text-[#8B1E3F] transition-colors" />
       </button>
     </div>
   )
@@ -160,9 +160,9 @@ function DropZoneEmpty() {
   return (
     <div className="flex flex-col items-center justify-center h-full py-12 text-center px-4">
       <div className="w-10 h-10 rounded-xl border-2 border-dashed border-[#E8E8E8] flex items-center justify-center mb-3">
-        <Plus className="w-4 h-4 text-[#CDCDCD]" />
+        <Plus className="w-4 h-4 text-[#767676]" />
       </div>
-      <p className="text-[11px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+      <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         Produkte hierher ziehen oder links anklicken
       </p>
     </div>
@@ -193,22 +193,22 @@ function TopDesignerPicker({ brandNames }: { brandNames: string[] }) {
   return (
     <div className="rounded-xl p-5" style={{ background: 'white', border: '1px solid #E8E8E8' }}>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0A0A0A]"
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0A0A0A]"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Top Designer
         </p>
-        <span className="text-[10px] text-[#9B9B9B] tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="text-[12px] text-[#6B6B6B] tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {selected.length}/{MAX_TOP_DESIGNERS}
         </span>
       </div>
-      <p className="text-[10px] text-[#9B9B9B] mb-4" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+      <p className="text-[12px] text-[#6B6B6B] mb-4" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         Wähle bis zu {MAX_TOP_DESIGNERS} Marken für die Top-Designer-Auswahl auf /marken.
       </p>
 
       <div className="flex flex-wrap gap-2 mb-4">
         {brandNames.length === 0
           ? (
-            <p className="text-[11px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Keine Marken verfügbar.
             </p>
           )
@@ -220,7 +220,7 @@ function TopDesignerPicker({ brandNames }: { brandNames: string[] }) {
                 key={name}
                 onClick={() => toggle(name)}
                 disabled={disabled}
-                className="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-3.5 py-1.5 rounded-lg text-[12px] font-semibold border transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   fontFamily: 'var(--font-league-spartan)',
                   background: isSelected ? '#370E4D' : 'white',
@@ -235,13 +235,13 @@ function TopDesignerPicker({ brandNames }: { brandNames: string[] }) {
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <p className="flex items-center gap-1.5 text-[10px] text-amber-700" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="flex items-center gap-1.5 text-[12px] text-[#7A5C1E]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           <AlertTriangle className="w-3 h-3 shrink-0" />
           Nur Vorschau in diesem Browser — ohne Backend-Feld sehen echte Besucher diese Auswahl nicht.
         </p>
         <button
           onClick={save}
-          className="flex items-center gap-2 h-8 px-4 rounded-lg text-[11px] font-semibold shrink-0 transition-all duration-200"
+          className="flex items-center gap-2 h-8 px-4 rounded-lg text-[12px] font-semibold shrink-0 transition-all duration-200"
           style={{
             fontFamily: 'var(--font-league-spartan)',
             background: saved ? '#1A5A3C' : '#370E4D',
@@ -386,7 +386,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
           <button
             key={t.id}
             onClick={() => setSection(t.id)}
-            className="px-5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-200"
+            className="px-5 py-1.5 rounded-lg text-[12px] font-semibold transition-all duration-200"
             style={{
               fontFamily: 'var(--font-league-spartan)',
               letterSpacing: '0.06em',
@@ -401,14 +401,14 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
 
       {/* Segment selector (recommendations only) */}
       {section === 'trendy' && (
-        <p className="text-[10px] text-[#9B9B9B] uppercase tracking-[0.1em]"
+        <p className="text-[12px] text-[#6B6B6B] uppercase tracking-[0.1em]"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Erscheint ganz oben auf /trendy
         </p>
       )}
 
       {section === 'cartUpsell' && (
-        <p className="text-[10px] text-[#9B9B9B] uppercase tracking-[0.1em]"
+        <p className="text-[12px] text-[#6B6B6B] uppercase tracking-[0.1em]"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Erscheint im Warenkorb unter „Empfohlen für dich“
         </p>
@@ -421,7 +421,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
               <button
                 key={s.id}
                 onClick={() => setSegment(s.id)}
-                className="px-3.5 py-1.5 rounded-lg text-[10px] font-semibold border transition-all duration-150"
+                className="px-3.5 py-1.5 rounded-lg text-[12px] font-semibold border transition-all duration-150"
                 style={{
                   fontFamily: 'var(--font-league-spartan)',
                   letterSpacing: '0.08em',
@@ -440,7 +440,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
             ))}
           </div>
           {currentSegment && (
-            <p className="text-[10px] text-[#9B9B9B] uppercase tracking-[0.1em]"
+            <p className="text-[12px] text-[#6B6B6B] uppercase tracking-[0.1em]"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {currentSegment.desc}
             </p>
@@ -454,10 +454,10 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
         {/* ── Left: Available products ── */}
         <div className="flex-1 flex flex-col gap-3 min-w-0">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#6B6B6B]"
+            <p className="text-[12px] uppercase tracking-[0.06em] font-semibold text-[#6B6B6B]"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Alle Produkte
-              <span className="ml-1.5 text-[#9B9B9B] font-normal">{available.length}</span>
+              <span className="ml-1.5 text-[#6B6B6B] font-normal">{available.length}</span>
             </p>
           </div>
 
@@ -474,7 +474,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
             {available.length === 0
               ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <p className="text-[11px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Keine Produkte gefunden
                   </p>
                 </div>
@@ -498,12 +498,12 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
         {/* ── Right: Curated selection ── */}
         <div className="w-[300px] flex-shrink-0 flex flex-col gap-3">
           <div className="flex items-center justify-between h-5">
-            <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#6B6B6B]"
+            <p className="text-[12px] uppercase tracking-[0.06em] font-semibold text-[#6B6B6B]"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Kuratierte Auswahl
-              <span className="ml-1.5 text-[#9B9B9B] font-normal">{selectedProducts.length}</span>
+              <span className="ml-1.5 text-[#6B6B6B] font-normal">{selectedProducts.length}</span>
               {selectedIds.length > selectedProducts.length && (
-                <span className="ml-1.5 text-[#9B9B9B] font-normal normal-case tracking-normal">
+                <span className="ml-1.5 text-[#6B6B6B] font-normal normal-case tracking-normal">
                   (+{selectedIds.length - selectedProducts.length} ausgeblendet, bleiben gespeichert)
                 </span>
               )}
@@ -511,7 +511,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
             {selectedIds.length > 0 && (
               <button
                 onClick={clearAll}
-                className="flex items-center gap-1 text-[10px] text-[#9B9B9B] hover:text-rose-500 transition-colors duration-150"
+                className="flex items-center gap-1 text-[12px] text-[#6B6B6B] hover:text-[#8B1E3F] transition-colors duration-150"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 <Trash2 className="w-3 h-3" /> Alle entfernen
@@ -524,13 +524,13 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
             <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md"
               style={{ background: 'rgba(55,14,77,0.07)', border: '1px solid rgba(55,14,77,0.15)' }}>
               <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: '#370E4D' }} />
-              <span className="text-[9px] font-semibold uppercase tracking-[0.1em]"
+              <span className="text-[12px] font-semibold uppercase tracking-[0.1em]"
                 style={{ fontFamily: 'var(--font-league-spartan)', color: '#370E4D' }}>
                 Direkt sichtbar (1–{fold})
               </span>
             </span>
             {selectedProducts.length > fold && (
-              <span className="text-[9px] text-[#9B9B9B]"
+              <span className="text-[12px] text-[#6B6B6B]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 +{selectedProducts.length - fold} {section === 'cartUpsell' ? 'als Ersatz' : 'auf Klick'}
               </span>
@@ -567,7 +567,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
                       {i === fold - 1 && selectedProducts.length > fold && (
                         <div className="flex items-center gap-2 py-1.5 px-1">
                           <div className="flex-1 h-px" style={{ background: '#E8E8E8' }} />
-                          <span className="text-[9px] uppercase tracking-[0.14em] text-[#9B9B9B] shrink-0"
+                          <span className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] shrink-0"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             {section === 'cartUpsell' ? 'Ersatz, falls oben etwas fehlt' : 'nur auf „Weitere anzeigen“'}
                           </span>
@@ -586,7 +586,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
       {/* Save footer */}
       <div className="flex items-center justify-end gap-4 pt-2">
         {typeof saveState === 'object' && (
-          <p role="alert" className="flex items-center gap-1.5 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <p role="alert" className="flex items-center gap-1.5 text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             Nicht gespeichert: {saveState.error}
           </p>
@@ -594,7 +594,7 @@ function CurationEditor({ initial, approved }: { initial: CurationData; approved
         <button
           onClick={save}
           disabled={saving}
-          className="flex items-center gap-2 h-9 px-5 rounded-xl text-[11px] font-semibold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 h-9 px-5 rounded-xl text-[12px] font-semibold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{
             fontFamily: 'var(--font-league-spartan)',
             letterSpacing: '0.06em',
@@ -636,7 +636,7 @@ export default function Storefront({ products }: { products: AdminApiProduct[] }
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Schaufenster"
+       
         title="Sortiment"
         italicTitle="kuratieren."
         noBorder
@@ -647,12 +647,12 @@ export default function Storefront({ products }: { products: AdminApiProduct[] }
       {curation ? (
         <CurationEditor initial={curation} approved={approved} />
       ) : loadFailed ? (
-        <p role="alert" className="flex items-center gap-1.5 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p role="alert" className="flex items-center gap-1.5 text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           Gespeicherte Auswahl konnte nicht geladen werden. Bitte Seite neu laden.
         </p>
       ) : (
-        <p className="text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Auswahl wird geladen…
         </p>
       )}

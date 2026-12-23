@@ -96,10 +96,10 @@ export default function Withdrawals() {
 
       {loadError && (
         <div className="flex items-center justify-between gap-4 px-4 py-3 border border-[#8B1E3F]/30 bg-[#8B1E3F]/5">
-          <p className="text-[12px]" style={{ ...FONT, color: '#8B1E3F' }}>{loadError}</p>
+          <p className="text-[13px]" style={{ ...FONT, color: '#8B1E3F' }}>{loadError}</p>
           <button
             onClick={() => load(pageRef.current)}
-            className="text-[11px] underline underline-offset-4"
+            className="text-[12px] underline underline-offset-4"
             style={{ ...FONT, color: '#8B1E3F' }}
           >
             Erneut laden
@@ -130,39 +130,39 @@ export default function Withdrawals() {
                     className="border-t border-[#F0F0EB] align-top"
                     style={r.refundOpen ? { background: '#FFF7ED' } : undefined}
                   >
-                    <TD className="whitespace-nowrap text-[12px]">{formatReceivedAt(r.receivedAt)}</TD>
+                    <TD className="whitespace-nowrap text-[13px]">{formatReceivedAt(r.receivedAt)}</TD>
                     <TD className="whitespace-nowrap font-medium">{r.orderNumber}</TD>
-                    <TD className="text-[12px]">{r.email}</TD>
+                    <TD className="text-[13px]">{r.email}</TD>
                     <TD>
                       <ul className="space-y-1.5">
                         {r.items.map(it => (
-                          <li key={it.itemId} className="text-[12px] leading-[1.5]" style={{ color: '#2D2D2D' }}>
+                          <li key={it.itemId} className="text-[13px] leading-[1.5]" style={{ color: '#2D2D2D' }}>
                             {it.quantity > 1 ? `${it.quantity} × ` : ''}{it.productName}
                             <span style={{ color: '#6B6B6B' }}>
                               {` · ${it.brandName}`}
                               {(it.size || it.color) ? ` · ${[it.color, it.size].filter(Boolean).join(' / ')}` : ''}
                             </span>
-                            <span className="block text-[11px]" style={{ color: '#6B6B6B' }}>{adminItemStatusText(it)}</span>
+                            <span className="block text-[12px]" style={{ color: '#6B6B6B' }}>{adminItemStatusText(it)}</span>
                           </li>
                         ))}
                       </ul>
                     </TD>
-                    <TD className="text-[12px] max-w-[220px]">
-                      {r.note ? r.note : <span style={{ color: '#C9C9C9' }}>—</span>}
+                    <TD className="text-[13px] max-w-[220px]">
+                      {r.note ? r.note : <span style={{ color: '#767676' }}>—</span>}
                     </TD>
                     <TD>
                       {r.refundOpen && (
                         <button
                           onClick={() => setConfirmId(r.declarationId)}
                           disabled={busy}
-                          className="inline-flex items-center h-8 px-3 text-[11px] font-medium border transition-all duration-200 ease-out-quart disabled:opacity-40 hover:bg-[#370E4D] hover:text-white"
+                          className="inline-flex items-center h-8 px-3 text-[12px] font-medium border transition-all duration-200 ease-out-quart disabled:opacity-40 hover:bg-[#370E4D] hover:text-white"
                           style={{ borderColor: '#370E4D', color: '#370E4D' }}
                         >
                           Erstatten
                         </button>
                       )}
                       {rowErrors[r.declarationId] && (
-                        <p className="text-[11px] mt-2 leading-[1.5] max-w-[220px]" style={{ color: '#8B1E3F' }}>
+                        <p className="text-[12px] mt-2 leading-[1.5] max-w-[220px]" style={{ color: '#8B1E3F' }}>
                           {rowErrors[r.declarationId]}
                         </p>
                       )}
@@ -180,7 +180,7 @@ export default function Withdrawals() {
           <button
             onClick={loadMore}
             disabled={loadingMore}
-            className="h-9 px-5 text-[12px] border border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] transition-all duration-200 disabled:opacity-40"
+            className="h-9 px-5 text-[13px] border border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] transition-all duration-200 disabled:opacity-40"
             style={FONT}
           >
             {loadingMore ? 'Wird geladen…' : 'Mehr laden'}
@@ -189,7 +189,7 @@ export default function Withdrawals() {
       )}
 
       {openCount > 0 && (
-        <p className="text-[10.5px]" style={{ ...FONT, color: '#9B9B9B' }}>
+        <p className="text-[12px]" style={{ ...FONT, color: '#6B6B6B' }}>
           {openCount} Widerruf{openCount > 1 ? 'e' : ''} mit offener Erstattung.
         </p>
       )}
@@ -205,7 +205,7 @@ export default function Withdrawals() {
           onSubmit={refund}
           onClose={busy ? () => {} : () => setConfirmId(null)}
         >
-          <p className="text-[13px] leading-[1.6]" style={{ ...FONT, color: '#2D2D2D' }}>
+          <p className="text-[14px] leading-[1.6]" style={{ ...FONT, color: '#2D2D2D' }}>
             {withdrawalCopy.admin.refundConfirm}
           </p>
         </ActionDialog>

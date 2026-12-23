@@ -33,15 +33,15 @@ export default function BrandVatCheck({ brand, onUpdated }: { brand: AdminBrand;
 
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+      <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
         style={{ fontFamily: 'var(--font-league-spartan)' }}>USt-IdNr.-Prüfung</p>
-      <p className="text-[12px] text-[#0A0A0A] mb-2">
+      <p className="text-[13px] text-[#0A0A0A] mb-2">
         {brand.vatIdVerifiedAt ? `Zuletzt geprüft: ${formatReceivedAt(brand.vatIdVerifiedAt)}` : 'Noch nicht geprüft'}
       </p>
       <button
         onClick={verify}
         disabled={verifying}
-        className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#370E4D] border border-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-50 inline-flex items-center gap-2"
+        className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-[#370E4D] border border-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-50 inline-flex items-center gap-2"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {verifying && (
@@ -49,11 +49,11 @@ export default function BrandVatCheck({ brand, onUpdated }: { brand: AdminBrand;
         )}
         {verifying ? 'Prüfe …' : 'USt-IdNr. prüfen'}
       </button>
-      {notice && <p role="status" className="text-[11px] text-[#7A5C1E] mt-2">{notice}</p>}
+      {notice && <p role="status" className="text-[12px] text-[#7A5C1E] mt-2">{notice}</p>}
       {brand.vatIdVerificationResult && (
         <details className="mt-2">
-          <summary className="text-[11px] text-[#6B6B6B] cursor-pointer">Rohantwort</summary>
-          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] text-[#2D2D2D] bg-[#F5F5F0] p-2 rounded">{brand.vatIdVerificationResult}</pre>
+          <summary className="text-[12px] text-[#6B6B6B] cursor-pointer">Rohantwort</summary>
+          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[12px] text-[#2D2D2D] bg-[#F5F5F0] p-2 rounded">{brand.vatIdVerificationResult}</pre>
         </details>
       )}
     </div>

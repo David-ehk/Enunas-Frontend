@@ -61,17 +61,17 @@ export default function SafetyIncomplete() {
             <div key={g.brandId} className="px-5 py-5">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div>
-                  <p className="text-[13px] font-semibold text-[#0A0A0A]" style={font}>{g.brandName}</p>
-                  <p className="text-[11px] text-[#6B6B6B]" style={font}>
+                  <p className="text-[14px] font-semibold text-[#0A0A0A]" style={font}>{g.brandName}</p>
+                  <p className="text-[12px] text-[#6B6B6B]" style={font}>
                     {g.reminderSentAt ? `Letzte Erinnerung: ${formatReceivedAt(g.reminderSentAt)}` : 'noch nicht erinnert'}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  {errors[g.brandId] && <span className="text-[11px] text-[#8B1E3F]" style={font}>{errors[g.brandId]}</span>}
+                  {errors[g.brandId] && <span className="text-[12px] text-[#8B1E3F]" style={font}>{errors[g.brandId]}</span>}
                   <button
                     onClick={() => remind(g.brandId)}
                     disabled={sending === g.brandId}
-                    className="h-8 px-4 text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                    className="h-8 px-4 text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                     style={{ ...font, background: '#370E4D' }}
                   >
                     {sending === g.brandId ? 'Sendet…' : 'Erinnerung senden'}

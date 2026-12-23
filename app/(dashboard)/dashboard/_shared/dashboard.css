@@ -1,0 +1,53 @@
+/* Shared look of the admin and brand portals. Everything is scoped to .dash, so the
+   storefront and the login pages stay untouched. */
+.dash {
+  /* next/font registers the serif under a generated name. Asking for 'Cormorant Garamond'
+     directly only works on machines that have the font installed. */
+  --font-cormorant: var(--font-Cormorant-Garamond);
+  font-family: var(--font-league-spartan), sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--enunas-black, #0A0A0A);
+}
+
+/* Only page titles use the serif; globals.css gives it to every heading. */
+.dash :is(h2, h3, h4) { font-family: var(--font-league-spartan), sans-serif; }
+
+/* Square corners like the storefront. rounded-full (avatars, dots, counters) stays round. */
+.dash :is(.rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded) {
+  border-radius: 0;
+}
+
+.dash :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #370E4D;
+  outline-offset: 2px;
+}
+.dash-nav :is(button, a):focus-visible {
+  outline-color: #FFFFFF;
+  outline-offset: -2px;
+}
+
+.dash :is(button, select, summary):not(:disabled) { cursor: pointer; }
+
+/* Phones scroll a table sideways inside its card instead of crushing the columns. */
+@media (max-width: 1023px) {
+  .dash .overflow-x-auto > table { min-width: 720px; }
+}
+
+@keyframes dashDrawerIn {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+.dash-drawer { animation: dashDrawerIn 300ms var(--ease-out-expo) both; }
+
+@keyframes dashPageIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* Opacity only: a transform here would trap the fixed dialogs inside the page area. */
+.dash-page { animation: dashPageIn 300ms var(--ease-out-quart); }
+
+@keyframes dashBarIn {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.dash-bar { transform-origin: left; animation: dashBarIn 800ms var(--ease-out-expo) both; }

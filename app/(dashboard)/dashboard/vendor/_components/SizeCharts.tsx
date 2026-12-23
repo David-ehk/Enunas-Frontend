@@ -47,7 +47,7 @@ export default function SizeCharts() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Größen"
         italicTitle="tabellen"
         joined
@@ -77,9 +77,9 @@ export default function SizeCharts() {
 
       {view.mode === 'list' && (
         <VCard eyebrow="Deine Tabellen" title={`${charts.length} Größentabelle${charts.length === 1 ? '' : 'n'}`} flush>
-          {actionError && <p role="alert" className="px-5 py-3 text-[12px] text-[#8B1E3F]">{actionError}</p>}
+          {actionError && <p role="alert" className="px-5 py-3 text-[13px] text-[#8B1E3F]">{actionError}</p>}
           {loading ? <Loader /> : error ? (
-            <p role="alert" className="px-5 py-6 text-[12px] text-[#8B1E3F]">{error}</p>
+            <p role="alert" className="px-5 py-6 text-[13px] text-[#8B1E3F]">{error}</p>
           ) : charts.length === 0 ? (
             <EmptyState message="Noch keine Größentabelle. Lege eine an oder lies deine vorhandene mit KI ein." />
           ) : (

@@ -83,7 +83,7 @@ export function LookPicker({
 
   return (
     <>
-      <p className="text-[12px] text-[#6B6B6B] leading-relaxed" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+      <p className="text-[13px] text-[#6B6B6B] leading-relaxed" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         Wähle bis zu {MAX_LOOK_PRODUCTS} Produkte, die zu diesem Produkt passen. Sie erscheinen auf der
         Produktseite unter „Vervollständige den Look“. Ohne Auswahl zeigt die Seite automatisch
         Produkte aus derselben Kategorie.
@@ -96,7 +96,7 @@ export function LookPicker({
           onChange={e => onEnabledChange(e.target.checked)}
           className="w-3.5 h-3.5 accent-[#370E4D] cursor-pointer"
         />
-        <span className="text-[12px] text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="text-[13px] text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Eigenen Look für dieses Produkt kuratieren
         </span>
       </label>
@@ -113,10 +113,10 @@ export function LookPicker({
               placeholder="Produkte durchsuchen…"
               style={{ fontFamily: 'var(--font-league-spartan)' }}
             />
-            <p className="text-[10px] uppercase tracking-[0.15em] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {selected.length}/{MAX_LOOK_PRODUCTS} gewählt
             </p>
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {visible.map(c => {
                 const isSelected = isLookSelected(selected, c.id)
                 const atMax = !isSelected && selected.length >= MAX_LOOK_PRODUCTS
@@ -134,14 +134,14 @@ export function LookPicker({
                     >
                       {coverImageUrl(c)
                         ? <img src={coverImageUrl(c)!} alt="" className="w-full h-full object-cover" />
-                        : <div className="w-full h-full flex items-center justify-center text-[9px] tracking-[0.15em] text-[#C0C0BC]">LEER</div>}
+                        : <div className="w-full h-full flex items-center justify-center text-[12px] tracking-[0.06em] text-[#767676]">LEER</div>}
                       {isSelected && (
                         <span className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center" style={{ background: '#370E4D' }}>
                           <Check className="w-3 h-3 text-white" />
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 text-[11px] text-[#2D2D2D] leading-tight line-clamp-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    <p className="mt-1.5 text-[12px] text-[#2D2D2D] leading-tight line-clamp-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       {c.name}
                     </p>
                   </button>

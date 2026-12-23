@@ -112,11 +112,11 @@ export function EntryFormPanel({
           </Field>
         </div>
       </div>
-      <p className="text-[11px] text-[#6B6B6B] -mt-2" style={FONT}>
+      <p className="text-[12px] text-[#6B6B6B] -mt-2" style={FONT}>
         Kein Wechselkurs-Abruf: den EUR-Betrag eintragen, den die Bank abgebucht hat.
       </p>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Field label="USt-Behandlung" className="col-span-3 sm:col-span-1">
           <select className={inputCls} value={f.vatTreatment} onChange={e => set('vatTreatment', e.target.value as VatTreatment)}>
             {VAT_TREATMENTS.map(t => <option key={t} value={t}>{VAT_LABELS[t].label}</option>)}
@@ -131,9 +131,9 @@ export function EntryFormPanel({
             value={f.vatAmount} onChange={e => set('vatAmount', e.target.value)} placeholder="nur bei Mischsätzen" />
         </Field>
       </div>
-      <p className="text-[11px] text-[#6B6B6B] -mt-2" style={FONT}>{VAT_LABELS[f.vatTreatment].hint}</p>
+      <p className="text-[12px] text-[#6B6B6B] -mt-2" style={FONT}>{VAT_LABELS[f.vatTreatment].hint}</p>
       {preview && amount !== null && (
-        <p className="text-[12px] text-[#0A0A0A] tabular-nums rounded-lg px-3 py-2" style={{ ...FONT, background: '#F5F5F0' }}>
+        <p className="text-[13px] text-[#0A0A0A] tabular-nums rounded-lg px-3 py-2" style={{ ...FONT, background: '#F5F5F0' }}>
           Gezählt: <strong className="font-semibold">{fmtMoney(preview.counted)}</strong>
           <span className="text-[#6B6B6B]"> (USt {fmtMoney(preview.vat)} {f.vatTreatment === 'REVERSE_CHARGE' ? 'zur Information, auf' : 'von'} {fmtMoney(amount)})</span>
         </p>
@@ -174,7 +174,7 @@ export function EntryFormPanel({
       <Field label="Notiz (optional)">
         <textarea rows={2} className={cn(inputCls, 'h-auto py-2 resize-y')} value={f.note} onChange={e => set('note', e.target.value)} />
       </Field>
-      <label className="flex items-start gap-2 text-[12px] text-[#2D2D2D] cursor-pointer" style={FONT}>
+      <label className="flex items-start gap-2 text-[13px] text-[#2D2D2D] cursor-pointer" style={FONT}>
         <input type="checkbox" className="mt-0.5 accent-[#370E4D]" checked={f.paidPrivately} onChange={e => set('paidPrivately', e.target.checked)} />
         <span>Privat bezahlt <span className="text-[#6B6B6B]">— zählt trotzdem voll; die steuerliche Behandlung klärt die Steuerberatung.</span></span>
       </label>
@@ -207,12 +207,12 @@ function HistoryPanel({ entry }: { entry: BusinessEntry }) {
         <li key={i} className="rounded-xl border border-[#E8E8E8] p-4" style={FONT}>
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <Badge tone={r.action === 'VOID' ? 'error' : r.action === 'EDIT' ? 'warn' : 'success'}>{ACTION_LABELS[r.action] ?? r.action}</Badge>
-            <span className="text-[11px] text-[#6B6B6B]">{fmtTs(r.changedAt)} · {r.adminEmail}</span>
+            <span className="text-[12px] text-[#6B6B6B]">{fmtTs(r.changedAt)} · {r.adminEmail}</span>
           </div>
-          {r.action === 'CREATE' ? <p className="text-[11px] text-[#6B6B6B]">Eintrag angelegt.</p>
-            : diffs[i].length === 0 ? <p className="text-[11px] text-[#6B6B6B]">Keine Feldänderung erkannt.</p> : (
-              <table className="w-full text-[11px]">
-                <thead><tr className="text-[#9B9B9B] text-left"><th className="font-normal py-1 pr-2">Feld</th><th className="font-normal py-1 pr-2">Vorher</th><th className="font-normal py-1">Nachher</th></tr></thead>
+          {r.action === 'CREATE' ? <p className="text-[12px] text-[#6B6B6B]">Eintrag angelegt.</p>
+            : diffs[i].length === 0 ? <p className="text-[12px] text-[#6B6B6B]">Keine Feldänderung erkannt.</p> : (
+              <table className="w-full text-[12px]">
+                <thead><tr className="text-[#6B6B6B] text-left"><th className="font-normal py-1 pr-2">Feld</th><th className="font-normal py-1 pr-2">Vorher</th><th className="font-normal py-1">Nachher</th></tr></thead>
                 <tbody>
                   {diffs[i].map(d => (
                     <tr key={d.field} className="border-t border-[#F5F5F0] align-top">
@@ -356,7 +356,7 @@ export default function BusinessEntries() {
             <option value="">Alle</option><option value="yes">Ja</option><option value="no">Nein</option>
           </select>
         </Field>
-        <label className="flex items-center gap-2 h-9 text-[12px] text-[#2D2D2D] cursor-pointer" style={FONT}>
+        <label className="flex items-center gap-2 h-9 text-[13px] text-[#2D2D2D] cursor-pointer" style={FONT}>
           <input type="checkbox" className="accent-[#370E4D]" checked={!!filters.includeVoided} onChange={e => setFilter('includeVoided', e.target.checked)} />
           Stornierte zeigen
         </label>
@@ -382,27 +382,27 @@ export default function BusinessEntries() {
                     <TableRow key={e.id} className={voided ? 'opacity-50' : undefined}>
                       <TD className="tabular-nums text-[#6B6B6B]">
                         {e.countingMonth}
-                        <p className="text-[10px] text-[#9B9B9B]">{e.entryDate}</p>
+                        <p className="text-[12px] text-[#6B6B6B]">{e.entryDate}</p>
                       </TD>
                       <TD>
                         <span className={cn('font-medium text-[#0A0A0A]', voided && 'line-through')}>{e.supplier}</span>
-                        {e.description && <p className="text-[11px] text-[#6B6B6B]">{e.description}</p>}
-                        {voided && <p className="text-[11px] text-[#8B1E3F]">Storniert: {e.voidReason}</p>}
+                        {e.description && <p className="text-[12px] text-[#6B6B6B]">{e.description}</p>}
+                        {voided && <p className="text-[12px] text-[#8B1E3F]">Storniert: {e.voidReason}</p>}
                       </TD>
                       <TD>
                         <div className="flex flex-wrap gap-1">
                           <Badge tone={e.type === 'INCOME' ? 'success' : 'info'}>{e.type === 'INCOME' ? 'Einnahme' : 'Kosten'}</Badge>
                           <Badge>{categoryLabel(e.category)}</Badge>
                         </div>
-                        {e.channel && <p className="text-[11px] text-[#6B6B6B] mt-1">{e.channel}{e.campaign ? ` · ${e.campaign}` : ''}</p>}
+                        {e.channel && <p className="text-[12px] text-[#6B6B6B] mt-1">{e.channel}{e.campaign ? ` · ${e.campaign}` : ''}</p>}
                       </TD>
                       <TD className="text-right tabular-nums">
                         {fmtMoney(e.amount)}
-                        {e.originalAmount !== null && e.originalCurrency && <p className="text-[10px] text-[#9B9B9B]">{e.originalAmount} {e.originalCurrency}</p>}
+                        {e.originalAmount !== null && e.originalCurrency && <p className="text-[12px] text-[#6B6B6B]">{e.originalAmount} {e.originalCurrency}</p>}
                       </TD>
                       <TD className="text-right tabular-nums font-semibold">{fmtMoney(e.countedAmount)}</TD>
-                      <TD className="text-[11px] text-[#6B6B6B]">{VAT_LABELS[e.vatTreatment]?.label ?? e.vatTreatment}<p>{e.vatRate} % · {fmtMoney(e.vatAmount)}</p></TD>
-                      <TD className="text-[11px] text-[#6B6B6B]">
+                      <TD className="text-[12px] text-[#6B6B6B]">{VAT_LABELS[e.vatTreatment]?.label ?? e.vatTreatment}<p>{e.vatRate} % · {fmtMoney(e.vatAmount)}</p></TD>
+                      <TD className="text-[12px] text-[#6B6B6B]">
                         {e.invoiceNumber && <p>Rg. {e.invoiceNumber}</p>}
                         {e.paidPrivately && <p>Privat bezahlt</p>}
                         {e.recurringCostId !== null && <p>Wiederkehrend bestätigt</p>}
@@ -435,7 +435,7 @@ export default function BusinessEntries() {
       {panel?.kind === 'void' && (
         <Drawer title="Eintrag stornieren" onClose={() => setPanel(null)} width={440}>
           <div className="space-y-4">
-            <p className="text-[12px] text-[#2D2D2D]" style={FONT}>
+            <p className="text-[13px] text-[#2D2D2D]" style={FONT}>
               <strong>{panel.entry.supplier}</strong> · {fmtMoney(panel.entry.amount)} · {panel.entry.countingMonth}
             </p>
             <Notice tone="info">Es gibt kein Löschen. Ein stornierter Eintrag lässt sich weder bearbeiten noch wiederherstellen — dafür einen neuen anlegen.</Notice>

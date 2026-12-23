@@ -47,7 +47,7 @@ function RecurringFormPanel({
           </select>
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Field label="Erwartet / Monat (EUR)" error={errors.expectedAmount}>
           <input inputMode="decimal" className={inputCls} value={f.expectedAmount} onChange={e => set('expectedAmount', e.target.value)} />
         </Field>
@@ -84,7 +84,7 @@ function RecurringFormPanel({
             onChange={e => { if (!(lastMonthLocked && !e.target.value)) set('lastMonth', e.target.value) }} />
         </Field>
       </div>
-      <label className="flex items-center gap-2 text-[12px] text-[#2D2D2D] cursor-pointer" style={FONT}>
+      <label className="flex items-center gap-2 text-[13px] text-[#2D2D2D] cursor-pointer" style={FONT}>
         <input type="checkbox" className="accent-[#370E4D]" checked={f.active} onChange={e => set('active', e.target.checked)} />
         Aktiv
       </label>
@@ -136,10 +136,10 @@ export default function BusinessRecurring() {
               <tbody>
                 {list.map(r => (
                   <TableRow key={r.id} className={r.active ? undefined : 'opacity-50'}>
-                    <TD className="font-medium text-[#0A0A0A]">{r.supplier}{r.description && <p className="text-[11px] font-normal text-[#6B6B6B]">{r.description}</p>}</TD>
-                    <TD><Badge>{categoryLabel(r.category)}</Badge>{r.channel && <p className="text-[11px] text-[#6B6B6B] mt-1">{r.channel}{r.campaign ? ` · ${r.campaign}` : ''}</p>}</TD>
+                    <TD className="font-medium text-[#0A0A0A]">{r.supplier}{r.description && <p className="text-[12px] font-normal text-[#6B6B6B]">{r.description}</p>}</TD>
+                    <TD><Badge>{categoryLabel(r.category)}</Badge>{r.channel && <p className="text-[12px] text-[#6B6B6B] mt-1">{r.channel}{r.campaign ? ` · ${r.campaign}` : ''}</p>}</TD>
                     <TD className="text-right tabular-nums">{fmtMoney(r.expectedAmount)}</TD>
-                    <TD className="text-[11px] text-[#6B6B6B]">{VAT_LABELS[r.vatTreatment]?.label ?? r.vatTreatment} · {r.vatRate} %</TD>
+                    <TD className="text-[12px] text-[#6B6B6B]">{VAT_LABELS[r.vatTreatment]?.label ?? r.vatTreatment} · {r.vatRate} %</TD>
                     <TD className="tabular-nums text-[#6B6B6B]">{r.firstMonth} – {r.lastMonth ?? 'offen'}</TD>
                     <TD><Badge tone={r.active ? 'success' : 'info'}>{r.active ? 'Aktiv' : 'Inaktiv'}</Badge></TD>
                     <TD><Button variant="ghost" title="Bearbeiten" onClick={() => setPanel({ editing: r })}><Pencil className="w-3.5 h-3.5" /></Button></TD>

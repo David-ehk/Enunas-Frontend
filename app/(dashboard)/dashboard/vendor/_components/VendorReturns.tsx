@@ -65,28 +65,28 @@ function ReturnCard({ r, onConfirmReceipt, busy, error }: {
       <div className="px-6 pt-4 pb-3 border-b border-[#E8E8E8]">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-[13px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A' }}>
+            <p className="text-[14px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A' }}>
               {r.returnNumber}
             </p>
-            <p className="text-[11px] mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+            <p className="text-[12px] mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
               {r.orderNumber ? `Bestellung ${r.orderNumber}` : r.orderId ? `Bestellung #${String(r.orderId).slice(0, 8).toUpperCase()}` : '—'}
               {r.requestedAt ? ` · ${fmt(r.requestedAt)}` : ''}
             </p>
           </div>
           <VStatus tone={tone}>{label}</VStatus>
         </div>
-        <div className="mt-3">
+        <div className="mt-3 overflow-x-auto">
           <ReturnTimeline status={r.status} />
         </div>
       </div>
 
       {nextStep && (
         <div className="px-6 py-3 border-b border-[#E8E8E8]" style={{ background: '#FAFAF8' }}>
-          <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-1"
-            style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+          <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-1"
+            style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
             Nächster Schritt
           </p>
-          <p className="text-[12px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+          <p className="text-[13px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
             {nextStep}
           </p>
         </div>
@@ -94,21 +94,21 @@ function ReturnCard({ r, onConfirmReceipt, busy, error }: {
 
       <div className="px-6 py-4 grid md:grid-cols-2 gap-6">
         <div>
-          <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-2"
-            style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+          <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-2"
+            style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
             Artikel
           </p>
           {r.lines.length === 0 ? (
-            <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#C9C9C9' }}>—</p>
+            <p className="text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#767676' }}>—</p>
           ) : (
             <ul className="space-y-2">
               {r.lines.map((it) => (
-                <li key={it.id} className="flex items-center gap-2.5 text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+                <li key={it.id} className="flex items-center gap-2.5 text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
                   <OrderItemThumb src={it.imageUrl} alt={itemLabel(it)} width={30} />
                   <span>
                     {it.quantityReturned}× {itemLabel(it)}
                     {it.quantityReturned < it.quantity && (
-                      <span style={{ color: '#9B9B9B' }}>{` (${it.quantityReturned} von ${it.quantity})`}</span>
+                      <span style={{ color: '#6B6B6B' }}>{` (${it.quantityReturned} von ${it.quantity})`}</span>
                     )}
                   </span>
                 </li>
@@ -120,27 +120,27 @@ function ReturnCard({ r, onConfirmReceipt, busy, error }: {
               <button
                 onClick={() => onConfirmReceipt(r)}
                 disabled={busy}
-                className="h-9 px-4 text-[11px] font-medium uppercase tracking-[0.12em] text-white transition-colors duration-200 disabled:opacity-50"
+                className="h-9 px-4 text-[12px] font-medium uppercase tracking-[0.06em] text-white transition-colors duration-200 disabled:opacity-50"
                 style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
               >
                 {busy ? 'Wird gespeichert…' : 'Ware erhalten'}
               </button>
               {error && (
-                <p className="text-[11px] mt-2" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>{error}</p>
+                <p className="text-[12px] mt-2" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>{error}</p>
               )}
             </div>
           )}
           {r.reason && (
-            <div className="mt-3">
-              <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-1"
-                style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+            <div className="mt-3 overflow-x-auto">
+              <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-1"
+                style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
                 Grund
               </p>
-              <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+              <p className="text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
                 {REASON_LABELS[String(r.reason)] ?? r.reason}
               </p>
               {r.description && (
-                <p style={{ fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', fontWeight: 300, fontSize: 12, color: '#9B9B9B', marginTop: 2 }}>
+                <p style={{ fontFamily: 'var(--font-cormorant)', fontStyle: 'italic', fontWeight: 300, fontSize: 13, color: '#6B6B6B', marginTop: 2 }}>
                   {r.description}
                 </p>
               )}
@@ -152,54 +152,54 @@ function ReturnCard({ r, onConfirmReceipt, busy, error }: {
             this must keep showing what was current when the return was created. */}
         <div>
           <div className="flex items-baseline gap-2 mb-2">
-            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium"
-              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+            <p className="text-[12px] uppercase tracking-[0.06em] font-medium"
+              style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
               Lieferadresse
             </p>
-            <span className="text-[9px] uppercase tracking-[0.12em] px-1.5 py-0.5 border"
+            <span className="text-[12px] uppercase tracking-[0.06em] px-1.5 py-0.5 border"
               style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B', borderColor: '#E8E8E8', background: '#FAFAF8' }}>
               Snapshot · schreibgeschützt
             </span>
           </div>
           {r.shipToAddress ? (
-            <p className="text-[12px] whitespace-pre-line leading-[1.6]"
+            <p className="text-[13px] whitespace-pre-line leading-[1.6]"
               style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
               {r.shipToAddress}
             </p>
           ) : (
-            <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#C9C9C9' }}>
+            <p className="text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#767676' }}>
               Keine Adresse übermittelt.
             </p>
           )}
-          <p className="text-[10.5px] mt-2 leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+          <p className="text-[12px] mt-2 leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
             Eingefroren bei Erstellung der Retoure. Änderungen an deiner Retourenadresse
             wirken sich nur auf neue Retouren aus.
           </p>
 
           <div className="mt-4 pt-4 border-t border-[#E8E8E8]">
-            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-2"
-              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+            <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-2"
+              style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
               Sendung des Kunden
             </p>
             {r.customerTrackingNumber ? (
-              <div className="space-y-0.5 text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+              <div className="space-y-0.5 text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
                 {r.customerCarrier && <p>Versanddienst: {r.customerCarrier}</p>}
                 <p>Sendungsnummer: <span className="font-mono">{r.customerTrackingNumber}</span></p>
               </div>
             ) : (
-              <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#C9C9C9' }}>
+              <p className="text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#767676' }}>
                 Noch keine Sendungsnummer angegeben.
               </p>
             )}
           </div>
 
           <div className="mt-4 pt-4 border-t border-[#E8E8E8]">
-            <p className="text-[9.5px] uppercase tracking-[0.18em] font-medium mb-2"
-              style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+            <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-2"
+              style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
               Retourenlabel
             </p>
             {hasLabel ? (
-              <div className="space-y-0.5 text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+              <div className="space-y-0.5 text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
                 <p style={{ color: '#1A5A3C' }}>Label hochgeladen</p>
                 {r.labelCarrier && <p>Versanddienst: {r.labelCarrier}</p>}
                 {r.labelTrackingNumber && <p>Sendungsnummer: {r.labelTrackingNumber}</p>}
@@ -246,7 +246,7 @@ export default function VendorReturns() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Retouren"
         sub="Jede Retoure gehört zu deiner Marke und hat ihren eigenen Ablauf."
       />
@@ -260,7 +260,7 @@ export default function VendorReturns() {
 
       {error && (
         <div className="bg-white border px-6 py-4" style={{ borderColor: '#FDBA74', background: '#FFF7ED' }}>
-          <p className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9A3412' }}>{error}</p>
+          <p className="text-[13px]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9A3412' }}>{error}</p>
         </div>
       )}
 

@@ -7,19 +7,19 @@ import type { ApiOrder, RefundPreview } from '@/types/api'
 import { ActionDialog, fmtEur } from './shared'
 import { releaseTotal } from '@/lib/returnShipment'
 
-const LABEL = 'text-[9.5px] uppercase tracking-[0.18em] font-medium'
+const LABEL = 'text-[12px] uppercase tracking-[0.06em] font-medium'
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
 /** Items, shipping and total of one brand return, exactly as the backend will (or did) refund them. */
 export function RefundPreviewBreakdown({ preview, total }: { preview: RefundPreview; total?: number }) {
   return (
-    <div className="space-y-2 text-[12px]" style={{ ...FONT, color: '#2D2D2D' }}>
+    <div className="space-y-2 text-[13px]" style={{ ...FONT, color: '#2D2D2D' }}>
       <ul className="space-y-1.5">
         {preview.lines.map(l => (
           <li key={l.orderItemId} className="flex items-baseline justify-between gap-4">
             <span>
               {l.unitsReturned} von {l.unitsOrdered} · {l.productName}
-              {(l.color || l.size) && <span style={{ color: '#9B9B9B' }}>{` — ${[l.color, l.size].filter(Boolean).join(' / ')}`}</span>}
+              {(l.color || l.size) && <span style={{ color: '#6B6B6B' }}>{` — ${[l.color, l.size].filter(Boolean).join(' / ')}`}</span>}
             </span>
             <span className="tabular-nums shrink-0">{fmtEur(l.amount)}</span>
           </li>
@@ -112,10 +112,10 @@ export default function RefundReleaseDialog({
       onClose={submitting ? () => {} : onClose}
     >
       {preview ? <RefundPreviewBreakdown preview={preview} total={total ?? undefined} /> : !loadError && (
-        <p className="text-[12px]" style={{ ...FONT, color: '#9B9B9B' }}>Vorschau wird geladen…</p>
+        <p className="text-[13px]" style={{ ...FONT, color: '#6B6B6B' }}>Vorschau wird geladen…</p>
       )}
       {canAddPostage && (
-        <label className="flex items-start gap-2.5 cursor-pointer text-[12px]" style={{ ...FONT, color: '#2D2D2D' }}>
+        <label className="flex items-start gap-2.5 cursor-pointer text-[13px]" style={{ ...FONT, color: '#2D2D2D' }}>
           <input
             type="checkbox"
             checked={includePostage}
@@ -124,7 +124,7 @@ export default function RefundReleaseDialog({
           />
           <span>
             Rücksendekosten des Kunden erstatten (+{fmtEur(preview.postageClaimed!)})
-            <span className="block text-[11px] mt-0.5" style={{ color: '#9B9B9B' }}>
+            <span className="block text-[12px] mt-0.5" style={{ color: '#6B6B6B' }}>
               Nur bei beschädigter, defekter oder abweichender Ware. Du entscheidest.
             </span>
           </span>
@@ -132,14 +132,14 @@ export default function RefundReleaseDialog({
       )}
       {mode === 'override' && preview && (
         <div>
-          <p className={`${LABEL} mb-1`} style={{ ...FONT, color: '#9B9B9B' }}>Grund *</p>
+          <p className={`${LABEL} mb-1`} style={{ ...FONT, color: '#6B6B6B' }}>Grund *</p>
           <textarea
             value={reason}
             onChange={e => setReason(e.target.value)}
             maxLength={500}
             rows={2}
             placeholder="z. B. Kunde hat Einlieferungsbeleg"
-            className="w-full text-[12px] border border-[#E8E8E8] px-2.5 py-2 focus:outline-none focus:border-[#370E4D]/50 resize-none"
+            className="w-full text-[13px] border border-[#E8E8E8] px-2.5 py-2 focus:outline-none focus:border-[#370E4D]/50 resize-none"
             style={FONT}
           />
         </div>

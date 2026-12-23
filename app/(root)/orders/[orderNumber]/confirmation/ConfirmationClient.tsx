@@ -229,19 +229,16 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   // Refunded (paid then cancelled) also clears because the customer won't reorder the same items.
   useEffect(() => {
     if (outcome !== 'confirmed' && outcome !== 'failed' && outcome !== 'refunded') return
-    if (takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) && outcome === 'confirmed') {
+    // True only once per checkout: clearCart changes on every cart render, so clearing without this
+    // guard would re-run the effect endlessly, and an old order link would wipe a newer cart.
+    if (takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) && outcome !== 'failed') {
       // An Apple Pay cart may already have been emptied while pending; spare what came after.
       if (!wasCartEmptied(mainOrder?.orderNumber ?? orderNumber)) clearCart()
-      // takePendingCheckout answers true only once per checkout, so a reload counts no second sale.
-      trackPurchase(mainOrder?.total ?? 0, mainOrder?.items?.reduce((n, i) => n + i.quantity, 0) ?? 0)
+      // A reload counts no second sale, and a refunded order counts none.
+      if (outcome === 'confirmed') trackPurchase(mainOrder?.total ?? 0, mainOrder?.items?.reduce((n, i) => n + i.quantity, 0) ?? 0)
     }
     // The offer is redeemed once its order is paid, so the checkout must stop sending it.
     if (outcome === 'confirmed' && mainOrder?.upsellOfferId != null) forgetAppliedOffer(mainOrder.upsellOfferId)
-    if (outcome === 'refunded') {
-      // Refunded order: clear the cart since the customer won't reorder these items.
-      clearCart()
-      takePendingCheckout(mainOrder?.orderNumber ?? orderNumber) // Forget the hand-off.
-    }
   }, [outcome, mainOrder, orderNumber, clearCart])
 
   const offerOrderNumber = mainOrder?.orderNumber ?? orderNumber

@@ -29,7 +29,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
         {(Object.keys(options) as T[]).map(k => (
           <button
             key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-            className="flex-1 py-2 px-2 border text-[11px] font-medium transition-colors duration-150"
+            className="flex-1 py-2 px-2 border text-[12px] font-medium transition-colors duration-150"
             style={{
               ...FONT,
               background: value === k ? '#370E4D' : '#fff',
@@ -72,9 +72,9 @@ export default function FitFields({ gender, value, onChange }: Props) {
             <option key={c.id} value={c.id}>{c.name} · {GENDER_LABEL[c.gender]}{c.isDefault ? ' · Standard' : ''}</option>
           ))}
         </select>
-        {error && <p className="text-[11px] text-[#8B1E3F] mt-1" style={FONT}>{error}</p>}
+        {error && <p className="text-[12px] text-[#8B1E3F] mt-1" style={FONT}>{error}</p>}
         {!loading && !error && options.length === 0 && (
-          <p className="text-[11px] text-[#6B6B6B] mt-1" style={FONT}>
+          <p className="text-[12px] text-[#6B6B6B] mt-1" style={FONT}>
             Noch keine passende Tabelle. Lege sie unter „Größentabellen“ an. Bis dahin gilt die allgemeine Tabelle.
           </p>
         )}

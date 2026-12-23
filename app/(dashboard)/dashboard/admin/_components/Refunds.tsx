@@ -18,7 +18,7 @@ const TABS: { id: RefundDashboardState; label: string; hint: string }[] = [
   { id: 'REFUNDED',    label: 'Erstattet',       hint: 'Abgeschlossen.' },
 ]
 
-const BTN = 'h-8 px-3 text-[11px] font-medium border transition-colors duration-200 disabled:opacity-40'
+const BTN = 'h-8 px-3 text-[12px] font-medium border transition-colors duration-200 disabled:opacity-40'
 
 /** RECORD (refund exists in Mollie) / RELEASE (it doesn't) for a release stuck 5+ minutes. */
 function ReconcileDialog({ row, onClose, onDone }: { row: RefundOverviewRow; onClose: () => void; onDone: () => void }) {
@@ -53,7 +53,7 @@ function ReconcileDialog({ row, onClose, onDone }: { row: RefundOverviewRow; onC
       onSubmit={submit}
       onClose={submitting ? () => {} : onClose}
     >
-      <div className="space-y-2 text-[12px]" style={{ ...FONT, color: '#2D2D2D' }}>
+      <div className="space-y-2 text-[13px]" style={{ ...FONT, color: '#2D2D2D' }}>
         <label className="flex items-start gap-2 cursor-pointer">
           <input type="radio" checked={action === 'RECORD'} onChange={() => setAction('RECORD')} className="mt-0.5 accent-[#370E4D]" />
           <span>Erstattung existiert in Mollie — erfassen</span>
@@ -63,7 +63,7 @@ function ReconcileDialog({ row, onClose, onDone }: { row: RefundOverviewRow; onC
             value={refundId}
             onChange={e => setRefundId(e.target.value)}
             placeholder="re_…"
-            className="w-full text-[12px] border border-[#E8E8E8] px-2.5 py-2 font-mono focus:outline-none focus:border-[#370E4D]/50"
+            className="w-full text-[13px] border border-[#E8E8E8] px-2.5 py-2 font-mono focus:outline-none focus:border-[#370E4D]/50"
           />
         )}
         <label className="flex items-start gap-2 cursor-pointer">
@@ -116,7 +116,7 @@ export default function Refunds() {
     switch (row.state) {
       case 'DUE':
         return row.total == null
-          ? <span className="text-[11px]" style={{ ...FONT, color: '#7A5C1E' }}>Manuelle Erstattung nötig</span>
+          ? <span className="text-[12px]" style={{ ...FONT, color: '#7A5C1E' }}>Manuelle Erstattung nötig</span>
           : <button className={BTN} style={{ ...FONT, borderColor: '#370E4D', color: '#370E4D' }} disabled={disabled}
               onClick={() => setReleaseFor({ returnNumber: row.returnNumber, mode: 'release' })}>Erstattung freigeben</button>
       case 'FAILED':
@@ -129,10 +129,10 @@ export default function Refunds() {
         return canReconcileRefund(row)
           ? <button className={BTN} style={{ ...FONT, borderColor: '#7A5C1E', color: '#7A5C1E' }}
               onClick={() => setReconcileFor(row)}>Klären…</button>
-          : <span className="text-[11px]" style={{ ...FONT, color: '#9B9B9B' }}>Läuft{row.claimedAt ? ` seit ${fmt(row.claimedAt)}` : ''}</span>
+          : <span className="text-[12px]" style={{ ...FONT, color: '#6B6B6B' }}>Läuft{row.claimedAt ? ` seit ${fmt(row.claimedAt)}` : ''}</span>
       default:
         return row.refundTransactionId
-          ? <span className="text-[11px] font-mono" style={{ color: '#9B9B9B' }}>{row.refundTransactionId}</span>
+          ? <span className="text-[12px] font-mono" style={{ color: '#6B6B6B' }}>{row.refundTransactionId}</span>
           : null
     }
   }
@@ -148,7 +148,7 @@ export default function Refunds() {
           <button
             key={t.id}
             onClick={() => { setState(t.id); setPage(0) }}
-            className="text-[11px] px-3 h-7 border transition-all duration-200"
+            className="text-[12px] px-3 h-7 border transition-all duration-200"
             style={{
               ...FONT,
               borderColor: state === t.id ? '#370E4D' : '#E8E8E8',
@@ -160,7 +160,7 @@ export default function Refunds() {
           </button>
         ))}
       </div>
-      <p className="text-[11px]" style={{ ...FONT, color: '#9B9B9B' }}>{tab.hint}</p>
+      <p className="text-[12px]" style={{ ...FONT, color: '#6B6B6B' }}>{tab.hint}</p>
 
       {loading ? <Loader /> : (
         <SectionCard title={tab.label}>
@@ -189,7 +189,7 @@ export default function Refunds() {
                       <TD>
                         {actionFor(row)}
                         {rowErrors[row.returnNumber] && (
-                          <p className="text-[11px] mt-1 max-w-[260px]" style={{ ...FONT, color: '#8B1E3F' }}>{rowErrors[row.returnNumber]}</p>
+                          <p className="text-[12px] mt-1 max-w-[260px]" style={{ ...FONT, color: '#8B1E3F' }}>{rowErrors[row.returnNumber]}</p>
                         )}
                       </TD>
                     </TableRow>
@@ -202,9 +202,9 @@ export default function Refunds() {
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center gap-3 text-[11px]" style={FONT}>
+        <div className="flex items-center gap-3 text-[12px]" style={FONT}>
           <button className={BTN} style={{ borderColor: '#E8E8E8' }} disabled={page === 0} onClick={() => setPage(p => p - 1)}>Zurück</button>
-          <span style={{ color: '#9B9B9B' }}>Seite {page + 1} von {totalPages}</span>
+          <span style={{ color: '#6B6B6B' }}>Seite {page + 1} von {totalPages}</span>
           <button className={BTN} style={{ borderColor: '#E8E8E8' }} disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>Weiter</button>
         </div>
       )}

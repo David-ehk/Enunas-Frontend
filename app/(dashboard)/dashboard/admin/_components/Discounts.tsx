@@ -34,7 +34,7 @@ function ActiveBadge({ active }: { active: boolean }) {
         style={{ background: active ? '#1A5A3C' : '#8B1E3F' }}
       />
       <span
-        className="text-[10px] uppercase tracking-[0.1em] font-medium text-[#2D2D2D]"
+        className="text-[12px] uppercase tracking-[0.1em] font-medium text-[#2D2D2D]"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {active ? 'Aktiv' : 'Inaktiv'}
@@ -47,7 +47,7 @@ function TypeBadge({ type }: { type: 'ADMIN' | 'BRAND' }) {
   const isAdmin = type === 'ADMIN'
   return (
     <span
-      className="inline-block text-[10px] uppercase tracking-[0.12em] font-medium px-2 py-0.5 rounded-md border"
+      className="inline-block text-[12px] uppercase tracking-[0.06em] font-medium px-2 py-0.5 rounded-md border"
       style={{
         fontFamily: 'var(--font-league-spartan)',
         background: isAdmin ? 'rgba(55,14,77,0.08)' : '#F5F5F0',
@@ -70,8 +70,8 @@ function RowAction({
   title?: string
 }) {
   const styles = {
-    danger:  'border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600',
-    success: 'border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600',
+    danger:  'border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F]',
+    success: 'border-[#1A5A3C]/25 text-[#1A5A3C] hover:bg-[#1A5A3C] hover:text-white hover:border-[#1A5A3C]',
     ghost:   'border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] hover:text-[#2D2D2D]',
   }
   return (
@@ -79,7 +79,7 @@ function RowAction({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
+      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     >
       {children}
@@ -160,14 +160,14 @@ export default function Discounts() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Marketing"
-        title="Rabatt"
+       
+        joined title="Rabatt"
         italicTitle="codes."
         sub="Plattformweite und marken-spezifische Codes verwalten."
         actions={
           <button
             onClick={() => { setEditing(null); setFormOpen(true) }}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[11px] font-medium text-white transition-all duration-200 hover:bg-[#4A1566]"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[12px] font-medium text-white transition-all duration-200 hover:bg-[#4A1566]"
             style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D', letterSpacing: '0.06em', textTransform: 'uppercase' }}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -204,7 +204,7 @@ export default function Discounts() {
           <Loader />
         ) : error ? (
           <div className="py-12 text-center">
-            <p className="text-[12px] text-rose-600" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>
+            <p className="text-[13px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>
           </div>
         ) : visible.length === 0 ? (
           <EmptyState message="Keine Rabattcodes gefunden." />
@@ -230,13 +230,13 @@ export default function Discounts() {
                       <TD>
                         <div className="flex flex-col gap-0.5">
                           <span
-                            className="font-mono text-[12px] font-semibold text-[#0A0A0A]"
+                            className="font-mono text-[13px] font-semibold text-[#0A0A0A]"
                           >
                             {d.code}
                           </span>
                           {d.brandName && (
                             <span
-                              className="text-[10px] text-[#9B9B9B]"
+                              className="text-[12px] text-[#6B6B6B]"
                               style={{ fontFamily: 'var(--font-league-spartan)' }}
                             >
                               {d.brandName}
@@ -251,7 +251,7 @@ export default function Discounts() {
                         </span>
                       </TD>
                       <TD className="text-[#6B6B6B]">
-                        <span className="text-[11px] tabular-nums">
+                        <span className="text-[12px] tabular-nums">
                           {fmtDateTime(d.validFrom)} → {fmtDateTime(d.validUntil)}
                         </span>
                       </TD>

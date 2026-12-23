@@ -48,10 +48,10 @@ export default function VideoSlot({ productId }: { productId: string }) {
 
   return (
     <div className="space-y-3 border-t border-[#E8E8E8] pt-6">
-      <p className="text-[11px] uppercase tracking-[0.12em] text-[#2D2D2D] font-medium" style={FONT}>
+      <p className="text-[12px] uppercase tracking-[0.06em] text-[#2D2D2D] font-medium" style={FONT}>
         Produktvideo (optional)
       </p>
-      <p className="text-[10px] text-[#9B9B9B]" style={FONT}>
+      <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
         Ein Video je Produkt, für alle Farben. MP4 oder WebM, max. {MAX_PRODUCT_VIDEO_MB} MB, kurz (ca. 15 s), Hochformat.
         iPhone-Aufnahmen (MOV) bitte vorher als MP4 exportieren.
       </p>
@@ -61,20 +61,20 @@ export default function VideoSlot({ productId }: { productId: string }) {
           <video src={v.videoUrl} poster={v.thumbnailUrl ?? undefined} controls playsInline preload="metadata"
             className="w-full aspect-[3/4] object-contain bg-[#F5F5F0]" />
           <button type="button" onClick={() => remove(v.id)} disabled={busy}
-            className="text-[11px] text-[#8B1E3F] underline disabled:opacity-40" style={FONT}>
+            className="text-[12px] text-[#8B1E3F] underline disabled:opacity-40" style={FONT}>
             Video löschen
           </button>
         </div>
       ))}
 
       {videos?.length === 0 && (
-        <label className={`inline-block border border-dashed border-[#C0C0BC] px-4 py-2.5 text-[11px] uppercase tracking-[0.1em] focus-within:outline focus-within:outline-2 focus-within:outline-[#370E4D] ${busy ? 'opacity-50' : 'cursor-pointer hover:border-[#370E4D]'}`} style={FONT}>
+        <label className={`inline-block border border-dashed border-[#C0C0BC] px-4 py-2.5 text-[12px] uppercase tracking-[0.1em] focus-within:outline focus-within:outline-2 focus-within:outline-[#370E4D] ${busy ? 'opacity-50' : 'cursor-pointer hover:border-[#370E4D]'}`} style={FONT}>
           {busy ? 'Video wird hochgeladen…' : 'Video hochladen'}
           <input type="file" accept={ALLOWED_VIDEO_TYPES.join(',')} onChange={upload} disabled={busy} className="sr-only" />
         </label>
       )}
 
-      {error && <p role="alert" className="text-[11px] text-[#8B1E3F]" style={FONT}>{error}</p>}
+      {error && <p role="alert" className="text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}
     </div>
   )
 }

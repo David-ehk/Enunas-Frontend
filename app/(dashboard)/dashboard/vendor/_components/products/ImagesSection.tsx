@@ -133,9 +133,9 @@ export default function ImagesSection({
       <div className="p-6 space-y-6">
         {loading ? <Loader /> : (
           <>
-            <div className="border border-[#E8E8E8] bg-[#F5F5F0] px-3 py-2.5 text-[11px] text-[#2D2D2D] leading-relaxed"
+            <div className="border border-[#E8E8E8] bg-[#F5F5F0] px-3 py-2.5 text-[12px] text-[#2D2D2D] leading-relaxed"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              <p className="uppercase tracking-[0.12em] text-[10px] font-medium mb-1">Anforderungen an jedes Bild</p>
+              <p className="uppercase tracking-[0.06em] text-[12px] font-medium mb-1">Anforderungen an jedes Bild</p>
               <ul className="list-disc pl-4 space-y-0.5">
                 <li>Höchstens {MAX_PRODUCT_IMAGE_MB} MB pro Bild. Größere Dateien werden abgelehnt, das hält die Seite schnell.</li>
                 <li>JPG, PNG oder WebP. WebP oder JPG mit Qualität 80 sind meist klein genug.</li>
@@ -144,7 +144,7 @@ export default function ImagesSection({
             </div>
 
             {showNudge && (
-              <p className="text-[11px] text-[#7A5C1E] bg-[#7A5C1E]/8 border border-[#7A5C1E]/20 px-3 py-2"
+              <p className="text-[12px] text-[#7A5C1E] bg-[#7A5C1E]/8 border border-[#7A5C1E]/20 px-3 py-2"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Tipp: Weise Bilder einer Farbe zu, damit Kund:innen pro Farbvariante die passenden Fotos sehen.
               </p>
@@ -159,27 +159,27 @@ export default function ImagesSection({
                     {group.hex
                       ? <span className="w-3.5 h-3.5 shrink-0 border border-black/10" style={{ background: group.hex }} />
                       : <span className="w-3.5 h-3.5 shrink-0 border border-dashed border-[#C0C0BC]" />}
-                    <p className="text-[11px] uppercase tracking-[0.12em] text-[#2D2D2D] font-medium"
+                    <p className="text-[12px] uppercase tracking-[0.06em] text-[#2D2D2D] font-medium"
                       style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       {group.label}
                     </p>
-                    <span className="text-[10px] text-[#C0C0BC]">{groupImages.length}</span>
+                    <span className="text-[12px] text-[#767676]">{groupImages.length}</span>
                   </div>
 
                   {isShared && hasColourways && (
-                    <p className="text-[10px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       Diese Bilder werden für alle Farbvarianten angezeigt.
                     </p>
                   )}
 
                   {groupImages.length > 0 && (
-                    <div className="grid grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       {groupImages.map(img => (
                         <div key={img.id} className="space-y-1.5">
                           <div className="relative group rounded-none overflow-hidden aspect-[3/4] bg-[#F5F5F0]">
                             <img src={img.imageUrl} alt={img.altText ?? ''} className="w-full h-full object-cover" />
                             {img.primary && (
-                              <span className="absolute top-1.5 left-1.5 flex items-center gap-1 bg-[#370E4D] text-white text-[9px] px-1.5 py-0.5 uppercase tracking-[0.08em]"
+                              <span className="absolute top-1.5 left-1.5 flex items-center gap-1 bg-[#370E4D] text-white text-[12px] px-1.5 py-0.5 uppercase tracking-[0.08em]"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                 <Star className="w-2.5 h-2.5 fill-current" /> Titel
                               </span>
@@ -199,9 +199,9 @@ export default function ImagesSection({
                                 onClick={() => deleteImage(img.id)}
                                 disabled={busyId === img.id}
                                 title="Bild löschen"
-                                className="w-7 h-7 rounded-none bg-black/60 flex items-center justify-center text-white hover:bg-rose-600 transition-colors"
+                                className="w-7 h-7 rounded-none bg-black/60 flex items-center justify-center text-white hover:bg-[#8B1E3F] transition-colors"
                               >
-                                {busyId === img.id ? <span className="text-[10px]">…</span> : <Trash2 className="w-3.5 h-3.5" />}
+                                {busyId === img.id ? <span className="text-[12px]">…</span> : <Trash2 className="w-3.5 h-3.5" />}
                               </button>
                             </div>
                           </div>
@@ -210,7 +210,7 @@ export default function ImagesSection({
                               value={img.productColorId ?? ''}
                               onChange={e => reassignColour(img.id, e.target.value === '' ? null : Number(e.target.value))}
                               disabled={busyId === img.id}
-                              className="w-full text-[10px] border border-[#E8E8E8] bg-white rounded-none px-1.5 py-1 focus:outline-none focus:border-[#370E4D]/50"
+                              className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-none px-1.5 py-1 focus:outline-none focus:border-[#370E4D]/50"
                               style={{ fontFamily: 'var(--font-league-spartan)' }}
                             >
                               {groups.map(g => (
@@ -237,7 +237,7 @@ export default function ImagesSection({
               )
             })}
 
-            {uploadErr && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
+            {uploadErr && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
           </>
         )}
         <VideoSlot productId={product.id} />

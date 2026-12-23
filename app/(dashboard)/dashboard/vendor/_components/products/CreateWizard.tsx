@@ -37,20 +37,20 @@ function StepIndicator({ step }: { step: WizardStep }) {
         <div key={n} className="flex items-center">
           <div className="flex items-center gap-2">
             <div
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold transition-all duration-200"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold transition-all duration-200"
               style={{
                 background: step >= n ? '#370E4D' : '#F0F0EB',
-                color: step >= n ? '#fff' : '#9B9B9B',
+                color: step >= n ? '#fff' : '#6B6B6B',
                 fontFamily: 'var(--font-league-spartan)',
               }}
             >
               {step > n ? <Check className="w-3.5 h-3.5" /> : n}
             </div>
             <span
-              className="text-[11px] font-medium"
+              className="text-[12px] font-medium"
               style={{
                 fontFamily: 'var(--font-league-spartan)',
-                color: step >= n ? '#0A0A0A' : '#9B9B9B',
+                color: step >= n ? '#0A0A0A' : '#6B6B6B',
               }}
             >
               {label}
@@ -75,59 +75,59 @@ function VariantCard({
 }) {
   return (
     <div className="flex items-center gap-3 p-3.5 bg-[#F5F5F0] rounded-none border border-[#E8E8E8]">
-      <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-semibold"
+      <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[12px] font-semibold"
         style={{ background: '#370E4D', color: '#fff', fontFamily: 'var(--font-league-spartan)' }}>
         {index + 1}
       </div>
-      <div className="flex-1 grid grid-cols-4 gap-2">
+      <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-2">
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Farbe</p>
+          <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Farbe</p>
           <select
             value={variant.color}
             onChange={e => onChange('color', e.target.value)}
-            className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-none px-2 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
+            className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-2 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           >
             {COLORS.map(c => <option key={c} value={c}>{COLOR_LABELS[c]}</option>)}
           </select>
         </div>
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Größe</p>
+          <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Größe</p>
           <select
             value={variant.size}
             onChange={e => onChange('size', e.target.value)}
-            className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-none px-2 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
+            className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-2 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           >
             {SIZES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Bestand</p>
+          <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Bestand</p>
           <input
             type="number"
             min={0}
             value={variant.stockQuantity}
             onChange={e => onChange('stockQuantity', Number(e.target.value))}
-            className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-none px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
+            className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           />
         </div>
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Gewicht (g)</p>
+          <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Gewicht (g)</p>
           <input
             type="number"
             min={0}
             value={variant.weightGrams}
             onChange={e => onChange('weightGrams', Number(e.target.value))}
-            className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-none px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
+            className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           />
         </div>
       </div>
       <button
         onClick={onRemove}
-        className="w-7 h-7 rounded-none flex items-center justify-center text-[#9B9B9B] hover:text-[#8B1E3F] hover:bg-rose-50 transition-all duration-150 shrink-0"
+        className="w-7 h-7 rounded-none flex items-center justify-center text-[#6B6B6B] hover:text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-150 shrink-0"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -319,11 +319,11 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   return (
     <div className="space-y-6 max-w-2xl">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] hover:text-[#370E4D] transition-colors" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-[#6B6B6B] hover:text-[#370E4D] transition-colors" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           <ChevronLeft className="w-3.5 h-3.5" /> Zurück
         </button>
         <div className="w-px h-4 bg-[#E8E8E8]" />
-        <p className="text-[13px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Neues Produkt erstellen</p>
+        <p className="text-[14px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Neues Produkt erstellen</p>
       </div>
 
       <StepIndicator step={step} />
@@ -336,7 +336,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             <div>
               <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Produktbilder
-                <span className="normal-case tracking-normal text-[#C0C0BC] ml-2" style={{ fontSize: 10 }}>
+                <span className="normal-case tracking-normal text-[#767676] ml-2" style={{ fontSize: 12 }}>
                   — nach Erstellung verfügbar
                 </span>
               </label>
@@ -351,14 +351,14 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                       className="rounded-none bg-[#F0F0EB] border border-[#E8E8E8] flex items-center justify-center"
                       style={{ width: 52, aspectRatio: '3/4' }}
                     >
-                      <ImagePlus className="w-4 h-4 text-[#D0D0CC]" />
+                      <ImagePlus className="w-4 h-4 text-[#767676]" />
                     </div>
                   ))}
                 </div>
-                <p className="text-[13px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Bilder nach Erstellung hochladen
                 </p>
-                <p className="text-[11px] text-[#C0C0BC] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#767676] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   JPG, PNG, WebP · max. {MAX_PRODUCT_IMAGE_MB} MB je Bild · bis zu 8 Bilder · optional ein Video
                 </p>
               </div>
@@ -373,7 +373,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                   onPick={s => { setData(d => ({ ...d, name: s.name, description: s.description })); suggest.clear() }}
                 />
                 {suggest.limited && (
-                  <p className="text-[11px] text-[#6B6B6B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#6B6B6B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Das Tageslimit für Vorschläge ist erreicht. Du kannst Name und Beschreibung wie gewohnt eintippen.
                   </p>
                 )}
@@ -384,7 +384,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Geschlecht</label>
                 <div className="flex gap-1.5 mt-1">
@@ -393,7 +393,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                       key={g.id}
                       type="button"
                       onClick={() => setField('gender', g.id)}
-                      className="flex-1 py-2 rounded-none border text-[11px] font-medium transition-all duration-150"
+                      className="flex-1 py-2 rounded-none border text-[12px] font-medium transition-all duration-150"
                       style={{
                         fontFamily: 'var(--font-league-spartan)',
                         background: data.gender === g.id ? '#370E4D' : '#fff',
@@ -455,14 +455,14 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               <div>
                 <label htmlFor="safety-producerGuaranteeYears" className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Herstellergarantie (Jahre, optional)</label>
                 <input id="safety-producerGuaranteeYears" inputMode="numeric" className={INPUT} value={safety.value.producerGuaranteeYears ?? ''} onChange={e => safety.setValue({ ...safety.value, producerGuaranteeYears: e.target.value })} style={{ fontFamily: 'var(--font-league-spartan)' }} />
-                <p className="mt-1 text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Einmal gesetzt, kann die Garantiedauer nicht entfernt werden.</p>
-                {safety.errors.producerGuaranteeYears && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.producerGuaranteeYears}</p>}
+                <p className="mt-1 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Einmal gesetzt, kann die Garantiedauer nicht entfernt werden.</p>
+                {safety.errors.producerGuaranteeYears && <p className="mt-1 text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.producerGuaranteeYears}</p>}
               </div>
             </div>
 
             <div>
               <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                Katalog-Kategorien * <span className="normal-case tracking-normal text-[#C0C0BC]">(max. 3, {data.catalogueCategory.length}/3 gewählt)</span>
+                Katalog-Kategorien * <span className="normal-case tracking-normal text-[#767676]">(max. 3, {data.catalogueCategory.length}/3 gewählt)</span>
               </label>
               <div className="flex flex-wrap gap-2 mt-1">
                 {CATALOGUE_OPTS.map(opt => {
@@ -474,7 +474,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                       type="button"
                       disabled={atMax}
                       onClick={() => toggleCatalogue(opt.id)}
-                      className="px-3.5 py-1.5 rounded-full border text-[11px] font-medium transition-all duration-150"
+                      className="px-3.5 py-1.5 rounded-full border text-[12px] font-medium transition-all duration-150"
                       style={{
                         fontFamily: 'var(--font-league-spartan)',
                         background: selected ? '#370E4D' : atMax ? '#F5F5F0' : '#fff',
@@ -501,17 +501,17 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               <div>
                 <label htmlFor="safety-safetyInformation" className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Sicherheitshinweise (optional)</label>
                 <textarea id="safety-safetyInformation" rows={2} className={INPUT} value={safety.value.safetyInformation ?? ''} onChange={e => safety.setValue({ ...safety.value, safetyInformation: e.target.value })} style={{ fontFamily: 'var(--font-league-spartan)', resize: 'vertical' }} />
-                {safety.errors.safetyInformation && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.safetyInformation}</p>}
+                {safety.errors.safetyInformation && <p className="mt-1 text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safety.errors.safetyInformation}</p>}
               </div>
 
               {brandDefaults === 'missing' && (
-                <p className="p-3.5 bg-enunas-off-white border border-enunas-gray-light text-[12px] text-enunas-gray-dark" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="p-3.5 bg-enunas-off-white border border-enunas-gray-light text-[13px] text-enunas-gray-dark" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Herstellerangaben sind optional und erscheinen klein auf der Produktseite. Du kannst sie unter Einstellungen → Produktsicherheit einmal für alle Produkte eintragen.
                 </p>
               )}
 
               {brandDefaults !== 'loading' && (
-                <label className="flex items-center gap-2 text-[12px] text-[#2D2D2D] cursor-pointer" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <label className="flex items-center gap-2 text-[13px] text-[#2D2D2D] cursor-pointer" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   <input type="checkbox" className="accent-[#370E4D]" checked={otherMaker} onChange={e => toggleOtherMaker(e.target.checked)} />
                   Anderer Hersteller nur für dieses Produkt?
                 </label>
@@ -522,7 +522,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               )}
             </div>
 
-            {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+            {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
             <div className="flex justify-end pt-2">
               <button
@@ -553,7 +553,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                       key={c}
                       type="button"
                       onClick={() => setBatchColor(c)}
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 border text-[11px] font-medium transition-all duration-150"
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 border text-[12px] font-medium transition-all duration-150"
                       style={{
                         fontFamily: 'var(--font-league-spartan)',
                         background: batchColor === c ? '#370E4D' : '#fff',
@@ -573,7 +573,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               <div>
                 <p className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Größen
-                  <span className="normal-case tracking-normal text-[#C0C0BC] ml-2" style={{ fontSize: 10 }}>
+                  <span className="normal-case tracking-normal text-[#767676] ml-2" style={{ fontSize: 12 }}>
                     — Mehrfachauswahl
                   </span>
                 </p>
@@ -585,7 +585,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                         key={s}
                         type="button"
                         onClick={() => toggleBatchSize(s)}
-                        className="w-12 py-2 border text-[12px] font-semibold transition-all duration-150"
+                        className="w-12 py-2 border text-[13px] font-semibold transition-all duration-150"
                         style={{
                           fontFamily: 'var(--font-league-spartan)',
                           background:  on ? '#370E4D' : '#fff',
@@ -653,13 +653,13 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             )}
 
             {variants.length === 0 && (
-              <div className="py-6 text-center text-[12px] text-[#C0C0BC] border border-dashed border-[#E8E8E8]"
+              <div className="py-6 text-center text-[13px] text-[#767676] border border-dashed border-[#E8E8E8]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Noch keine Varianten — Farbe + Größen wählen und hinzufügen.
               </div>
             )}
 
-            {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+            {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
             <div className="flex items-center justify-between pt-2">
               <button onClick={() => { setErr(null); setStep(1) }} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -681,7 +681,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
       {step === 3 && (
         <SectionCard title="Preis">
           <div className="p-6 space-y-4">
-            <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Lege den Verkaufspreis für die Hauptregion fest. Weitere Regionen kannst du nach der Erstellung in der Preisgestaltung hinzufügen.
             </p>
 
@@ -694,7 +694,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                     key={mode}
                     type="button"
                     onClick={() => { setPriceMode(mode); setPrice(''); setDiscountPrice(''); setErr(null) }}
-                    className="h-8 px-4 text-[11px] font-medium transition-all duration-150"
+                    className="h-8 px-4 text-[12px] font-medium transition-all duration-150"
                     style={{
                       fontFamily: 'var(--font-league-spartan)',
                       letterSpacing: '0.06em',
@@ -709,7 +709,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             </div>
 
             {/* Region + price + discount */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Region</label>
                 <select value={region} onChange={e => setRegion(e.target.value)}
@@ -728,7 +728,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                   placeholder="89,95"
                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                 />
-                <p className="text-[10px] text-[#C0C0BC] mt-1 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#767676] mt-1 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {priceCfg.priceHint}
                 </p>
               </div>
@@ -748,14 +748,14 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
 
             {/* Live breakdown */}
             {validPrice && grossPrice !== null && netPrice !== null && vatAmount !== null && (
-              <div className="grid grid-cols-3 gap-px overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
                 {([
                   { label: 'Netto',          value: netPrice,   color: '#2D2D2D' },
                   { label: 'MwSt. 19 %',     value: vatAmount,  color: '#2D2D2D' },
                   { label: 'Endkundenpreis', value: grossPrice, color: '#370E4D' },
                 ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
                   <div key={label} className="bg-[#FAFAF8] px-4 py-3">
-                    <p className="text-[9px] uppercase tracking-[0.12em] text-[#9B9B9B] mb-1"
+                    <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1"
                       style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       {label}
                     </p>
@@ -768,7 +768,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               </div>
             )}
 
-            {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+            {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
             <div className="flex items-center justify-between pt-2">
               <button onClick={() => { setErr(null); setStep(2) }} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -851,15 +851,15 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                     : '—' },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <p className="text-[10px] uppercase tracking-[0.1em] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
-                  <p className="text-[13px] text-[#2D2D2D] mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{value}</p>
+                  <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
+                  <p className="text-[14px] text-[#2D2D2D] mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{value}</p>
                 </div>
               ))}
             </div>
 
             <div>
-              <p className="text-[10px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>Vervollständige den Look</p>
-              <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>Vervollständige den Look</p>
+              <p className="text-[14px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 {lookEnabled && lookSelected.length > 0
                   ? lookSelected.map(id => lookNames[id] ?? id).join(' · ')
                   : 'Übersprungen — die Produktseite zeigt automatisch Produkte aus derselben Kategorie.'}
@@ -867,20 +867,20 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             </div>
 
             <div>
-              <p className="text-[10px] uppercase tracking-[0.1em] text-[#9B9B9B] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>Katalog-Kategorien</p>
+              <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>Katalog-Kategorien</p>
               <div className="flex flex-wrap gap-1.5">
                 {data.catalogueCategory.map(c => (
-                  <span key={c} className="px-3 py-1 bg-[#370E4D] text-white text-[10px] rounded-full uppercase tracking-[0.06em]"
+                  <span key={c} className="px-3 py-1 bg-[#370E4D] text-white text-[12px] rounded-full uppercase tracking-[0.06em]"
                     style={{ fontFamily: 'var(--font-league-spartan)' }}>{c}</span>
                 ))}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-none bg-amber-50 border border-amber-200 text-[11px] text-amber-800" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <div className="p-3.5 rounded-none bg-[#7A5C1E]/8 border border-[#7A5C1E]/25 text-[12px] text-[#7A5C1E]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Das Produkt erscheint nach der Erstellung automatisch im Shop. Das Enunas-Team prüft es danach und kann es ausblenden.
             </div>
 
-            {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+            {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
             <div className="flex items-center justify-between pt-2">
               <button onClick={() => { setErr(null); setStep(4) }} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>

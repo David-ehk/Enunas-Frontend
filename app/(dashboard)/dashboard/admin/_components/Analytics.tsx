@@ -5,9 +5,9 @@ import { BarChart2, Users, TrendingUp, ShoppingBag, Tag } from 'lucide-react'
 function SectionLabel({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      <Icon className="w-3.5 h-3.5 text-[#9B9B9B]" />
+      <Icon className="w-3.5 h-3.5 text-[#6B6B6B]" />
       <p
-        className="text-[10px] uppercase tracking-[0.15em] text-[#9B9B9B] font-medium"
+        className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {label}
@@ -20,13 +20,13 @@ function PlaceholderKPI({ label, desc }: { label: string; desc: string }) {
   return (
     <div className="bg-white border border-[#E8E8E8] rounded-xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-shadow duration-200">
       <p
-        className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5"
+        className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {label}
       </p>
       <p className="text-[22px] font-semibold text-[#D8D8D4] leading-none">—</p>
-      <p className="text-[11px] text-[#9B9B9B] mt-2">{desc}</p>
+      <p className="text-[12px] text-[#6B6B6B] mt-2">{desc}</p>
     </div>
   )
 }
@@ -43,12 +43,12 @@ export default function Analytics() {
         </div>
         <div>
           <p
-            className="font-semibold text-[13px] text-[#0A0A0A]"
+            className="font-semibold text-[14px] text-[#0A0A0A]"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           >
             Analytics Dashboard — Phase 2
           </p>
-          <p className="text-[12px] text-[#6B6B6B] mt-1 max-w-xl leading-relaxed">
+          <p className="text-[13px] text-[#6B6B6B] mt-1 max-w-xl leading-relaxed">
             Dieses Modul wird in Phase 2 aktiviert. Die KPIs werden aus Echtzeit-Daten berechnet
             und erfordern ein dediziertes Analytics-Backend (z.B. PostHog, Mixpanel oder custom).
           </p>

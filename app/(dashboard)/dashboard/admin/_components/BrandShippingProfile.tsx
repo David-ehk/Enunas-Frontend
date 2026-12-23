@@ -74,11 +74,11 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
   return (
       <div className="pt-4 mt-4 border-t border-[#EBEBEB]">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium">Versandprofil</p>
+          <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium">Versandprofil</p>
           {!editing && (
             <button
               onClick={startEditing}
-              className="text-[11px] font-medium hover:underline transition-all duration-200"
+              className="text-[12px] font-medium hover:underline transition-all duration-200"
               style={{ color: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
             >
               Bearbeiten
@@ -96,7 +96,7 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
                   onChange={v => setDraft(d => ({ ...d, shippingCost: v }))}
                   placeholder="leer = Plattform-Standard"
                 />
-                <p className="text-[10px] text-[#9B9B9B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#6B6B6B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Leer = Plattform-Standard (5,00 €) · 0 = kostenlos · &gt;0 = Pauschale
                 </p>
               </div>
@@ -118,19 +118,19 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
               </div>
             </div>
             {!stored && (
-              <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
+              <p className="text-[12px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
                 Die gespeicherten Werte wurden nicht geladen. Bitte die Seite neu laden.
               </p>
             )}
             {error && (
-              <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
+              <p className="text-[12px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
                 {error}
               </p>
             )}
             <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => { setEditing(false); setError(null) }}
-                className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Abbrechen
@@ -138,7 +138,7 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
               <button
                 onClick={() => save()}
                 disabled={saving || !stored}
-                className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                 style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
               >
                 {saving ? 'Speichert…' : 'Speichern'}
@@ -146,27 +146,27 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
             </div>
           </div>
         ) : stored && (stored.shippingCost != null || stored.originCountry || stored.avgShippingDays != null) ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+              <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>Versandkosten</p>
-              <p className="text-[12px] text-[#0A0A0A]">
+              <p className="text-[13px] text-[#0A0A0A]">
                 {stored.shippingCost == null ? 'Standard (nicht konfiguriert)' : stored.shippingCost === 0 ? 'Kostenlos' : fmtEur(stored.shippingCost)}
               </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+              <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>Herkunftsland</p>
-              <p className="text-[12px] text-[#0A0A0A]">{stored.originCountry || '—'}</p>
+              <p className="text-[13px] text-[#0A0A0A]">{stored.originCountry || '—'}</p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+              <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>Ø Versandtage (von der Marke)</p>
-              <p className="text-[12px] text-[#0A0A0A]">{stored.avgShippingDays ?? '—'}</p>
+              <p className="text-[13px] text-[#0A0A0A]">{stored.avgShippingDays ?? '—'}</p>
             </div>
           </div>
         ) : (
-          <p className="text-[11px] text-[#9B9B9B] italic">Kein Versandprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
+          <p className="text-[12px] text-[#6B6B6B] italic">Kein Versandprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
         )}
       </div>
   )

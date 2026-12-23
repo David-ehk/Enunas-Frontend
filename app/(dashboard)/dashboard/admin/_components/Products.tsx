@@ -43,7 +43,7 @@ const CATALOGUE_COLORS: Record<string, { activeBg: string; activeText: string; i
   Cultural:     { activeBg: '#7C2D12', activeText: '#fff', idleBg: '#FFF7ED', idleText: '#9A3412', idleBorder: '#FDBA74' },
   Athleisure:   { activeBg: '#14532D', activeText: '#fff', idleBg: '#F0FDF4', idleText: '#166534', idleBorder: '#86EFAC' },
   Experimental: { activeBg: '#4C1D95', activeText: '#fff', idleBg: '#F5F3FF', idleText: '#5B21B6', idleBorder: '#C4B5FD' },
-  Star:         { activeBg: '#92400E', activeText: '#fff', idleBg: '#FFFBEB', idleText: '#B45309', idleBorder: '#FCD34D' },
+  Star:         { activeBg: '#7A5C1E', activeText: '#fff', idleBg: '#FFFBEB', idleText: '#B45309', idleBorder: '#FCD34D' },
 }
 
 const GENDER_OPTIONS = [
@@ -55,7 +55,7 @@ const GENDER_OPTIONS = [
 
 function FLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1.5"
+    <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1.5"
       style={{ fontFamily: 'var(--font-league-spartan)' }}>
       {children}
     </p>
@@ -64,21 +64,21 @@ function FLabel({ children }: { children: React.ReactNode }) {
 function FInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-      className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]"
+      className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#767676]"
       style={{ fontFamily: 'var(--font-league-spartan)' }} />
   )
 }
 function FTextarea({ value, onChange, rows = 3 }: { value: string; onChange: (v: string) => void; rows?: number }) {
   return (
     <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows}
-      className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 resize-none"
+      className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 resize-none"
       style={{ fontFamily: 'var(--font-league-spartan)' }} />
   )
 }
 function FSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)}
-      className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+      className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
       style={{ fontFamily: 'var(--font-league-spartan)' }}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -147,7 +147,7 @@ function MediaEditor({ productId }: { productId: string }) {
 
   return (
     <div className="shrink-0 flex flex-col gap-2.5" style={{ width: 190 }}>
-      <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium"
+      <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium"
         style={{ fontFamily: 'var(--font-league-spartan)' }}>
         Bilder & Videos
       </p>
@@ -195,7 +195,7 @@ function MediaEditor({ productId }: { productId: string }) {
           <video src={v.videoUrl} poster={v.thumbnailUrl ?? undefined} controls playsInline preload="none"
             className="w-full rounded-lg object-contain bg-[#F0F0EB]" style={{ aspectRatio: '3/4' }} />
           <button type="button" onClick={() => removeVideo(v.id)}
-            className="text-[10px] text-[#8B1E3F] underline" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            className="text-[12px] text-[#8B1E3F] underline" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             Video löschen
           </button>
         </div>
@@ -210,7 +210,7 @@ function MediaEditor({ productId }: { productId: string }) {
         getUploadUrl={(contentType, contentLength) => brandApi.images.getUploadUrl(productId, contentType, contentLength)}
         onUploaded={registerUpload}
       />
-      {uploadErr && <p className="text-[10px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
+      {uploadErr && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{uploadErr}</p>}
     </div>
   )
 }
@@ -229,7 +229,7 @@ function QueueTab({
   return (
     <button
       onClick={onClick}
-      className={`px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200 ${className}`}
+      className={`px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-all duration-200 ${className}`}
       style={{
         fontFamily: 'var(--font-league-spartan)',
         letterSpacing: '0.03em',
@@ -458,15 +458,15 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
   const header = (
     <PageHeader
-      eyebrow="Verwaltung"
-      title="Produkt"
+     
+      joined title="Produkt"
       italicTitle="katalog."
     />
   )
 
   const queueTabs = (
     <div
-      className="flex items-center gap-0.5 border border-[#E8E8E8] rounded-xl p-1"
+      className="flex items-center gap-0.5 max-w-full overflow-x-auto border border-[#E8E8E8] p-1 [&>button]:shrink-0 [&>button]:whitespace-nowrap"
       style={{ background: '#F5F5F0' }}
     >
       <QueueTab active={queue === 'all'} onClick={() => setQueue('all')} shadow>
@@ -475,7 +475,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       <QueueTab
         active={queue === 'moderation'}
         onClick={() => setQueue('moderation')}
-        activeColors={{ background: '#FEF3C7', color: '#92400E', border: '#FDE68A' }}
+        activeColors={{ background: '#F3EEE3', color: '#7A5C1E', border: '#DDD2BB' }}
         shadow
         className="flex items-center gap-1.5"
       >
@@ -581,7 +581,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                       </div>
                     </TD>
                     <TD className="text-[#6B6B6B]">{p.brandName}</TD>
-                    <TD className="font-mono text-[11px] text-[#9B9B9B]">
+                    <TD className="font-mono text-[12px] text-[#6B6B6B]">
                       {skus.length > 0 ? skus.map(sku => <div key={sku}>{sku}</div>) : '—'}
                     </TD>
                     <TD className="font-medium text-[#0A0A0A] whitespace-nowrap">
@@ -589,7 +589,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                         <>
                           {price.varies && 'ab '}{fmtEur(price.amount)}
                           {price.originalAmount != null && (
-                            <span className="block text-[11px] font-normal text-[#9B9B9B] line-through">{fmtEur(price.originalAmount)}</span>
+                            <span className="block text-[12px] font-normal text-[#6B6B6B] line-through">{fmtEur(price.originalAmount)}</span>
                           )}
                         </>
                       ) : '—'}
@@ -601,10 +601,10 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                         const s = salesMap.get(String(p.id))
                         return s ? (
                           <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <span className="text-[12px] font-medium text-[#0A0A0A]">{s.count}×</span>
-                            <span className="text-[11px] text-[#6B6B6B] ml-1">{fmtEur(s.revenue)}</span>
+                            <span className="text-[13px] font-medium text-[#0A0A0A]">{s.count}×</span>
+                            <span className="text-[12px] text-[#6B6B6B] ml-1">{fmtEur(s.revenue)}</span>
                           </div>
-                        ) : <span className="text-[11px] text-[#C0C0BC]">—</span>
+                        ) : <span className="text-[12px] text-[#767676]">—</span>
                       })()}
                     </TD>
                     <TD className="text-[#6B6B6B]">{fmt(p.createdAt)}</TD>
@@ -626,7 +626,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                           <>
                             <button
                               onClick={() => act(p.id, 'approve')} disabled={acting === p.id}
-                              className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all duration-200 disabled:opacity-40"
+                              className="p-1.5 rounded-lg text-[#1A5A3C] hover:bg-[#1A5A3C]/6 transition-all duration-200 disabled:opacity-40"
                               title="Genehmigen"
                             >
                               <CheckCircle className="w-4 h-4" />
@@ -635,7 +635,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                               <button
                                 onClick={() => { setRejectingId(p.id); setRejectReason('') }}
                                 disabled={acting === p.id}
-                                className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-all duration-200 disabled:opacity-40"
+                                className="p-1.5 rounded-lg text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-200 disabled:opacity-40"
                                 title="Ablehnen"
                               >
                                 <XCircle className="w-4 h-4" />
@@ -649,20 +649,20 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                   onChange={e => setRejectReason(e.target.value)}
                                   onKeyDown={e => e.key === 'Enter' && rejectProduct(p.id, rejectReason)}
                                   placeholder="Ablehnungsgrund…"
-                                  className="text-[11px] border border-rose-200 bg-white rounded-lg px-2.5 py-1 focus:outline-none focus:border-rose-400 w-40 transition-all duration-200"
+                                  className="text-[12px] border border-[#8B1E3F]/25 bg-white rounded-lg px-2.5 py-1 focus:outline-none focus:border-[#8B1E3F]/25 w-40 transition-all duration-200"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                                 />
                                 <button
                                   onClick={() => rejectProduct(p.id, rejectReason)}
                                   disabled={acting === p.id}
-                                  className="h-6 px-2.5 rounded-lg text-[10px] font-medium text-white bg-rose-600 hover:bg-rose-700 transition-all duration-200 disabled:opacity-40"
+                                  className="h-6 px-2.5 rounded-lg text-[12px] font-medium text-white bg-[#8B1E3F] hover:bg-[#8B1E3F] transition-all duration-200 disabled:opacity-40"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   OK
                                 </button>
                                 <button
                                   onClick={() => setRejectingId(null)}
-                                  className="h-6 px-2 rounded-lg text-[11px] text-[#6B6B6B] hover:text-[#0A0A0A] transition-all duration-200"
+                                  className="h-6 px-2 rounded-lg text-[12px] text-[#6B6B6B] hover:text-[#0A0A0A] transition-all duration-200"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   ×
@@ -685,7 +685,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                         {!isArch && (p.status === 'HIDDEN' || p.status === 'DEACTIVATED') && (
                           <button
                             onClick={() => act(p.id, 'approve')} disabled={acting === p.id}
-                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all duration-200 disabled:opacity-40"
+                            className="p-1.5 rounded-lg text-[#1A5A3C] hover:bg-[#1A5A3C]/6 transition-all duration-200 disabled:opacity-40"
                             title="Reaktivieren"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -695,7 +695,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                         {isArch && (
                           <button
                             onClick={() => unarchive(p.id)}
-                            className="flex items-center gap-1.5 h-6 px-2.5 rounded-lg text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-all duration-200"
+                            className="flex items-center gap-1.5 h-6 px-2.5 rounded-lg text-[12px] font-medium text-[#1A5A3C] bg-[#1A5A3C]/6 hover:bg-[#1A5A3C]/6 transition-all duration-200"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}
                             title="Aus dem Archiv zurückholen"
                           >
@@ -709,7 +709,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                           confirmArchive !== p.id ? (
                             <button
                               onClick={() => setConfirmArchive(p.id)}
-                              className="p-1.5 rounded-lg text-[#9B9B9B] hover:bg-[#F5F5F0] hover:text-[#6B6B6B] transition-all duration-200"
+                              className="p-1.5 rounded-lg text-[#6B6B6B] hover:bg-[#F5F5F0] hover:text-[#6B6B6B] transition-all duration-200"
                               title="Archivieren"
                             >
                               <Archive className="w-4 h-4" />
@@ -718,14 +718,14 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => archive(p.id)}
-                                className="text-[11px] text-[#370E4D] font-medium hover:underline"
+                                className="text-[12px] text-[#370E4D] font-medium hover:underline"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 Archivieren
                               </button>
                               <button
                                 onClick={() => setConfirmArchive(null)}
-                                className="text-[11px] text-[#6B6B6B] hover:underline"
+                                className="text-[12px] text-[#6B6B6B] hover:underline"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 Abbrechen
@@ -736,7 +736,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                       </div>
                       {actionErr?.id === p.id && (
                         <p
-                          className="text-[10px] text-[#8B1E3F] mt-1 max-w-[200px] leading-snug"
+                          className="text-[12px] text-[#8B1E3F] mt-1 max-w-[200px] leading-snug"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}
                         >
                           {actionErr.msg}
@@ -758,7 +758,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
                             {/* Name / Kategorie / Geschlecht — Preis liegt auf Listings,
                                 Status wird über Genehmigen/Verstecken gesteuert */}
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                               <div>
                                 <FLabel>Name</FLabel>
                                 <FInput value={draft.name} onChange={v => setField('name', v)} />
@@ -780,7 +780,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             </div>
 
                             {/* Material / Pflege / Kollektion / Herkunft */}
-                            <div className="grid grid-cols-4 gap-4">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                               <div>
                                 <FLabel>Material</FLabel>
                                 <FInput value={draft.material} onChange={v => setField('material', v)} />
@@ -802,12 +802,12 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             {/* Katalogkategorie — multi-chip, bis zu 3 */}
                             <div>
                               <div className="flex items-center gap-2 mb-1.5">
-                                <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium"
+                                <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium"
                                   style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                   Katalogkategorie
                                 </p>
                                 <span
-                                  className="text-[10px] px-2 py-0.5 rounded-md"
+                                  className="text-[12px] px-2 py-0.5 rounded-md"
                                   style={{ fontFamily: 'var(--font-league-spartan)', background: '#EBEBEB', color: '#6B6B6B' }}
                                 >
                                   {draft.catalogueCategory.length > 0
@@ -831,7 +831,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                           : [...draft.catalogueCategory, cat]
                                         setField('catalogueCategory', next)
                                       }}
-                                      className="px-3.5 py-1.5 rounded-full text-[11px] font-medium border transition-all duration-200"
+                                      className="px-3.5 py-1.5 rounded-full text-[12px] font-medium border transition-all duration-200"
                                       style={{
                                         fontFamily: 'var(--font-league-spartan)',
                                         letterSpacing: '0.04em',
@@ -853,11 +853,11 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             <div>
                               <div className="flex items-center justify-between mb-2">
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium"
+                                  <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                     Inspirationsgeschichte
                                   </p>
-                                  <p className="text-[10px] text-[#C0C0BC] mt-0.5"
+                                  <p className="text-[12px] text-[#767676] mt-0.5"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                     Optional — nicht erforderlich
                                   </p>
@@ -870,7 +870,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                   title={draft.inspirationStory === null ? 'Aktivieren' : 'Deaktivieren'}
                                 >
                                   <span
-                                    className="text-[10px] font-medium transition-colors duration-200"
+                                    className="text-[12px] font-medium transition-colors duration-200"
                                     style={{
                                       fontFamily: 'var(--font-league-spartan)',
                                       color: draft.inspirationStory === null ? '#C0C0BC' : '#370E4D',
@@ -907,11 +907,11 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                 />
                               ) : (
                                 <div
-                                  className="w-full rounded-lg px-4 py-5 text-center text-[11px]"
+                                  className="w-full rounded-lg px-4 py-5 text-center text-[12px]"
                                   style={{
                                     border: '1.5px dashed #E8E8E8',
                                     background: '#FAFAF8',
-                                    color: '#C0C0BC',
+                                    color: '#767676',
                                     fontFamily: 'var(--font-league-spartan)',
                                   }}
                                 >
@@ -931,8 +931,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                     <thead>
                                       <tr style={{ background: '#FAFAF8' }}>
                                         {['Farbe', 'Größe', 'SKU', 'Bestand', 'Gewicht (g)'].map((h, i) => (
-                                          <th key={h} className="py-2 px-3 text-left text-[10px] uppercase tracking-[0.10em] font-medium"
-                                            style={{ fontFamily: 'var(--font-league-spartan)', color: i === 2 ? '#C0C0BC' : '#9B9B9B' }}>
+                                          <th key={h} className="py-2 px-3 text-left text-[12px] uppercase tracking-[0.10em] font-medium"
+                                            style={{ fontFamily: 'var(--font-league-spartan)', color: i === 2 ? '#C0C0BC' : '#6B6B6B' }}>
                                             {h}{i === 2 && ' (auto)'}
                                           </th>
                                         ))}
@@ -941,11 +941,11 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                                     <tbody>
                                       {(p.variants ?? []).map(v => (
                                         <tr key={v.id} className="border-t border-[#EBEBEB]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                          <td className="py-1.5 px-3 text-[12px] text-[#2D2D2D]">{v.color ?? '—'}</td>
-                                          <td className="py-1.5 px-3 text-[12px] text-[#2D2D2D]">{v.size ?? '—'}</td>
-                                          <td className="py-1.5 px-3 font-mono text-[11px] text-[#9B9B9B]">{v.sku ?? '—'}</td>
-                                          <td className="py-1.5 px-3 text-[12px] text-[#2D2D2D]">{v.stockQuantity ?? '—'}</td>
-                                          <td className="py-1.5 px-3 text-[12px] text-[#2D2D2D]">{v.weightGrams ?? '—'}</td>
+                                          <td className="py-1.5 px-3 text-[13px] text-[#2D2D2D]">{v.color ?? '—'}</td>
+                                          <td className="py-1.5 px-3 text-[13px] text-[#2D2D2D]">{v.size ?? '—'}</td>
+                                          <td className="py-1.5 px-3 font-mono text-[12px] text-[#6B6B6B]">{v.sku ?? '—'}</td>
+                                          <td className="py-1.5 px-3 text-[13px] text-[#2D2D2D]">{v.stockQuantity ?? '—'}</td>
+                                          <td className="py-1.5 px-3 text-[13px] text-[#2D2D2D]">{v.weightGrams ?? '—'}</td>
                                         </tr>
                                       ))}
                                     </tbody>
@@ -956,14 +956,14 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
                             {/* Save / Cancel */}
                             {saveError && (
-                              <p className="text-[11px] font-medium text-right" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
+                              <p className="text-[12px] font-medium text-right" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
                                 {saveError}
                               </p>
                             )}
                             <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EBEBEB]">
                               <button
                                 onClick={() => { setEditing(null); setDraft(null); setSaveError(null) }}
-                                className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                                className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}
                               >
                                 Abbrechen
@@ -971,7 +971,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                               <button
                                 onClick={() => saveEdit(p)}
                                 disabled={acting === p.id}
-                                className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                                className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                                 style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
                               >
                                 {acting === p.id ? 'Speichert…' : 'Speichern'}

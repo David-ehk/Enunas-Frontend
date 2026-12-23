@@ -83,18 +83,18 @@ export default function EditPanel({
   return (
     <div className="space-y-5 max-w-2xl">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] hover:text-[#370E4D] transition-colors" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-[#6B6B6B] hover:text-[#370E4D] transition-colors" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           <ChevronLeft className="w-3.5 h-3.5" /> Zurück
         </button>
         <div className="w-px h-4 bg-[#E8E8E8]" />
         <div className="flex items-center gap-2">
           <Edit2 className="w-3.5 h-3.5 text-[#370E4D]" />
           <div>
-            <p className="text-[13px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[14px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Produkt bearbeiten — {product.name}
             </p>
             {product.sku && (
-              <p className="text-[10px] font-mono text-[#9B9B9B] mt-0.5">{product.sku}</p>
+              <p className="text-[12px] font-mono text-[#6B6B6B] mt-0.5">{product.sku}</p>
             )}
           </div>
         </div>
@@ -134,7 +134,7 @@ export default function EditPanel({
 
           <SafetySection value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu hints={{ ...product.productSafety, producerGuaranteeYears: product.producerGuaranteeYears }} />
 
-          {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+          {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
           <div className="flex items-center gap-3 pt-1">
             <button

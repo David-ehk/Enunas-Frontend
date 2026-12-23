@@ -98,7 +98,7 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
         <select
           value={stammDraft.addressCountry}
           onChange={e => setStammDraft(d => ({ ...d, addressCountry: e.target.value }))}
-          className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+          className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
           style={{ fontFamily: 'var(--font-league-spartan)' }}
         >
           {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
@@ -119,7 +119,7 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
       <div>
         <FLabel>Steuertyp (abgeleitet aus Land)</FLabel>
         <span
-          className="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold"
+          className="inline-block px-2.5 py-1 rounded-md text-[12px] font-semibold"
           style={{
             fontFamily: 'var(--font-league-spartan)',
             letterSpacing: '0.04em',
@@ -129,33 +129,33 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
         >
           {stammDraft.addressCountry === 'DE' ? 'Inland · 19 % USt' : 'Ausland · Reverse Charge (§ 3a Abs. 2 UStG)'}
         </span>
-        <p className="mt-1 text-[10px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="mt-1 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Wird automatisch aus dem Land bestimmt — zum Ändern das Land anpassen.
         </p>
       </div>
 
       <div className="pt-2 border-t border-[#EBEBEB]">
-        <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-3" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-3" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Produktsicherheit (Standard der Marke)
         </p>
         <SafetyFields value={safety.value} onChange={safety.setValue} errors={safety.errors} showEu={!isEuCountry(stammDraft.addressCountry)} />
       </div>
 
       {stammError && (
-        <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
+        <p className="text-[12px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
           {stammError}
         </p>
       )}
 
       {confirmStamm ? (
         <div className="p-3 border border-[#E8C870]/60 rounded-lg" style={{ background: '#FFFBF0' }}>
-          <p className="text-[11px] text-[#7A5C1E] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <p className="text-[12px] text-[#7A5C1E] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             Sie ändern Stammdaten einer anderen Partei. Bitte bestätigen Sie diese Aktion.
           </p>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setConfirmStamm(false)}
-              className="h-7 px-3 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+              className="h-7 px-3 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
               style={{ fontFamily: 'var(--font-league-spartan)' }}
             >
               Abbrechen
@@ -163,7 +163,7 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
             <button
               onClick={() => save()}
               disabled={savingStamm}
-              className="h-7 px-3 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+              className="h-7 px-3 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
             >
               {savingStamm ? 'Speichert…' : 'Bestätigen & Speichern'}
@@ -174,14 +174,14 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
         <div className="flex items-center justify-end gap-2">
           <button
             onClick={() => onClose()}
-            className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+            className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           >
             Abbrechen
           </button>
           <button
             onClick={() => setConfirmStamm(true)}
-            className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200"
+            className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-white transition-all duration-200"
             style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
           >
             Speichern

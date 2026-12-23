@@ -34,9 +34,9 @@ function ActionBtn({
   children: React.ReactNode
 }) {
   const styles = {
-    danger:  'border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600',
-    success: 'border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600',
-    warning: 'border-amber-200 text-amber-700 hover:bg-amber-500 hover:text-white hover:border-amber-500',
+    danger:  'border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F]',
+    success: 'border-[#1A5A3C]/25 text-[#1A5A3C] hover:bg-[#1A5A3C] hover:text-white hover:border-[#1A5A3C]',
+    warning: 'border-[#7A5C1E]/25 text-[#7A5C1E] hover:bg-[#7A5C1E] hover:text-white hover:border-[#7A5C1E]',
     ghost:   'border-[#E8E8E8] text-[#6B6B6B] hover:bg-[#F5F5F0] hover:text-[#2D2D2D]',
     purple:  'border-[#370E4D]/20 text-[#370E4D] hover:bg-[#370E4D] hover:text-white hover:border-[#370E4D]',
   }
@@ -44,7 +44,7 @@ function ActionBtn({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
+      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium border transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${styles[variant]}`}
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     >
       {children}
@@ -70,11 +70,11 @@ function FinStat({
       }`}
       style={accent ? { background: 'linear-gradient(135deg, #3D1055 0%, #370E4D 60%, #2E0A42 100%)' } : undefined}
     >
-      <div className={`flex items-center gap-2 ${accent ? 'text-white/50' : 'text-[#9B9B9B]'}`}>
+      <div className={`flex items-center gap-2 ${accent ? 'text-white/50' : 'text-[#6B6B6B]'}`}>
         <span className={`w-5 h-5 rounded-md inline-flex items-center justify-center ${accent ? 'bg-white/10' : 'bg-[#F5F5F0]'}`}>
           {icon}
         </span>
-        <span className="text-[10px] uppercase tracking-[0.12em] font-medium" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="text-[12px] uppercase tracking-[0.06em] font-medium" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {label}
         </span>
       </div>
@@ -82,7 +82,7 @@ function FinStat({
         {value}
       </p>
       {sub && (
-        <p className={`text-[11px] mt-0.5 ${accent ? 'text-white/45' : 'text-[#9B9B9B]'}`}>{sub}</p>
+        <p className={`text-[12px] mt-0.5 ${accent ? 'text-white/45' : 'text-[#6B6B6B]'}`}>{sub}</p>
       )}
     </div>
   )
@@ -152,16 +152,16 @@ function BrandFinancialPanel({
               </h2>
               <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
             </div>
-            <p className="text-[12px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.1em] text-[#C0C0BC] font-mono">
+            <p className="text-[12px] uppercase tracking-[0.1em] text-[#767676] font-mono">
               ID: {brand.id}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-[#9B9B9B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200"
+            className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -206,17 +206,17 @@ function BrandFinancialPanel({
               {/* ── Produktperformance ── */}
               <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
                 <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[12px] font-semibold text-[#0A0A0A]"
+                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
                     style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
                     Produktperformance
-                    <span className="ml-2 text-[11px] font-normal text-[#9B9B9B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
+                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
                       {products.length}
                     </span>
                   </h3>
                 </div>
                 {products.length === 0 ? (
                   <div className="py-12 text-center">
-                    <p className="text-[12px] text-[#9B9B9B]">Keine Produkte vorhanden.</p>
+                    <p className="text-[13px] text-[#6B6B6B]">Keine Produkte vorhanden.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -236,14 +236,14 @@ function BrandFinancialPanel({
                           <TableRow key={p.id}>
                             <TD>
                               <div className="flex flex-col gap-0.5">
-                                <span className="font-medium text-[#0A0A0A] text-[12px]">{p.name}</span>
-                                <span className="text-[10px] text-[#C0C0BC] font-mono">{p.sku}</span>
+                                <span className="font-medium text-[#0A0A0A] text-[13px]">{p.name}</span>
+                                <span className="text-[12px] text-[#767676] font-mono">{p.sku}</span>
                               </div>
                             </TD>
                             <TD><StatusBadge status={p.status} /></TD>
                             <TD className="text-[#6B6B6B]">{fmtEur(p.price)}</TD>
                             <TD>
-                              <span className={`font-semibold text-[13px] ${p.sold > 0 ? 'text-[#0A0A0A]' : 'text-[#C0C0BC]'}`}>
+                              <span className={`font-semibold text-[14px] ${p.sold > 0 ? 'text-[#0A0A0A]' : 'text-[#767676]'}`}>
                                 {p.sold}
                               </span>
                             </TD>
@@ -257,12 +257,12 @@ function BrandFinancialPanel({
                                       style={{ width: `${Math.round((p.revenue / totalRevenue) * 100)}%` }}
                                     />
                                   </div>
-                                  <span className="text-[11px] text-[#9B9B9B] tabular-nums">
+                                  <span className="text-[12px] text-[#6B6B6B] tabular-nums">
                                     {Math.round((p.revenue / totalRevenue) * 100)}%
                                   </span>
                                 </div>
                               ) : (
-                                <span className="text-[11px] text-[#C0C0BC]">—</span>
+                                <span className="text-[12px] text-[#767676]">—</span>
                               )}
                             </TD>
                           </TableRow>
@@ -276,17 +276,17 @@ function BrandFinancialPanel({
               {/* ── Bestellverlauf ── */}
               <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
                 <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[12px] font-semibold text-[#0A0A0A]"
+                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
                     style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
                     Bestellverlauf
-                    <span className="ml-2 text-[11px] font-normal text-[#9B9B9B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
+                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
                       {brandOrders.length}
                     </span>
                   </h3>
                 </div>
                 {brandOrders.length === 0 ? (
                   <div className="py-12 text-center">
-                    <p className="text-[12px] text-[#9B9B9B]">Noch keine Bestellungen.</p>
+                    <p className="text-[13px] text-[#6B6B6B]">Noch keine Bestellungen.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -308,7 +308,7 @@ function BrandFinancialPanel({
                           return (
                             <TableRow key={order.id}>
                               <TD>
-                                <span className="font-mono text-[11px] text-[#6B6B6B]">
+                                <span className="font-mono text-[12px] text-[#6B6B6B]">
                                   {order.orderNumber ?? `#${String(order.id).slice(-8).toUpperCase()}`}
                                 </span>
                               </TD>
@@ -317,12 +317,12 @@ function BrandFinancialPanel({
                               <TD>
                                 <div className="flex flex-col gap-0.5">
                                   {relevantItems.map((item, idx) => (
-                                    <span key={idx} className="text-[11px] text-[#2D2D2D]">
+                                    <span key={idx} className="text-[12px] text-[#2D2D2D]">
                                       {item.name} ×{item.quantity}
-                                      {item.size && <span className="text-[#9B9B9B]"> · {item.size}</span>}
+                                      {item.size && <span className="text-[#6B6B6B]"> · {item.size}</span>}
                                     </span>
                                   ))}
-                                  <span className="text-[10px] text-[#C0C0BC]">{itemCount} Artikel</span>
+                                  <span className="text-[12px] text-[#767676]">{itemCount} Artikel</span>
                                 </div>
                               </TD>
                               <TD className="font-medium text-[#0A0A0A]">{fmtEur(brandAmount)}</TD>
@@ -338,17 +338,17 @@ function BrandFinancialPanel({
               {/* ── Auszahlungen ── */}
               <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
                 <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[12px] font-semibold text-[#0A0A0A]"
+                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
                     style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
                     Auszahlungen
-                    <span className="ml-2 text-[11px] font-normal text-[#9B9B9B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
+                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
                       {brandPayouts.length}
                     </span>
                   </h3>
                 </div>
                 {brandPayouts.length === 0 ? (
                   <div className="py-12 text-center">
-                    <p className="text-[12px] text-[#9B9B9B]">Keine Auszahlungen vorhanden.</p>
+                    <p className="text-[13px] text-[#6B6B6B]">Keine Auszahlungen vorhanden.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -366,7 +366,7 @@ function BrandFinancialPanel({
                         {brandPayouts.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(payout => (
                           <TableRow key={payout.id}>
                             <TD>
-                              <span className="font-mono text-[11px] text-[#6B6B6B]">
+                              <span className="font-mono text-[12px] text-[#6B6B6B]">
                                 #{String(payout.id).slice(-8).toUpperCase()}
                               </span>
                             </TD>
@@ -385,7 +385,7 @@ function BrandFinancialPanel({
               {/* ── Bankverbindung ── */}
               {(brand.iban || brand.bankAccountHolder) && (
                 <div className="bg-white rounded-xl border border-[#E8E8E8] px-6 py-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-                  <h3 className="text-[12px] font-semibold text-[#0A0A0A] mb-4"
+                  <h3 className="text-[13px] font-semibold text-[#0A0A0A] mb-4"
                     style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
                     Bankverbindung
                   </h3>
@@ -395,11 +395,11 @@ function BrandFinancialPanel({
                       { label: 'Kontoinhaber', value: brand.bankAccountHolder },
                     ].map(({ label, value }) => value ? (
                       <div key={label}>
-                        <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                        <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}>
                           {label}
                         </p>
-                        <p className="font-mono text-[12px] text-[#0A0A0A]">{value}</p>
+                        <p className="font-mono text-[13px] text-[#0A0A0A]">{value}</p>
                       </div>
                     ) : null)}
                   </div>
@@ -601,8 +601,8 @@ export default function Brands() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Verwaltung"
-        title="Marken"
+       
+        joined title="Marken"
         italicTitle="verwaltung."
       />
 
@@ -643,10 +643,10 @@ export default function Brands() {
       </div>
 
       {actionError && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3"
+        <div className="flex items-start gap-2 rounded-lg border border-[#8B1E3F]/25 bg-[#8B1E3F]/6 px-4 py-3"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          <p className="flex-1 text-[12px] text-rose-700 m-0">{actionError}</p>
-          <button onClick={() => setActionError(null)} className="text-rose-400 hover:text-rose-600 transition-colors">
+          <p className="flex-1 text-[13px] text-[#8B1E3F] m-0">{actionError}</p>
+          <button onClick={() => setActionError(null)} className="text-[#8B1E3F] hover:text-[#8B1E3F] transition-colors">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -701,7 +701,7 @@ export default function Brands() {
 
                           <button
                             onClick={() => setExpanded(expanded === brand.id ? null : brand.id)}
-                            className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#9B9B9B] hover:text-[#6B6B6B] transition-all duration-200"
+                            className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#6B6B6B] hover:text-[#6B6B6B] transition-all duration-200"
                           >
                             {expanded === brand.id
                               ? <ChevronUp className="w-3.5 h-3.5" />
@@ -734,35 +734,35 @@ export default function Brands() {
                     {expanded === brand.id && (
                       <tr className="border-b border-[#F0F0EB]" style={{ background: '#F8F8F5' }}>
                         <td colSpan={7} className="px-6 py-5">
-                          <div className="grid grid-cols-3 gap-6 mb-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-4">
                             <div>
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">Brand-ID</p>
-                              <p className="font-mono text-[11px] text-[#2D2D2D]">{brand.id}</p>
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Brand-ID</p>
+                              <p className="font-mono text-[12px] text-[#2D2D2D]">{brand.id}</p>
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">Status</p>
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Status</p>
                               <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">Produkte</p>
-                              <p className="text-[12px] text-[#0A0A0A]">{brandProducts.length} Produkte</p>
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Produkte</p>
+                              <p className="text-[13px] text-[#0A0A0A]">{brandProducts.length} Produkte</p>
                             </div>
                           </div>
 
                           {/* Produktliste */}
                           <div className="pt-3 border-t border-[#EBEBEB]">
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Produktliste</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Produktliste</p>
                             {brandProducts.length === 0 ? (
-                              <p className="text-[11px] text-[#9B9B9B]">Keine Produkte</p>
+                              <p className="text-[12px] text-[#6B6B6B]">Keine Produkte</p>
                             ) : (
                               <div className="flex flex-wrap gap-1.5">
                                 {brandProducts.slice(0, 10).map(p => (
-                                  <span key={p.id} className="inline-flex items-center gap-1.5 text-[11px] bg-white border border-[#E8E8E8] px-2.5 py-1 rounded-lg">
+                                  <span key={p.id} className="inline-flex items-center gap-1.5 text-[12px] bg-white border border-[#E8E8E8] px-2.5 py-1 rounded-lg">
                                     {p.name} <StatusBadge status={p.status} />
                                   </span>
                                 ))}
                                 {brandProducts.length > 10 && (
-                                  <span className="text-[11px] text-[#9B9B9B] px-2 py-1">+{brandProducts.length - 10} mehr</span>
+                                  <span className="text-[12px] text-[#6B6B6B] px-2 py-1">+{brandProducts.length - 10} mehr</span>
                                 )}
                               </div>
                             )}
@@ -771,14 +771,14 @@ export default function Brands() {
                           {/* Stammdaten (§22f) */}
                           <div className="pt-4 mt-4 border-t border-[#EBEBEB]">
                             <div className="flex items-center justify-between mb-3">
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium"
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                 Stammdaten (§22f)
                               </p>
                               {editingStamm !== brand.id && (
                                 <button
                                   onClick={() => setEditingStamm(brand.id)}
-                                  className="text-[11px] font-medium hover:underline transition-all duration-200"
+                                  className="text-[12px] font-medium hover:underline transition-all duration-200"
                                   style={{ color: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   Bearbeiten
@@ -791,15 +791,15 @@ export default function Brands() {
                             ) : brand.legalName ? (
                               <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                                  <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>Firmenbezeichnung</p>
-                                  <p className="text-[12px] text-[#0A0A0A]">{brand.legalName}</p>
+                                  <p className="text-[13px] text-[#0A0A0A]">{brand.legalName}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                                  <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>Typ</p>
                                   <span
-                                    className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] font-medium ${isDomesticDerived(brand) ? 'text-[#1A5A3C]' : 'text-[#370E4D]'}`}
+                                    className={`inline-block px-2 py-0.5 text-[12px] uppercase tracking-[0.1em] font-medium ${isDomesticDerived(brand) ? 'text-[#1A5A3C]' : 'text-[#370E4D]'}`}
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: isDomesticDerived(brand) ? 'rgba(26,90,60,0.08)' : 'rgba(55,14,77,0.08)' }}
                                   >
                                     {isDomesticDerived(brand) ? 'Inland · 19 % USt' : brand.euBrand === false ? 'Drittland' : 'EU · Reverse Charge'}
@@ -807,9 +807,9 @@ export default function Brands() {
                                 </div>
                                 {(brand.addressStreet || brand.addressCity) && (
                                   <div className="col-span-2">
-                                    <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                                    <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                                       style={{ fontFamily: 'var(--font-league-spartan)' }}>Anschrift</p>
-                                    <p className="text-[12px] text-[#0A0A0A]">
+                                    <p className="text-[13px] text-[#0A0A0A]">
                                       {[brand.addressStreet, `${brand.addressPostalCode ?? ''} ${brand.addressCity ?? ''}`.trim(), brand.addressCountry].filter(Boolean).join(', ')}
                                     </p>
                                   </div>
@@ -825,21 +825,21 @@ export default function Brands() {
                                 ]} />
                                 {brand.updatedAt && (
                                   <div className="col-span-2">
-                                    <p className="text-[10px] text-[#C0C0BC]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                                    <p className="text-[12px] text-[#767676]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                       Zuletzt geändert: {fmt(brand.updatedAt)}
                                     </p>
                                   </div>
                                 )}
                               </div>
                             ) : (
-                              <p className="text-[11px] text-[#9B9B9B] italic">Keine Stammdaten hinterlegt — klicken Sie auf Bearbeiten, um sie einzutragen.</p>
+                              <p className="text-[12px] text-[#6B6B6B] italic">Keine Stammdaten hinterlegt — klicken Sie auf Bearbeiten, um sie einzutragen.</p>
                             )}
                           </div>
 
                           {/* §22f-Export */}
                           {export22fId === brand.id && (
                             <div className="pt-4 mt-4 border-t border-[#EBEBEB]">
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-3"
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-3"
                                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                 §22f-Datenexport
                               </p>
@@ -850,7 +850,7 @@ export default function Brands() {
                                     type="month"
                                     value={exportPeriod}
                                     onChange={e => setExportPeriod(e.target.value)}
-                                    className="text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+                                    className="text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                                   />
                                 </div>
@@ -859,7 +859,7 @@ export default function Brands() {
                                   <select
                                     value={exportFormat}
                                     onChange={e => setExportFormat(e.target.value as 'csv' | 'json')}
-                                    className="text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+                                    className="text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                                   >
                                     <option value="csv">CSV</option>
@@ -869,7 +869,7 @@ export default function Brands() {
                                 <button
                                   onClick={() => download22f(brand.id)}
                                   disabled={exporting || !exportPeriod}
-                                  className="h-8 px-4 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                                  className="h-8 px-4 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                                   style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
                                 >
                                   {exporting ? 'Lädt…' : 'Herunterladen'}
@@ -881,7 +881,7 @@ export default function Brands() {
                           {/* Auszahlungsprofil */}
                           <div className="pt-4 mt-4 border-t border-[#EBEBEB]">
                             <div className="flex items-center justify-between mb-3">
-                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium">Auszahlungsprofil</p>
+                              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium">Auszahlungsprofil</p>
                               {editingPayout !== brand.id && (
                                 <button
                                   onClick={() => {
@@ -892,7 +892,7 @@ export default function Brands() {
                                       bankAccountHolder: brand.bankAccountHolder ?? '',
                                     })
                                   }}
-                                  className="text-[11px] font-medium hover:underline transition-all duration-200"
+                                  className="text-[12px] font-medium hover:underline transition-all duration-200"
                                   style={{ color: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
                                 >
                                   Bearbeiten
@@ -920,14 +920,14 @@ export default function Brands() {
                                   </div>
                                 </div>
                                 {payoutError && (
-                                  <p className="text-[11px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
+                                  <p className="text-[12px] font-medium" style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F' }}>
                                     {payoutError}
                                   </p>
                                 )}
                                 <div className="flex items-center justify-end gap-2">
                                   <button
                                     onClick={() => { setEditingPayout(null); setPayoutError(null) }}
-                                    className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                                    className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                                   >
                                     Abbrechen
@@ -935,7 +935,7 @@ export default function Brands() {
                                   <button
                                     onClick={() => savePayoutProfile(brand.id)}
                                     disabled={savingPayout}
-                                    className="h-7 px-3.5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                                    className="h-7 px-3.5 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
                                   >
                                     {savingPayout ? 'Speichert…' : 'Speichern'}
@@ -945,18 +945,18 @@ export default function Brands() {
                             ) : brand.iban ? (
                               <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                                  <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>IBAN</p>
-                                  <p className="font-mono text-[12px] text-[#0A0A0A]">{brand.iban}</p>
+                                  <p className="font-mono text-[13px] text-[#0A0A0A]">{brand.iban}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-[0.10em] text-[#9B9B9B] font-medium mb-1"
+                                  <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>Kontoinhaber</p>
-                                  <p className="text-[12px] text-[#0A0A0A]">{brand.bankAccountHolder || '—'}</p>
+                                  <p className="text-[13px] text-[#0A0A0A]">{brand.bankAccountHolder || '—'}</p>
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-[11px] text-[#9B9B9B] italic">Kein Auszahlungsprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
+                              <p className="text-[12px] text-[#6B6B6B] italic">Kein Auszahlungsprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
                             )}
                           </div>
 

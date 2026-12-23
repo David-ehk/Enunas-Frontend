@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { SAFETY_CONTACT_FIELDS, SAFETY_FIELD_LABELS, type SafetyForm } from '@/lib/productSafetyForm'
 
-const labelCls = 'text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5'
-const inputCls = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200'
+const labelCls = 'text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5'
+const inputCls = 'w-full text-[14px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200'
 const font = { fontFamily: 'var(--font-league-spartan)' } as const
 
 type Hints = Partial<Record<keyof SafetyForm, string | number | null | undefined>>
@@ -60,11 +60,11 @@ function Field({
         ? <textarea {...common} rows={3} style={{ ...font, resize: 'vertical' }} />
         : <input type={name.endsWith('Email') ? 'email' : 'text'} {...common} />}
       {product && isContact && (
-        <p className="mt-1 text-[11px] text-[#6B6B6B]" style={font}>
+        <p className="mt-1 text-[12px] text-[#6B6B6B]" style={font}>
           leer = Standard der Marke{hintText ? ` (aktuell: ${hintText})` : ''}
         </p>
       )}
-      {errors?.[name] && <p className="mt-1 text-[11px] text-[#8B1E3F]" style={font}>{errors[name]}</p>}
+      {errors?.[name] && <p className="mt-1 text-[12px] text-[#8B1E3F]" style={font}>{errors[name]}</p>}
     </div>
   )
 }
@@ -74,14 +74,14 @@ export function SafetyFields({ value, onChange, errors, showEu, product, hints }
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <p className="text-[12px] font-semibold text-[#0A0A0A]" style={font}>Hersteller</p>
+        <p className="text-[13px] font-semibold text-[#0A0A0A]" style={font}>Hersteller</p>
         <Field name="manufacturerName" {...shared} />
         <Field name="manufacturerAddress" {...shared} multiline />
         <Field name="manufacturerEmail" {...shared} />
       </div>
       {showEu && (
         <div className="space-y-3">
-          <p className="text-[12px] font-semibold text-[#0A0A0A]" style={font}>EU-Verantwortlicher</p>
+          <p className="text-[13px] font-semibold text-[#0A0A0A]" style={font}>EU-Verantwortlicher</p>
           <Field name="euResponsibleName" {...shared} />
           <Field name="euResponsibleAddress" {...shared} multiline />
           <Field name="euResponsibleEmail" {...shared} />
@@ -92,7 +92,7 @@ export function SafetyFields({ value, onChange, errors, showEu, product, hints }
           <Field name="safetyInformation" {...shared} multiline />
           <div>
             <Field name="producerGuaranteeYears" {...shared} />
-            <p className="mt-1 text-[11px] text-[#6B6B6B]" style={font}>
+            <p className="mt-1 text-[12px] text-[#6B6B6B]" style={font}>
               Einmal gesetzt, kann die Garantiedauer nicht entfernt werden.
             </p>
           </div>
@@ -111,7 +111,7 @@ export function SafetySection(props: FieldsProps) {
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between px-4 py-3 text-left text-[12px] font-medium text-[#370E4D] hover:bg-[#F5F5F0] transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#370E4D]"
+        className="w-full flex items-center justify-between px-4 py-3 text-left text-[13px] font-medium text-[#370E4D] hover:bg-[#F5F5F0] transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#370E4D]"
         style={font}
       >
         <span>Produktsicherheit (optional)</span>

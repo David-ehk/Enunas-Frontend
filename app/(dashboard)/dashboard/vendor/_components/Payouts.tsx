@@ -59,19 +59,19 @@ export default function Payouts() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Auszahlungen"
         sub={'Deine Auszahlungen — live aus der Enunas-Abrechnung. Sobald Enunas die Überweisung bestätigt, erscheint sie hier als „Überwiesen" mit Bankreferenz.'}
         actions={
           <button onClick={load} disabled={loading} title="Neu laden"
-            className="h-8 w-8 inline-flex items-center justify-center border border-[#E8E8E8] bg-white text-[#9B9B9B] hover:text-[#370E4D] hover:border-[#370E4D]/40 transition-all duration-200 disabled:opacity-40">
+            className="h-8 w-8 inline-flex items-center justify-center border border-[#E8E8E8] bg-white text-[#6B6B6B] hover:text-[#370E4D] hover:border-[#370E4D]/40 transition-all duration-200 disabled:opacity-40">
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
         }
       />
 
       {error && (
-        <div className="text-[12px] px-4 py-3 border"
+        <div className="text-[13px] px-4 py-3 border"
           style={{ fontFamily: 'var(--font-league-spartan)', color: '#8B1E3F', background: 'rgba(139,30,63,0.06)', borderColor: 'rgba(139,30,63,0.2)' }}>
           {error}
         </div>
@@ -116,15 +116,15 @@ export default function Payouts() {
                         {fmtEur2(p.amount)}
                       </span>
                       {(p.debtAbsorbed ?? 0) > 0 && (
-                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, color: '#9B9B9B', marginTop: 2 }}>
+                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', marginTop: 2 }}>
                           {fmtEur2(p.debtAbsorbed!)} mit offenem Saldo verrechnet
                         </p>
                       )}
                     </VTD>
                     <VTD>
-                      <span className="font-mono" style={{ fontSize: 11, color: '#2D2D2D' }}>{p.iban ?? '—'}</span>
+                      <span className="font-mono" style={{ fontSize: 12, color: '#2D2D2D' }}>{p.iban ?? '—'}</span>
                       {p.bankAccountHolder && (
-                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, color: '#9B9B9B', marginTop: 2 }}>
+                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', marginTop: 2 }}>
                           {p.bankAccountHolder}
                         </p>
                       )}
@@ -132,7 +132,7 @@ export default function Payouts() {
                     <VTD>
                       <VStatus tone={meta.tone}>{meta.label}</VStatus>
                       {meta.hint && (
-                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, color: '#9B9B9B', marginTop: 3 }}>
+                        <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', marginTop: 3 }}>
                           {meta.hint}
                         </p>
                       )}
@@ -140,8 +140,8 @@ export default function Payouts() {
                     <VTD muted>{p.paidAt ? fmt(p.paidAt) : '—'}</VTD>
                     <VTD>
                       {p.externalReference
-                        ? <span className="font-mono" style={{ fontSize: 11, color: '#2D2D2D' }}>{p.externalReference}</span>
-                        : <span style={{ color: '#C9C9C9' }}>—</span>}
+                        ? <span className="font-mono" style={{ fontSize: 12, color: '#2D2D2D' }}>{p.externalReference}</span>
+                        : <span style={{ color: '#767676' }}>—</span>}
                     </VTD>
                   </VTR>
                 )

@@ -36,12 +36,12 @@ export const SHOW_PREVIEW_DATA = process.env.NODE_ENV !== 'production'
 export function Phase2Tile({ label }: { label: string }) {
   return (
     <div className="bg-white border border-[#E8E8E8] px-5 py-4">
-      <p className="text-[10px] uppercase tracking-[0.12em] font-medium mb-1.5"
-        style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
+      <p className="text-[12px] uppercase tracking-[0.06em] font-medium mb-1.5"
+        style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
         {label}
       </p>
       <p className="text-[20px] font-semibold leading-none" style={{ fontFamily: 'var(--font-league-spartan)', color: '#D8D8D4' }}>—</p>
-      <span className="inline-block mt-2.5 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] font-medium"
+      <span className="inline-block mt-2.5 px-2 py-0.5 text-[12px] uppercase tracking-[0.06em] font-medium"
         style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(55,14,77,0.06)', color: '#370E4D' }}>
         Bald verfügbar
       </span>
@@ -53,10 +53,10 @@ export function Phase2Panel({ title, sub, metrics }: { title: string; sub?: stri
   return (
     <div className="space-y-4">
       <div className="bg-white border border-[#E8E8E8] px-6 py-5">
-        <p className="text-[13px] font-semibold" style={{ fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A' }}>
+        <p className="text-[14px] font-semibold" style={{ fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A' }}>
           {title} — Phase 2
         </p>
-        <p className="text-[12px] mt-1 leading-relaxed max-w-xl" style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
+        <p className="text-[13px] mt-1 leading-relaxed max-w-xl" style={{ fontFamily: 'var(--font-league-spartan)', color: '#6B6B6B' }}>
           {sub ?? 'Dieses Modul wird in Phase 2 mit echten Daten aktiviert. Diese Metriken sind geplant:'}
         </p>
       </div>
@@ -76,40 +76,28 @@ export function Loader() {
   )
 }
 export function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="py-10 text-center text-[12px] text-[#9B9B9B]"
-      style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.08em' }}>
-      {message}
-    </div>
-  )
+  return <p className="px-6 py-12 text-center text-[14px] text-[#6B6B6B]">{message}</p>
 }
 
 // ─── VPageHeader ──────────────────────────────────────────────────────────────
 export function VPageHeader({ eyebrow, title, italicTitle, joined, sub, actions }: {
-  eyebrow: string; title: string; italicTitle?: string
+  eyebrow?: string; title: string; italicTitle?: string
   /** One compound word (Produkt|verwaltung): no space between the parts and no italic — it reads as one plain word. */
   joined?: boolean
   sub?: string
   actions?: React.ReactNode
 }) {
   return (
-    <div className="mb-6">
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, letterSpacing: '0.26em', textTransform: 'uppercase', color: '#6B6B6B', marginBottom: 8 }}>
-            {eyebrow}
-          </p>
-          <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 36, lineHeight: 1.05, color: '#0A0A0A', margin: 0 }}>
-            {title}{italicTitle && <>{!joined && ' '}<em style={{ fontStyle: joined ? 'normal' : 'italic' }}>{italicTitle}</em></>}
-          </h1>
-          {sub && (
-            <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', marginTop: 8, lineHeight: 1.6, maxWidth: 620 }}>
-              {sub}
-            </p>
-          )}
-        </div>
-        {actions && <div className="flex items-center gap-2 shrink-0 mt-1">{actions}</div>}
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 mb-7">
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-2 text-[13px] text-[#6B6B6B]">{eyebrow}</p>}
+        <h1 className="m-0 text-[#0A0A0A]"
+          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 400, fontSize: 'clamp(2rem, 3.4vw, 2.75rem)', lineHeight: 1.05, overflowWrap: 'anywhere' }}>
+          {title}{italicTitle && <>{!joined && ' '}<em style={{ fontStyle: joined ? 'normal' : 'italic' }}>{italicTitle}</em></>}
+        </h1>
+        {sub && <p className="mt-2.5 max-w-[620px] text-[14px] leading-relaxed text-[#6B6B6B]">{sub}</p>}
       </div>
+      {actions && <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
@@ -133,38 +121,22 @@ export function VKPI({ label, value, delta, deltaTone = 'muted', spark }: {
   label: string; value: string | number; delta?: string
   deltaTone?: 'up' | 'down' | 'muted'; spark?: number[]
 }) {
-  const deltaColor = deltaTone === 'up' ? '#1A5A3C' : deltaTone === 'down' ? '#8B1E3F' : '#9B9B9B'
+  const deltaColor = deltaTone === 'up' ? '#1A5A3C' : deltaTone === 'down' ? '#8B1E3F' : '#6B6B6B'
   return (
-    <div style={{ padding: '18px 20px' }}>
-      <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, letterSpacing: '0.24em', textTransform: 'uppercase', color: '#6B6B6B', marginBottom: 10 }}>
-        {label}
-      </p>
+    <div className="min-w-0 bg-white px-4 py-5 sm:px-6">
+      <p className="mb-2.5 text-[13px] text-[#6B6B6B]">{label}</p>
       <div className="flex items-end justify-between gap-2">
-        <div>
-          <div style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 34, lineHeight: 1, color: '#0A0A0A' }}>
-            {value}
-          </div>
-          {delta && (
-            <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10.5, color: deltaColor, marginTop: 5 }}>
-              {delta}
-            </p>
-          )}
-        </div>
+        <p className="leading-none text-[#0A0A0A]" style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 500, fontSize: 'clamp(1.6rem, 2.5vw, 2.25rem)' }}>{value}</p>
         <VSparkline data={spark} tone={deltaTone} />
       </div>
+      {delta && <p className="mt-2 text-[13px] leading-snug" style={{ color: deltaColor }}>{delta}</p>}
     </div>
   )
 }
 
-export function VKPIGrid({ children, cols = 4 }: { children: React.ReactNode; cols?: number }) {
-  return (
-    <div
-      className="bg-white border border-[#E8E8E8] divide-x divide-[#E8E8E8] mb-6"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-    >
-      {children}
-    </div>
-  )
+/** Hairlines come from the 1px gaps, so they stay correct at every column count. */
+export function VKPIGrid({ children }: { children: React.ReactNode; cols?: number }) {
+  return <div className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-[#E8E8E8] border border-[#E8E8E8] mb-6">{children}</div>
 }
 
 // ─── VCard ───────────────────────────────────────────────────────────────────
@@ -173,23 +145,17 @@ export function VCard({ eyebrow, title, action, foot, flush, children, style, cl
   flush?: boolean; children: React.ReactNode; style?: React.CSSProperties; className?: string
 }) {
   return (
-    <div className={`bg-white border border-[#E8E8E8] ${className ?? ''}`} style={style}>
-      <div className="flex items-start justify-between border-b border-[#E8E8E8]" style={{ padding: '14px 20px' }}>
+    <section className={`min-w-0 bg-white border border-[#E8E8E8] ${className ?? ''}`} style={style}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[#E8E8E8]">
         <div>
-          {eyebrow && (
-            <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9, letterSpacing: '0.24em', textTransform: 'uppercase', color: '#9B9B9B', marginBottom: 4 }}>
-              {eyebrow}
-            </p>
-          )}
-          <h3 style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 19, color: '#0A0A0A', margin: 0 }}>
-            {title}
-          </h3>
+          <h2 className="m-0 text-[15px] font-semibold text-[#0A0A0A]">{title}</h2>
+          {eyebrow && <p className="mt-0.5 text-[13px] text-[#6B6B6B]">{eyebrow}</p>}
         </div>
         {action && <div>{action}</div>}
       </div>
-      <div style={flush ? undefined : { padding: 20 }}>{children}</div>
-      {foot && <div className="border-t border-[#E8E8E8]" style={{ padding: '12px 20px' }}>{foot}</div>}
-    </div>
+      <div className={flush ? 'overflow-x-auto' : 'px-4 sm:px-6 py-5'}>{children}</div>
+      {foot && <div className="border-t border-[#E8E8E8] px-4 sm:px-6 py-3">{foot}</div>}
+    </section>
   )
 }
 
@@ -204,7 +170,7 @@ const STATUS_TONE: Record<string, { dot: string; text: string }> = {
 export function VStatus({ tone = 'muted', children }: { tone?: string; children: React.ReactNode }) {
   const c = STATUS_TONE[tone] ?? STATUS_TONE.muted
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'var(--font-league-spartan)', fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', color: c.text }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'var(--font-league-spartan)', fontSize: 13, whiteSpace: 'nowrap', color: c.text }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: c.dot, flexShrink: 0 }} />
       {children}
     </span>
@@ -220,7 +186,7 @@ export function VChip({ tone = 'ghost', children }: { tone?: 'ghost' | 'purple' 
     default: { background: '#F5F5F0', color: '#2D2D2D', border: '1px solid #E8E8E8' },
   }
   return (
-    <span style={{ display: 'inline-block', padding: '2px 8px', fontFamily: 'var(--font-league-spartan)', fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase', borderRadius: 0, ...s[tone] }}>
+    <span style={{ display: 'inline-block', padding: '2px 8px', fontFamily: 'var(--font-league-spartan)', fontSize: 13, borderRadius: 0, ...s[tone] }}>
       {children}
     </span>
   )
@@ -231,22 +197,23 @@ export function VBtn({ variant = 'ghost', sm, onClick, disabled, children }: {
   variant?: 'primary' | 'ghost' | 'danger'; sm?: boolean
   onClick?: () => void; disabled?: boolean; children: React.ReactNode
 }) {
-  const h = sm ? 26 : 30
-  const px = sm ? 10 : 14
-  const fs = sm ? 10 : 10.5
-  const base: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, height: h, padding: `0 ${px}px`, fontFamily: 'var(--font-league-spartan)', fontSize: fs, letterSpacing: '0.12em', textTransform: 'uppercase', cursor: disabled ? 'not-allowed' : 'pointer', transition: 'all 150ms', opacity: disabled ? 0.4 : 1, border: '1px solid transparent' }
-  const vs = {
-    primary: { ...base, background: '#370E4D', color: '#fff', borderColor: '#370E4D' },
-    ghost:   { ...base, background: 'transparent', color: '#6B6B6B', borderColor: '#E8E8E8' },
-    danger:  { ...base, background: 'transparent', color: '#8B1E3F', borderColor: '#FECDD3' },
-  }
-  return <button onClick={onClick} disabled={disabled} style={vs[variant]}>{children}</button>
+  const look = {
+    primary: 'bg-[#370E4D] border-[#370E4D] text-white hover:bg-[#4A1566]',
+    ghost:   'bg-white border-[#D9D9D4] text-[#0A0A0A] hover:border-[#370E4D] hover:text-[#370E4D]',
+    danger:  'bg-white border-[#8B1E3F]/30 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white',
+  }[variant]
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={`inline-flex items-center gap-1.5 border font-medium transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${sm ? 'h-9 px-3.5 text-[13px]' : 'h-10 px-5 text-[14px]'} ${look}`}>
+      {children}
+    </button>
+  )
 }
 
 // ─── Table primitives ─────────────────────────────────────────────────────────
 export function VTH({ children, right }: { children?: React.ReactNode; right?: boolean }) {
   return (
-    <th style={{ padding: '10px 16px', textAlign: right ? 'right' : 'left', fontFamily: 'var(--font-league-spartan)', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9B9B9B', fontWeight: 500, borderBottom: '1px solid #E8E8E8', background: '#FAFAF8' }}>
+    <th scope="col" className={`py-3 px-4 first:pl-4 sm:first:pl-6 text-[13px] font-normal text-[#6B6B6B] border-b border-[#E8E8E8] whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>
       {children}
     </th>
   )
@@ -255,19 +222,13 @@ export function VTD({ children, mono, right, muted, className }: {
   children?: React.ReactNode; mono?: boolean; right?: boolean; muted?: boolean; className?: string
 }) {
   return (
-    <td style={{ padding: '10px 16px', textAlign: right ? 'right' : 'left', fontFamily: mono ? 'monospace' : 'var(--font-league-spartan)', fontSize: mono ? 11 : 12, color: muted ? '#9B9B9B' : '#2D2D2D', borderBottom: '1px solid #F5F5F0' }} className={className}>
+    <td className={`py-3.5 px-4 first:pl-4 sm:first:pl-6 border-b border-[#EFEFEA] ${mono ? 'font-mono text-[13px]' : 'text-[14px]'} ${right ? 'text-right' : 'text-left'} ${muted ? 'text-[#6B6B6B]' : 'text-[#2D2D2D]'} ${className ?? ''}`}>
       {children}
     </td>
   )
 }
 export function VTR({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  return (
-    <tr onClick={onClick} style={{ transition: 'background 160ms', cursor: onClick ? 'pointer' : 'default' }}
-      onMouseEnter={e => { if (onClick || true) (e.currentTarget as HTMLElement).style.background = '#FAFAF8' }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '' }}>
-      {children}
-    </tr>
-  )
+  return <tr onClick={onClick} className={`transition-colors duration-200 hover:bg-[#FAFAF8] ${onClick ? 'cursor-pointer' : ''}`}>{children}</tr>
 }
 
 // ─── GaugeArc ────────────────────────────────────────────────────────────────
@@ -294,16 +255,16 @@ export function GaugeArc({ pct, label, sub, size = 210 }: { pct: number; label: 
           )}
         </svg>
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <span style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: Math.round(size * 0.19), color: '#0A0A0A', lineHeight: 1 }}>
+          <span style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 300, fontSize: Math.round(size * 0.19), color: '#0A0A0A', lineHeight: 1 }}>
             {pct}%
           </span>
-          <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9, letterSpacing: '0.22em', color: '#6B6B6B', textTransform: 'uppercase' }}>
+          <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, letterSpacing: '0.06em', color: '#6B6B6B', textTransform: 'uppercase' }}>
             {label}
           </span>
         </div>
       </div>
       {sub && (
-        <p style={{ fontSize: 11.5, color: '#6B6B6B', textAlign: 'center', maxWidth: size - 24, fontFamily: 'var(--font-league-spartan)', lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontSize: 12, color: '#6B6B6B', textAlign: 'center', maxWidth: size - 24, fontFamily: 'var(--font-league-spartan)', lineHeight: 1.55, margin: 0 }}>
           {sub}
         </p>
       )}
@@ -344,11 +305,11 @@ export function WaterfallChart({ steps, fmt: fmtFn, height = 240 }: {
     <div style={{ display: 'flex', gap: 10, height, position: 'relative' }}>
       {bars.map(bar => (
         <div key={bar.label} style={{ flex: 1, position: 'relative', height: innerH, marginTop: 16 }}>
-          <div style={{ position: 'absolute', bottom: bar.bottomOffset + bar.barH + 5, left: 0, right: 0, textAlign: 'center', fontFamily: 'monospace', fontSize: 9.5, color: bar.color, whiteSpace: 'nowrap' }}>
+          <div style={{ position: 'absolute', bottom: bar.bottomOffset + bar.barH + 5, left: 0, right: 0, textAlign: 'center', fontFamily: 'monospace', fontSize: 12, color: bar.color, whiteSpace: 'nowrap' }}>
             {bar.type === 'sub' ? `−${fmtFn ? fmtFn(bar.value) : bar.value}` : fmtFn ? fmtFn(bar.value) : bar.value}
           </div>
           <div style={{ position: 'absolute', bottom: bar.bottomOffset, left: 0, right: 0, height: bar.barH, background: bar.color }} />
-          <div style={{ position: 'absolute', bottom: -22, left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--font-league-spartan)', fontSize: 8, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9B9B9B', lineHeight: 1.3 }}>
+          <div style={{ position: 'absolute', bottom: -22, left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--font-league-spartan)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6B6B6B', lineHeight: 1.3 }}>
             {bar.label}
           </div>
         </div>
@@ -370,15 +331,15 @@ export function Funnel({ stages, fmt: fmtFn }: {
         const dropPct = i > 0 ? Math.round((1 - stage.value / (stages[i - 1]?.value ?? stage.value)) * 100) : 0
         return (
           <div key={stage.label}>
-            <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11.5 }}>
+            <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12 }}>
               <span style={{ color: '#2D2D2D' }}>{stage.label}</span>
               <span style={{ display: 'flex', gap: 10 }}>
-                {i > 0 && <span style={{ color: '#9B9B9B' }}>−{dropPct}%</span>}
+                {i > 0 && <span style={{ color: '#6B6B6B' }}>−{dropPct}%</span>}
                 <span style={{ color: '#0A0A0A', fontWeight: 600 }}>{fmtFn ? fmtFn(stage.value) : stage.value.toLocaleString('de-DE')}</span>
               </span>
             </div>
             <div style={{ height: 6, background: '#E8E8E8' }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: '#370E4D', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
+              <div className="dash-bar" style={{ height: '100%', width: `${pct}%`, background: '#370E4D' }} />
             </div>
           </div>
         )
@@ -397,15 +358,15 @@ export function HBar({ items, fmt: fmtFn }: {
     <div className="space-y-4">
       {items.map((item, i) => (
         <div key={item.label}>
-          <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12 }}>
+          <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13 }}>
             <span style={{ color: '#2D2D2D' }}>{item.label}</span>
             <span className="flex items-center gap-2">
-              {item.sub && <span style={{ fontSize: 10, color: '#9B9B9B' }}>{item.sub}</span>}
+              {item.sub && <span style={{ fontSize: 12, color: '#6B6B6B' }}>{item.sub}</span>}
               <span style={{ fontWeight: 600, color: '#0A0A0A' }}>{fmtFn ? fmtFn(item.value) : item.value.toLocaleString('de-DE')}</span>
             </span>
           </div>
           <div style={{ height: 4, background: '#E8E8E8' }}>
-            <div style={{ height: '100%', width: `${(item.value / max) * 100}%`, background: i === 0 ? '#370E4D' : '#C9B8D6', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
+            <div className="dash-bar" style={{ height: '100%', width: `${(item.value / max) * 100}%`, background: i === 0 ? '#370E4D' : '#C9B8D6' }} />
           </div>
         </div>
       ))}
@@ -423,17 +384,17 @@ export function InventoryBar({ label, sku, stock, threshold, max }: {
   const color = isOut ? '#8B1E3F' : isLow ? '#7A5C1E' : '#1A5A3C'
   return (
     <div style={{ marginBottom: 16 }}>
-      <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12 }}>
+      <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13 }}>
         <span>
           <span style={{ fontWeight: 500, color: '#0A0A0A' }}>{label}</span>
-          <span style={{ fontSize: 10, color: '#9B9B9B', marginLeft: 6, fontFamily: 'monospace' }}>{sku}</span>
+          <span style={{ fontSize: 12, color: '#6B6B6B', marginLeft: 6, fontFamily: 'monospace' }}>{sku}</span>
         </span>
         <span style={{ color, fontWeight: 600 }}>
           {isOut ? 'Ausverkauft' : isLow ? `${stock} — Nachbestellen` : `${stock} Einh.`}
         </span>
       </div>
       <div style={{ height: 6, background: '#E8E8E8', position: 'relative' }}>
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${stockPct}%`, background: color, transition: 'width 0.4s' }} />
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${stockPct}%`, background: color }} />
         <div style={{ position: 'absolute', left: `${threshPct}%`, top: -2, bottom: -2, width: 2, background: '#0A0A0A' }} title={`Bestellgrenze: ${threshold}`} />
       </div>
     </div>
@@ -445,15 +406,15 @@ export function ReasonRow({ label, count, total, meta }: { label: string; count:
   const pct = total > 0 ? Math.round((count / total) * 100) : 0
   return (
     <div style={{ padding: '11px 0', borderBottom: '1px solid #F5F5F0' }}>
-      <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12 }}>
+      <div className="flex justify-between mb-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13 }}>
         <span style={{ color: '#2D2D2D' }}>{label}</span>
         <span className="flex items-center gap-3">
-          {meta && <span style={{ fontSize: 10, color: '#9B9B9B' }}>{meta}</span>}
-          <span style={{ fontWeight: 600, color: '#0A0A0A' }}>{count} <span style={{ fontWeight: 400, color: '#9B9B9B' }}>({pct}%)</span></span>
+          {meta && <span style={{ fontSize: 12, color: '#6B6B6B' }}>{meta}</span>}
+          <span style={{ fontWeight: 600, color: '#0A0A0A' }}>{count} <span style={{ fontWeight: 400, color: '#6B6B6B' }}>({pct}%)</span></span>
         </span>
       </div>
       <div style={{ height: 4, background: '#E8E8E8' }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: '#370E4D', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
+        <div className="dash-bar" style={{ height: '100%', width: `${pct}%`, background: '#370E4D' }} />
       </div>
     </div>
   )
@@ -473,19 +434,19 @@ export function Heatmap({ rows, cols, data, fmt: fmtFn }: {
           <tr>
             <th style={{ width: 38 }} />
             {cols.map(c => (
-              <th key={c} style={{ padding: '2px 4px', fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9B9B9B', fontFamily: 'var(--font-league-spartan)', fontWeight: 400, textAlign: 'center' }}>{c}</th>
+              <th key={c} style={{ padding: '2px 4px', fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#6B6B6B', fontFamily: 'var(--font-league-spartan)', fontWeight: 400, textAlign: 'center' }}>{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, ri) => (
             <tr key={row}>
-              <td style={{ fontSize: 10, color: '#6B6B6B', fontFamily: 'var(--font-league-spartan)', paddingRight: 6, whiteSpace: 'nowrap' }}>{row}</td>
+              <td style={{ fontSize: 12, color: '#6B6B6B', fontFamily: 'var(--font-league-spartan)', paddingRight: 6, whiteSpace: 'nowrap' }}>{row}</td>
               {cols.map((col, ci) => {
                 const v = data[ri]?.[ci] ?? 0
                 const alpha = Math.min(0.85, (v / max) * 0.85)
                 return (
-                  <td key={col} title={fmtFn ? fmtFn(v) : String(v)} style={{ padding: '5px 4px', background: `rgba(55,14,77,${alpha})`, borderRadius: 0, textAlign: 'center', fontSize: 9.5, color: alpha > 0.4 ? '#fff' : '#6B6B6B', fontFamily: 'monospace', minWidth: 34, cursor: 'default' }}>
+                  <td key={col} title={fmtFn ? fmtFn(v) : String(v)} style={{ padding: '5px 4px', background: `rgba(55,14,77,${alpha})`, borderRadius: 0, textAlign: 'center', fontSize: 12, color: alpha > 0.4 ? '#fff' : '#6B6B6B', fontFamily: 'monospace', minWidth: 34, cursor: 'default' }}>
                     {v || ''}
                   </td>
                 )
@@ -516,11 +477,11 @@ export function VAreaChart({ data, compare, labels, fmt: fmtFn, height = 230 }: 
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 0" stroke="#F0F0EB" vertical={false} />
-        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontFamily: 'monospace', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} tickFormatter={fmtFn} width={48} />
-        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', background: '#fff' }}
+        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} />
+        <YAxis tick={{ fontFamily: 'monospace', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} tickFormatter={fmtFn} width={48} />
+        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', background: '#fff' }}
           formatter={(v: unknown, name: unknown) => [fmtFn ? fmtFn(Number(v)) : String(v), name === 'value' ? 'Aktuell' : 'Vorperiode']}
-          labelStyle={{ color: '#6B6B6B', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase' }} />
+          labelStyle={{ color: '#6B6B6B', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }} />
         {compare && <Area type="monotone" dataKey="compare" stroke="#C9C9C9" strokeDasharray="4 3" strokeWidth={1.5} fill="none" dot={false} />}
         <Area type="monotone" dataKey="value" stroke="#370E4D" strokeWidth={2} fill="url(#vAreaGrad)" dot={false} activeDot={{ r: 4, fill: '#370E4D', stroke: '#fff', strokeWidth: 2 }} />
       </AreaChart>
@@ -538,10 +499,10 @@ export function VComboChart({ bars, line, labels, barFmt, lineFmt, height = 230 
     <ResponsiveContainer width="100%" height={height}>
       <ComposedChart data={chartData} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
         <CartesianGrid strokeDasharray="3 0" stroke="#F0F0EB" vertical={false} />
-        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} />
-        <YAxis yAxisId="l" tick={{ fontFamily: 'monospace', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} tickFormatter={barFmt} width={48} />
-        <YAxis yAxisId="r" orientation="right" tick={{ fontFamily: 'monospace', fontSize: 9.5, fill: '#370E4D' }} tickLine={false} axisLine={false} tickFormatter={lineFmt} width={44} />
-        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', background: '#fff' }}
+        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} />
+        <YAxis yAxisId="l" tick={{ fontFamily: 'monospace', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} tickFormatter={barFmt} width={48} />
+        <YAxis yAxisId="r" orientation="right" tick={{ fontFamily: 'monospace', fontSize: 12, fill: '#370E4D' }} tickLine={false} axisLine={false} tickFormatter={lineFmt} width={44} />
+        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', background: '#fff' }}
           formatter={(v: unknown, name: unknown) => [
             name === 'bar' ? (barFmt ? barFmt(Number(v)) : String(v)) : (lineFmt ? lineFmt(Number(v)) : String(v)),
             name === 'bar' ? 'Volumen' : 'Linie',
@@ -566,20 +527,20 @@ export function DonutMulti({ segments, centerValue, centerLabel }: {
             <Pie data={segments} cx="50%" cy="50%" innerRadius={56} outerRadius={82} paddingAngle={2} dataKey="value">
               {segments.map((s, i) => <Cell key={i} fill={s.color} />)}
             </Pie>
-            <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, border: '1px solid #E8E8E8', borderRadius: 0 }}
+            <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, border: '1px solid #E8E8E8', borderRadius: 0 }}
               formatter={(v: unknown, name: unknown) => [`€ ${Number(v).toLocaleString('de-DE')}`, String(name)]} />
           </PieChart>
         </ResponsiveContainer>
         {(centerValue || centerLabel) && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-            {centerValue && <span style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 22, color: '#0A0A0A', lineHeight: 1 }}>{centerValue}</span>}
-            {centerLabel && <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 8.5, letterSpacing: '0.2em', color: '#6B6B6B', textTransform: 'uppercase', marginTop: 4 }}>{centerLabel}</span>}
+            {centerValue && <span style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 300, fontSize: 22, color: '#0A0A0A', lineHeight: 1 }}>{centerValue}</span>}
+            {centerLabel && <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, letterSpacing: '0.2em', color: '#6B6B6B', textTransform: 'uppercase', marginTop: 4 }}>{centerLabel}</span>}
           </div>
         )}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 justify-center">
         {segments.map(s => (
-          <div key={s.label} className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#6B6B6B' }}>
+          <div key={s.label} className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B' }}>
             <span style={{ width: 9, height: 9, background: s.color, display: 'block', borderRadius: 0 }} />
             {s.label}
           </div>
@@ -600,9 +561,9 @@ export function VStackedBar({ data, labels, keys, fmt: fmtFn, height = 220 }: {
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid strokeDasharray="3 0" stroke="#F0F0EB" vertical={false} />
-        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontFamily: 'monospace', fontSize: 9.5, fill: '#9B9B9B' }} tickLine={false} axisLine={false} tickFormatter={fmtFn} width={48} />
-        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+        <XAxis dataKey="label" tick={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} />
+        <YAxis tick={{ fontFamily: 'monospace', fontSize: 12, fill: '#6B6B6B' }} tickLine={false} axisLine={false} tickFormatter={fmtFn} width={48} />
+        <Tooltip contentStyle={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, border: '1px solid #E8E8E8', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
           formatter={(v: unknown, name: unknown) => [fmtFn ? fmtFn(Number(v)) : String(v), keys.find(k => k.key === String(name))?.label ?? String(name)]} />
         {keys.map((k) => (
           <Bar key={k.key} dataKey={k.key} stackId="s" fill={k.color} radius={undefined} />
@@ -616,7 +577,7 @@ export function StackLegend({ keys }: { keys: { key: string; label: string; colo
   return (
     <div className="flex gap-4 flex-wrap">
       {keys.map(k => (
-        <div key={k.key} className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10.5, color: '#6B6B6B', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        <div key={k.key} className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           <span style={{ width: 10, height: 10, background: k.color, display: 'block' }} />
           {k.label}
         </div>
@@ -627,11 +588,11 @@ export function StackLegend({ keys }: { keys: { key: string; label: string; colo
 
 // ─── 2-col / 2-1 / 3-col grid helpers ─────────────────────────────────────────
 export function Grid2({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, ...style }}>{children}</div>
+  return <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" style={style}>{children}</div>
 }
 export function Grid21({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16, ...style }}>{children}</div>
+  return <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4" style={style}>{children}</div>
 }
 export function Grid3({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, ...style }}>{children}</div>
+  return <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" style={style}>{children}</div>
 }

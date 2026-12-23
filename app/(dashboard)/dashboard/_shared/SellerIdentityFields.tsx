@@ -2,8 +2,8 @@
 
 import type { IdentityField, IdentityForm } from '@/lib/brandSettingsValidation'
 
-const labelCls = 'text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5'
-const inputCls = 'w-full text-[13px] border bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 transition-colors duration-200'
+const labelCls = 'text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5'
+const inputCls = 'w-full text-[14px] border bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 transition-colors duration-200'
 const font = { fontFamily: 'var(--font-league-spartan)' } as const
 
 interface Props {
@@ -19,12 +19,12 @@ export function SellerIdentityFields({ value, onChange, errors = {}, bannerError
   const set = (patch: Partial<IdentityForm>) => onChange({ ...value, ...patch })
   const border = (f: IdentityField) => (errors[f] ? 'border-[#8B1E3F]' : 'border-[#E8E8E8]')
   const err = (f: IdentityField) =>
-    errors[f] ? <p className="mt-1 text-[11px] text-[#8B1E3F]" style={font}>{errors[f]}</p> : null
+    errors[f] ? <p className="mt-1 text-[12px] text-[#8B1E3F]" style={font}>{errors[f]}</p> : null
 
   return (
     <div className="space-y-4">
       <p
-        className="text-[11px] leading-[1.6] px-3 py-2 border"
+        className="text-[12px] leading-[1.6] px-3 py-2 border"
         style={{ ...font, color: bannerError ? '#8B1E3F' : '#6B6B6B', borderColor: bannerError ? '#8B1E3F' : '#E8E8E8', background: bannerError ? 'rgba(139,30,63,0.05)' : '#FAFAF8' }}
         role={bannerError ? 'alert' : undefined}
       >
@@ -35,7 +35,7 @@ export function SellerIdentityFields({ value, onChange, errors = {}, bannerError
         <legend className={labelCls} style={font}>Ich bin</legend>
         <div className="flex gap-6">
           {([['INDIVIDUAL', 'Privatperson'], ['ENTITY', 'Unternehmen']] as const).map(([v, label]) => (
-            <label key={v} className="flex items-center gap-2 text-[13px] text-[#2D2D2D] cursor-pointer" style={font}>
+            <label key={v} className="flex items-center gap-2 text-[14px] text-[#2D2D2D] cursor-pointer" style={font}>
               <input
                 type="radio"
                 name="sellerType"

@@ -147,8 +147,8 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Verwaltung"
-        title="Kunden"
+       
+        joined title="Kunden"
         italicTitle="verwaltung."
       />
 
@@ -214,7 +214,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
               {visible.map(c => (
                 <React.Fragment key={c.id}>
                   <TableRow>
-                    <TD className="font-mono text-[11px] text-[#9B9B9B]">
+                    <TD className="font-mono text-[12px] text-[#6B6B6B]">
                       {String(c.id || c.userId || '').slice(0, 8).toUpperCase()}
                     </TD>
                     <TD className="font-medium text-[#0A0A0A]">
@@ -225,11 +225,11 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                     <TD>
                       {(() => {
                         const s = getSpend(c)
-                        if (s.count === 0) return <span className="text-[11px] text-[#C0C0BC]">—</span>
+                        if (s.count === 0) return <span className="text-[12px] text-[#767676]">—</span>
                         return (
                           <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <span className="text-[12px] font-medium text-[#0A0A0A]">{fmtEur(s.total)}</span>
-                            <span className="text-[10px] text-[#9B9B9B] ml-1">{s.count}×</span>
+                            <span className="text-[13px] font-medium text-[#0A0A0A]">{fmtEur(s.total)}</span>
+                            <span className="text-[12px] text-[#6B6B6B] ml-1">{s.count}×</span>
                           </div>
                         )
                       })()}
@@ -242,7 +242,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                       {/* Suspend/deactivate removed — the backend has no customer-status endpoint */}
                       <button
                         onClick={() => setExpanded(expanded === c.id ? null : c.id)}
-                        className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#9B9B9B] hover:text-[#6B6B6B] transition-all duration-200"
+                        className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#6B6B6B] hover:text-[#6B6B6B] transition-all duration-200"
                       >
                         {expanded === c.id
                           ? <ChevronUp className="w-3.5 h-3.5" />
@@ -254,25 +254,25 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                   {expanded === c.id && (
                     <tr className="border-b border-[#F0F0EB]" style={{ background: '#F8F8F5' }}>
                       <td colSpan={8} className="px-6 py-5">
-                        <div className="grid grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">Kunden-ID</p>
-                            <p className="font-mono text-[11px] text-[#2D2D2D]">{String(c.id || c.userId || '—')}</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Kunden-ID</p>
+                            <p className="font-mono text-[12px] text-[#2D2D2D]">{String(c.id || c.userId || '—')}</p>
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">E-Mail</p>
-                            <p className="text-[12px] text-[#0A0A0A]">{c.email}</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">E-Mail</p>
+                            <p className="text-[13px] text-[#0A0A0A]">{c.email}</p>
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5">Registriert</p>
-                            <p className="text-[12px] text-[#0A0A0A]">{c.createdAt ? fmt(c.createdAt) : '—'}</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Registriert</p>
+                            <p className="text-[13px] text-[#0A0A0A]">{c.createdAt ? fmt(c.createdAt) : '—'}</p>
                           </div>
                           <div className="col-span-3 pt-3 border-t border-[#EBEBEB]">
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-2">Bestellhistorie / Lifetime Value</p>
+                            <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Bestellhistorie / Lifetime Value</p>
                             {(() => {
                               const cOrders = orders.filter(o => o.userId === (c.id || c.userId) || o.userId === c.userId)
                               if (cOrders.length === 0) return (
-                                <p className="text-[11px] text-[#9B9B9B]">Noch keine Bestellungen</p>
+                                <p className="text-[12px] text-[#6B6B6B]">Noch keine Bestellungen</p>
                               )
                               const ltv = cOrders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
                               return (
@@ -282,7 +282,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                                       style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                       {cOrders.length}
                                     </span>
-                                    <span className="text-[11px] text-[#9B9B9B] ml-1.5">
+                                    <span className="text-[12px] text-[#6B6B6B] ml-1.5">
                                       Bestellung{cOrders.length !== 1 ? 'en' : ''}
                                     </span>
                                   </div>
@@ -292,7 +292,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                                       style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                       {fmtEur(ltv)}
                                     </span>
-                                    <span className="text-[11px] text-[#9B9B9B] ml-1.5">Lifetime Value</span>
+                                    <span className="text-[12px] text-[#6B6B6B] ml-1.5">Lifetime Value</span>
                                   </div>
                                 </div>
                               )

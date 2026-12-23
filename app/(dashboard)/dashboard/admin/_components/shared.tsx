@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { useState, useEffect, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { isItemActive, canReconcileItem } from '@/lib/orderItemCancellation'
 import type { ApiOrderItem } from '@/types/api'
@@ -40,13 +40,15 @@ const STATUS_DOT: Record<string, { color: string; label: string }> = {
   HIGH:              { color: '#8B1E3F', label: 'Hoch' },
 }
 
+export function statusLabel(status: string) { return STATUS_DOT[status]?.label ?? status }
+
 export function StatusBadge({ status }: { status: string }) {
   const entry = STATUS_DOT[status] ?? { color: '#9B9B9B', label: status }
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: entry.color }} />
       <span
-        className="text-[10px] uppercase tracking-[0.1em] font-medium text-[#2D2D2D]"
+        className="text-[13px] text-[#2D2D2D]"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {entry.label}
@@ -73,8 +75,8 @@ export function ActionDialog({
   onClose: () => void
   children: ReactNode
 }) {
-  const BTN_PRIMARY = 'flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40'
-  const BTN_GHOST = 'flex items-center gap-2 h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200'
+  const BTN_PRIMARY = 'flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40'
+  const BTN_GHOST = 'flex items-center gap-2 h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -82,23 +84,23 @@ export function ActionDialog({
       <div className="relative bg-white rounded-none shadow-[0_24px_48px_rgba(0,0,0,0.18)] w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0F0EB]" style={{ background: '#FAFAF8' }}>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] font-medium text-[#9B9B9B] mb-1"
+            <p className="text-[12px] uppercase tracking-[0.06em] font-medium text-[#6B6B6B] mb-1"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {eyebrow}
             </p>
             <p className="text-[#0A0A0A] leading-none"
-              style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 20, fontWeight: 300 }}>
+              style={{ fontFamily: 'var(--font-cormorant)', fontSize: 20, fontWeight: 300 }}>
               {orderLabel}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-none text-[#9B9B9B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+          <button onClick={onClose} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-6 py-5 space-y-4">
           {warning && (
-            <div className="p-3 bg-[#7A5C1E]/8 border border-[#7A5C1E]/20 rounded-none text-[11px]"
+            <div className="p-3 bg-[#7A5C1E]/8 border border-[#7A5C1E]/20 rounded-none text-[12px]"
               style={{ fontFamily: 'var(--font-league-spartan)', color: '#5C4415' }}>
               {warning}
             </div>
@@ -106,7 +108,7 @@ export function ActionDialog({
 
           {children}
 
-          {error && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>}
+          {error && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>}
 
           <div className="flex items-center gap-3 pt-1">
             <button
@@ -127,7 +129,7 @@ export function ActionDialog({
   )
 }
 
-const CANCELLATION_BADGE = 'text-[9.5px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded border transition-all duration-150'
+const CANCELLATION_BADGE = 'text-[12px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded border transition-all duration-150'
 
 // Owns every rendering of an order item's per-item cancellation state, so admin (Orders.tsx) and
 // vendor (Fulfillment.tsx) always agree on what "cancelled" or "cancellation in flight" looks
@@ -146,72 +148,55 @@ export function ItemCancellationBadge({
   if (isItemActive(item)) return null
 
   if (variant === 'do-not-ship') {
-    return <span className={cn(CANCELLATION_BADGE, 'bg-rose-50 text-rose-600 border-rose-200')}>Nicht versenden</span>
+    return <span className={cn(CANCELLATION_BADGE, 'bg-[#8B1E3F]/6 text-[#8B1E3F] border-[#8B1E3F]/25')}>Nicht versenden</span>
   }
 
   if (item.cancellationState === 'CANCELLED') {
-    return <span className={cn(CANCELLATION_BADGE, 'bg-rose-50 text-rose-600 border-rose-200')}>Storniert</span>
+    return <span className={cn(CANCELLATION_BADGE, 'bg-[#8B1E3F]/6 text-[#8B1E3F] border-[#8B1E3F]/25')}>Storniert</span>
   }
 
   // PENDING
   if (onReconcile && canReconcileItem(item)) {
     return (
-      <button onClick={onReconcile} className={cn(CANCELLATION_BADGE, 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100')}>
+      <button onClick={onReconcile} className={cn(CANCELLATION_BADGE, 'bg-[#7A5C1E]/8 text-[#7A5C1E] border-[#7A5C1E]/25 hover:bg-[#7A5C1E]/8')}>
         Klären…
       </button>
     )
   }
-  return <span className={cn(CANCELLATION_BADGE, 'bg-amber-50 text-amber-700 border-amber-200')}>Storno läuft…</span>
+  return <span className={cn(CANCELLATION_BADGE, 'bg-[#7A5C1E]/8 text-[#7A5C1E] border-[#7A5C1E]/25')}>Storno läuft…</span>
 }
 
 export function PageHeader({
-  eyebrow, title, italicTitle, sub, actions, noBorder,
+  eyebrow, title, italicTitle, joined, sub, actions,
 }: {
   eyebrow?: string
   title: string
   italicTitle?: string
+  /** One compound word (Marken|verwaltung): no space and no italic, so it reads as one word. */
+  joined?: boolean
   sub?: string
   actions?: ReactNode
   noBorder?: boolean
 }) {
   return (
-    <header className="flex items-start justify-between mb-5 pb-5" style={{ borderBottom: noBorder ? 'none' : '1px solid #F0F0EB' }}>
-      <div>
-        {eyebrow && (
-          <p
-            className="text-[10px] uppercase tracking-[0.22em] font-medium mb-2.5"
-            style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}
-          >
-            {eyebrow}
-          </p>
-        )}
-        <h1
-          className="text-[#0A0A0A] leading-none"
-          style={{ fontFamily: 'var(--font-cormorant)', fontSize: 30, fontWeight: 300 }}
-        >
-          {title}
-          {italicTitle && <> <em className="italic">{italicTitle}</em></>}
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 mb-7">
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-2 text-[13px] text-[#6B6B6B]">{eyebrow}</p>}
+        <h1 className="m-0 text-[#0A0A0A]"
+          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 400, fontSize: 'clamp(2rem, 3.4vw, 2.75rem)', lineHeight: 1.05, overflowWrap: 'anywhere' }}>
+          {title}{italicTitle && <>{!joined && ' '}<em style={{ fontStyle: joined ? 'normal' : 'italic' }}>{italicTitle}</em></>}
         </h1>
-        {sub && (
-          <p
-            className="mt-2"
-            style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B' }}
-          >
-            {sub}
-          </p>
-        )}
+        {sub && <p className="mt-2.5 max-w-[620px] text-[14px] leading-relaxed text-[#6B6B6B]">{sub}</p>}
       </div>
-      {actions && <div className="shrink-0 mt-0.5 flex items-center gap-2">{actions}</div>}
-    </header>
+      {actions && <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
   )
 }
 
+/** Hairlines come from the 1px gaps, so they stay correct at every column count. */
 export function KPIGrid({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-xl overflow-hidden"
-      style={{ border: '1px solid #E8E8E8', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}
-    >
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-[#E8E8E8] border border-[#E8E8E8]">
       {children}
     </div>
   )
@@ -237,7 +222,7 @@ export function Sparkline({
     .join(' ')
   const stroke = onDark
     ? 'rgba(255,255,255,0.5)'
-    : tone === 'up' ? '#166534' : tone === 'down' ? '#9B1239' : '#9B9B9B'
+    : tone === 'up' ? '#1A5A3C' : tone === 'down' ? '#8B1E3F' : '#9B9B9B'
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={height}
       preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
@@ -263,20 +248,20 @@ export function TrendIndicator({
   const arrow = raw === 'up' ? '▲' : raw === 'down' ? '▼' : '—'
   const color = onDark
     ? (eff === 'up' ? 'rgba(134,239,172,0.9)' : eff === 'down' ? 'rgba(252,165,165,0.85)' : 'rgba(255,255,255,0.4)')
-    : (eff === 'up' ? '#166534' : eff === 'down' ? '#9B1239' : '#6B6B6B')
+    : (eff === 'up' ? '#1A5A3C' : eff === 'down' ? '#8B1E3F' : '#6B6B6B')
   const bg = onDark
     ? 'rgba(255,255,255,0.09)'
-    : eff === 'up' ? 'rgba(22,101,52,0.07)' : eff === 'down' ? 'rgba(155,18,57,0.07)' : 'rgba(107,107,107,0.06)'
+    : eff === 'up' ? 'rgba(26,90,60,0.07)' : eff === 'down' ? 'rgba(139,30,63,0.07)' : 'rgba(107,107,107,0.06)'
   return (
     <span className="inline-flex items-center gap-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md" style={{ background: bg }}>
         <span style={{ fontSize: 7, color, lineHeight: 1 }}>{arrow}</span>
-        <span className="font-semibold tabular-nums" style={{ fontSize: 10, color, letterSpacing: '0.01em' }}>
+        <span className="font-semibold tabular-nums" style={{ fontSize: 12, color, letterSpacing: '0.01em' }}>
           {delta}
         </span>
       </span>
       {period && (
-        <span style={{ fontSize: 10, color: onDark ? 'rgba(255,255,255,0.35)' : '#9B9B9B' }}>
+        <span style={{ fontSize: 12, color: onDark ? 'rgba(255,255,255,0.75)' : '#6B6B6B' }}>
           {period}
         </span>
       )}
@@ -307,60 +292,19 @@ export function KPICell({
   const showDelta = !!delta && delta !== '—'
 
   return (
-    <div
-      className={cn(
-        'group/kpi relative px-6 py-5 cursor-default select-none transition-colors duration-150',
-        !accent && 'bg-white hover:bg-[#FAFAF8]',
-      )}
-      style={{
-        background: accent ? '#370E4D' : undefined,
-        borderRight: '1px solid #F0F0EB',
-        borderBottom: '1px solid #F0F0EB',
-      }}
-    >
-      <p
-        className="text-[10px] uppercase tracking-[0.18em] font-medium mb-2.5"
-        style={{ fontFamily: 'var(--font-league-spartan)', color: accent ? 'rgba(255,255,255,0.45)' : '#9B9B9B' }}
-      >
-        {label}
-      </p>
-
-      <p
-        className="leading-none"
-        style={{ fontFamily: 'var(--font-cormorant)', fontSize: 28, fontWeight: 300, color: accent ? '#fff' : '#0A0A0A', letterSpacing: '-0.01em' }}
-      >
+    <div className={cn('min-w-0 px-4 py-5 sm:px-6', accent ? 'bg-[#370E4D]' : 'bg-white')}>
+      <p className={cn('text-[13px] mb-2.5', accent ? 'text-white/75' : 'text-[#6B6B6B]')}>{label}</p>
+      <p className={cn('leading-none', accent ? 'text-white' : 'text-[#0A0A0A]')}
+        style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.6rem, 2.5vw, 2.25rem)', fontWeight: 500 }}>
         {value}
-        {unit && (
-          <span style={{ fontSize: 13, marginLeft: 3, fontFamily: 'var(--font-league-spartan)', color: accent ? 'rgba(255,255,255,0.45)' : '#9B9B9B' }}>
-            {unit}
-          </span>
-        )}
+        {unit && <span className={cn('ml-1 text-[14px]', accent ? 'text-white/75' : 'text-[#6B6B6B]')} style={{ fontFamily: 'var(--font-league-spartan)' }}>{unit}</span>}
       </p>
-
       {showDelta && (
-        <div className="mt-2">
-          <TrendIndicator delta={delta!} period={period} inverse={inverseTrend} onDark={accent} />
-        </div>
+        <div className="mt-2.5"><TrendIndicator delta={delta!} period={period} inverse={inverseTrend} onDark={accent} /></div>
       )}
-
-      {sub && !showDelta && (
-        <p className="mt-1.5 leading-snug"
-          style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: accent ? 'rgba(255,255,255,0.4)' : '#9B9B9B' }}>
-          {sub}
-        </p>
-      )}
-
-      {sub && showDelta && (
-        <p className="mt-1 leading-snug"
-          style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, color: accent ? 'rgba(255,255,255,0.3)' : '#ADADAD' }}>
-          {sub}
-        </p>
-      )}
-
-      {spark && spark.length >= 2 && (
-        <div className="mt-3.5 opacity-50 group-hover/kpi:opacity-80 transition-opacity duration-300">
-          <Sparkline data={spark} tone={accent ? 'neutral' : sparkTone} onDark={accent} />
-        </div>
+      {sub && <p className={cn('mt-2 text-[13px] leading-snug', accent ? 'text-white/75' : 'text-[#6B6B6B]')}>{sub}</p>}
+      {spark && spark.length >= 2 && spark.some(v => v !== spark[0]) && (
+        <div className="mt-3.5"><Sparkline data={spark} tone={accent ? 'neutral' : sparkTone} onDark={accent} /></div>
       )}
     </div>
   )
@@ -388,7 +332,7 @@ export function StatCard({
       <CardHeader className="pb-1 pt-5 px-5">
         <CardTitle
           className={cn(
-            'text-[10px] uppercase tracking-[0.14em] flex items-center gap-2',
+            'text-[12px] uppercase tracking-[0.06em] flex items-center gap-2',
             accent ? 'text-white/55' : 'text-[#6B6B6B]'
           )}
           style={{ fontFamily: 'var(--font-league-spartan)', fontWeight: 400 }}
@@ -413,7 +357,7 @@ export function StatCard({
         </p>
         {sub && (
           <p className={cn(
-            'text-[11px] mt-2',
+            'text-[12px] mt-2',
             accent ? 'text-white/45' : 'text-[#6B6B6B]'
           )}>
             {sub}
@@ -433,50 +377,21 @@ export function SectionCard({
   action?: ReactNode
 }) {
   return (
-    <Card className="border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-      <CardHeader className="border-b border-[#F0F0EB] pb-3.5 px-6 pt-5 flex flex-row items-center justify-between space-y-0 bg-[#FAFAF8]">
-        <CardTitle
-          className="text-[13px] font-semibold text-[#0A0A0A] flex items-center gap-2"
-          style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.02em' }}
-        >
+    <section className="bg-white border border-[#E8E8E8]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[#E8E8E8]">
+        <h2 className="text-[15px] font-semibold text-[#0A0A0A] flex items-baseline gap-2">
           {title}
-          {count !== undefined && (
-            <span className="text-[11px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-              {count}
-            </span>
-          )}
-        </CardTitle>
+          {count !== undefined && <span className="text-[14px] font-normal text-[#6B6B6B]">{count}</span>}
+        </h2>
         {action}
-      </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">{children}</CardContent>
-    </Card>
+      </div>
+      <div className="overflow-x-auto">{children}</div>
+    </section>
   )
 }
 
 export function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="py-20 text-center flex flex-col items-center gap-3">
-      <div
-        className="w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center"
-        style={{
-          background: 'repeating-linear-gradient(45deg, #F5F5F0, #F5F5F0 4px, #EBEBEA 4px, #EBEBEA 8px)',
-        }}
-      >
-        <span
-          className="font-mono relative z-10"
-          style={{ fontSize: 9, color: '#C0C0BC', textTransform: 'uppercase', letterSpacing: '0.08em' }}
-        >
-          leer
-        </span>
-      </div>
-      <p
-        className="text-[11px] uppercase tracking-[0.1em]"
-        style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}
-      >
-        {message}
-      </p>
-    </div>
-  )
+  return <p className="px-6 py-14 text-center text-[14px] text-[#6B6B6B]">{message}</p>
 }
 
 export function Loader() {
@@ -492,31 +407,19 @@ export function Loader() {
 
 export function TH({ children, right }: { children?: ReactNode; right?: boolean }) {
   return (
-    <th
-      className={cn(
-        'text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium py-3 px-5 bg-[#FAFAF8]',
-        right ? 'text-right' : 'text-left'
-      )}
-    >
+    <th scope="col" className={cn('text-[13px] text-[#6B6B6B] font-normal py-3 px-4 first:pl-4 sm:first:pl-6 border-b border-[#E8E8E8] whitespace-nowrap', right ? 'text-right' : 'text-left')}>
       {children}
     </th>
   )
 }
 
 export function TD({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <td className={cn('py-3.5 px-5 text-[13px]', className)}>
-      {children}
-    </td>
-  )
+  return <td className={cn('py-3.5 px-4 first:pl-4 sm:first:pl-6 text-[14px]', className)}>{children}</td>
 }
 
 export function TableRow({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <tr className={cn(
-      'border-b border-[#F5F5F0] transition-colors duration-150 hover:bg-[#FAFAF8]',
-      className
-    )}>
+    <tr className={cn('border-b border-[#EFEFEA] last:border-b-0 transition-colors duration-200 hover:bg-[#FAFAF8]', className)}>
       {children}
     </tr>
   )
@@ -532,36 +435,15 @@ export function HealthBar({
   sub?: string
   color?: string
 }) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setMounted(true), 80); return () => clearTimeout(t) }, [])
-
   const pct = Math.min(100, Math.max(0, value))
-
   return (
-    <div className="group/bar">
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-[12px] font-medium text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          {label}
-        </p>
-        <span
-          className="text-[12px] font-semibold tabular-nums transition-all duration-300"
-          style={{ color }}
-        >
-          {pct}%
-        </span>
+    <div>
+      <div className="flex items-baseline justify-between mb-2">
+        <p className="text-[14px] text-[#0A0A0A]">{label}</p>
+        <span className="text-[14px] font-semibold" style={{ color }}>{pct}%</span>
       </div>
-      <div className="h-[5px] bg-[#F0F0EB] rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-700 ease-out"
-          style={{
-            width: mounted ? `${pct}%` : '0%',
-            backgroundColor: color,
-          }}
-        />
-      </div>
-      {sub && (
-        <p className="text-[10px] text-[#9B9B9B] mt-1.5">{sub}</p>
-      )}
+      <div className="h-1 bg-[#EFEFEA]"><div className="dash-bar h-full" style={{ width: `${pct}%`, backgroundColor: color }} /></div>
+      {sub && <p className="text-[13px] text-[#6B6B6B] mt-1.5">{sub}</p>}
     </div>
   )
 }
@@ -576,9 +458,9 @@ export function MetricBadge({
   const styles = {
     default: 'bg-[#F5F5F0] text-[#2D2D2D] border-[#E8E8E8]',
     purple:  'bg-[#370E4D]/8 text-[#370E4D] border-[#370E4D]/15',
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    warning: 'bg-amber-50 text-amber-700 border-amber-100',
-    danger:  'bg-rose-50 text-rose-700 border-rose-100',
+    success: 'bg-[#1A5A3C]/6 text-[#1A5A3C] border-[#1A5A3C]/25',
+    warning: 'bg-[#7A5C1E]/8 text-[#7A5C1E] border-[#7A5C1E]/25',
+    danger:  'bg-[#8B1E3F]/6 text-[#8B1E3F] border-[#8B1E3F]/25',
   }
 
   return (
@@ -587,7 +469,7 @@ export function MetricBadge({
       styles[variant]
     )}>
       <span className="text-[18px] font-semibold tabular-nums leading-none">{value}</span>
-      <span className="text-[9px] uppercase tracking-[0.1em] mt-1.5 opacity-70"
+      <span className="text-[12px] uppercase tracking-[0.1em] mt-1.5 opacity-70"
         style={{ fontFamily: 'var(--font-league-spartan)' }}>
         {label}
       </span>
@@ -607,18 +489,18 @@ export function SelectFilter({
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="h-8 pl-3 pr-7 text-[11px] border border-[#E8E8E8] bg-white rounded-xl focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200 appearance-none cursor-pointer"
+        className="h-10 pl-3 pr-8 text-[14px] border border-[#E8E8E8] bg-white focus:outline-none focus:border-[#370E4D] transition-colors duration-200 appearance-none"
         style={{
           fontFamily: 'var(--font-league-spartan)',
           letterSpacing: '0.03em',
-          color: value === 'all' ? '#9B9B9B' : '#0A0A0A',
+          color: '#0A0A0A',
         }}
       >
         {options.map(o => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
-      <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 pointer-events-none text-[#9B9B9B]"
+      <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 pointer-events-none text-[#6B6B6B]"
         viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M2 3.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -634,22 +516,16 @@ export function FilterBar({
   onChange: (v: string) => void
 }) {
   return (
-    <div className="flex items-center gap-0.5 bg-[#F5F5F0] border border-[#E8E8E8] rounded-xl p-1">
-      {options.map(opt => (
-        <button
-          key={opt.id}
-          onClick={() => onChange(opt.id)}
-          className={cn(
-            'px-3.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200',
-            value === opt.id
-              ? 'bg-white text-[#370E4D] shadow-[0_1px_4px_rgba(0,0,0,0.08)] border border-[#E8E8E8]'
-              : 'text-[#6B6B6B] hover:text-[#2D2D2D]'
-          )}
-          style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}
-        >
-          {opt.label}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto bg-white border border-[#E8E8E8]">
+      <div className="flex w-max">
+        {options.map(opt => (
+          <button key={opt.id} type="button" onClick={() => onChange(opt.id)} aria-pressed={value === opt.id}
+            className={cn('h-10 px-4 text-[14px] whitespace-nowrap transition-colors duration-200',
+              value === opt.id ? 'bg-[#370E4D] text-white' : 'text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F5F5F0]')}>
+            {opt.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -664,7 +540,7 @@ export function SearchInput({
   return (
     <div className="relative">
       <svg
-        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#9B9B9B]"
+        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6B6B6B]"
         fill="none" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="1.5"
       >
         <circle cx="6.5" cy="6.5" r="4.5" />
@@ -675,7 +551,7 @@ export function SearchInput({
         placeholder={placeholder}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full pl-9 pr-4 py-2 text-[12px] border border-[#E8E8E8] bg-white rounded-xl focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]"
+        className="w-full h-10 pl-9 pr-4 text-[14px] border border-[#E8E8E8] bg-white focus:outline-none focus:border-[#370E4D] transition-colors duration-200 placeholder:text-[#767676]"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       />
     </div>
@@ -699,7 +575,7 @@ export function InlineInput({
       onChange={e => onChange(e.target.value)}
       onKeyDown={onKeyDown}
       autoFocus={autoFocus}
-      className="flex-1 text-[12px] border border-[#E8E8E8] bg-white rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
+      className="flex-1 text-[13px] border border-[#E8E8E8] bg-white rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200"
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     />
   )

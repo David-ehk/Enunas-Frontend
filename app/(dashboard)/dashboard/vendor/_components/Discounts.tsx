@@ -42,7 +42,7 @@ function CreateButton({ onClick, size = 'md' }: { onClick: () => void; size?: 's
         padding: `0 ${s.px}px`,
         fontFamily: 'var(--font-league-spartan)',
         fontSize: s.fs,
-        letterSpacing: '0.16em',
+        letterSpacing: '0.06em',
         textTransform: 'uppercase',
         fontWeight: 500,
         background: '#370E4D',
@@ -88,7 +88,7 @@ function RowBtn({
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 4,
         height: 28, padding: '0 10px',
-        fontFamily: 'var(--font-league-spartan)', fontSize: 10.5,
+        fontFamily: 'var(--font-league-spartan)', fontSize: 12,
         letterSpacing: '0.1em', textTransform: 'uppercase',
         color: v.c, background: 'transparent', border: `1px solid ${v.bd}`,
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -179,7 +179,7 @@ export default function Discounts() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Rabatt"
         italicTitle="codes"
         joined
@@ -201,7 +201,7 @@ export default function Discounts() {
           onChange={e => setActiveFilter(e.target.value as ActiveFilter)}
           style={{
             height: 32, padding: '0 30px 0 12px',
-            fontFamily: 'var(--font-league-spartan)', fontSize: 11,
+            fontFamily: 'var(--font-league-spartan)', fontSize: 12,
             letterSpacing: '0.06em',
             border: '1px solid #E8E8E8', background: '#fff',
             color: '#2D2D2D', cursor: 'pointer',
@@ -224,7 +224,7 @@ export default function Discounts() {
           placeholder="Code suchen…"
           style={{
             height: 32, padding: '0 12px',
-            fontFamily: 'var(--font-league-spartan)', fontSize: 11,
+            fontFamily: 'var(--font-league-spartan)', fontSize: 12,
             letterSpacing: '0.04em',
             border: '1px solid #E8E8E8', background: '#fff',
             color: '#2D2D2D', minWidth: 220,
@@ -242,7 +242,7 @@ export default function Discounts() {
           <Loader />
         ) : error ? (
           <div style={{ padding: '40px 20px', textAlign: 'center' }}>
-            <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#8B1E3F' }}>{error}</p>
+            <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13, color: '#8B1E3F' }}>{error}</p>
           </div>
         ) : items.length === 0 ? (
           <div style={{ padding: '64px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
@@ -256,10 +256,10 @@ export default function Discounts() {
               <Tag style={{ width: 22, height: 22, color: '#370E4D' }} strokeWidth={1.4} />
             </div>
             <div>
-              <p style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 22, color: '#0A0A0A', margin: 0 }}>
+              <p style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 300, fontSize: 22, color: '#0A0A0A', margin: 0 }}>
                 Noch keine Rabattcodes
               </p>
-              <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', marginTop: 8, maxWidth: 360, lineHeight: 1.55 }}>
+              <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13, color: '#6B6B6B', marginTop: 8, maxWidth: 360, lineHeight: 1.55 }}>
                 Erstelle deinen ersten Marken-Rabattcode. Kunden können ihn beim Checkout
                 einlösen — bis zu {BRAND_MAX_PERCENT}% Nachlass auf deine Produkte.
               </p>
@@ -292,7 +292,7 @@ export default function Discounts() {
                     </span>
                   </VTD>
                   <VTD muted>
-                    <span style={{ fontSize: 11 }}>
+                    <span style={{ fontSize: 12 }}>
                       {fmtDateTime(d.validFrom)} → {fmtDateTime(d.validUntil)}
                     </span>
                   </VTD>

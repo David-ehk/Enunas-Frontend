@@ -20,7 +20,7 @@ export function AlertTypeBadge({ type }: { type: string }) {
   const chargeback = type === 'CHARGEBACK'
   return (
     <span
-      className="inline-flex items-center text-[10px] uppercase tracking-[0.1em] font-medium rounded-md px-2 py-0.5"
+      className="inline-flex items-center text-[12px] uppercase tracking-[0.1em] font-medium rounded-md px-2 py-0.5"
       style={{
         ...FONT,
         color: chargeback ? '#8B1E3F' : '#7A5C1E',
@@ -63,13 +63,13 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
         <div className="min-w-0 space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
             <AlertTypeBadge type={alert.type} />
-            <span className="font-mono text-[12px] text-[#0A0A0A]">{alert.orderNumber}</span>
+            <span className="font-mono text-[13px] text-[#0A0A0A]">{alert.orderNumber}</span>
             <span className="text-[14px] font-semibold tabular-nums text-[#0A0A0A]" style={FONT}>{fmtEur(alert.amount)}</span>
           </div>
-          <p className="text-[12px] text-[#2D2D2D] leading-relaxed max-w-[640px]" style={FONT}>
+          <p className="text-[13px] text-[#2D2D2D] leading-relaxed max-w-[640px]" style={FONT}>
             {paymentAlertCopy(alert.type).text}
           </p>
-          <p className="text-[11px] text-[#6B6B6B]" style={FONT}>
+          <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
             Erkannt {fmtDetectedAt(alert.detectedAt)} · Mollie-Referenz{' '}
             <span className="font-mono">{alert.providerReference}</span>
           </p>
@@ -77,7 +77,7 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
         {!open && (
           <button
             onClick={() => setOpen(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium border border-[#370E4D]/30 text-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#370E4D]/40"
+            className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium border border-[#370E4D]/30 text-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#370E4D]/40"
             style={FONT}
           >
             <CheckCircle className="w-3.5 h-3.5" /> Als erledigt markieren
@@ -87,7 +87,7 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
 
       {open && (
         <div className="mt-4 rounded-xl p-4 space-y-2" style={{ background: '#F8F8F5' }}>
-          <label htmlFor={`alert-note-${alert.id}`} className="block text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]" style={FONT}>
+          <label htmlFor={`alert-note-${alert.id}`} className="block text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B]" style={FONT}>
             Was wurde getan? (Pflicht)
           </label>
           <textarea
@@ -97,11 +97,11 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
             value={note}
             onChange={e => { setNote(e.target.value); setError(null) }}
             placeholder="z. B. Brand informiert, Auszahlung manuell um 119 € gekürzt"
-            className="w-full text-[12px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 transition-colors duration-200 resize-y"
+            className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 transition-colors duration-200 resize-y"
             style={FONT}
           />
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="text-[11px] text-[#6B6B6B]" style={FONT}>
+            <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
               Bucht kein Geld um — schließt nur die Warnung.
               <span className={`ml-2 tabular-nums ${tooLong ? 'text-[#8B1E3F]' : ''}`}>
                 {note.trim().length}/{RESOLVE_NOTE_MAX}
@@ -111,7 +111,7 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
               <button
                 onClick={() => { setOpen(false); setNote(''); setError(null) }}
                 disabled={sending}
-                className="h-8 px-3 rounded-lg text-[11px] font-medium text-[#6B6B6B] hover:text-[#0A0A0A] transition-colors duration-200"
+                className="h-8 px-3 rounded-lg text-[12px] font-medium text-[#6B6B6B] hover:text-[#0A0A0A] transition-colors duration-200"
                 style={FONT}
               >
                 Abbrechen
@@ -119,14 +119,14 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
               <button
                 onClick={submit}
                 disabled={sending || !note.trim() || tooLong}
-                className="h-8 px-3 rounded-lg text-[11px] font-medium text-white transition-colors duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
+                className="h-8 px-3 rounded-lg text-[12px] font-medium text-white transition-colors duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
                 style={{ ...FONT, background: '#370E4D' }}
               >
                 {sending ? 'Wird gespeichert…' : 'Als erledigt markieren'}
               </button>
             </div>
           </div>
-          {error && <p className="text-[11px] text-[#8B1E3F]" style={FONT}>{error}</p>}
+          {error && <p className="text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}
         </div>
       )}
     </div>
@@ -142,12 +142,12 @@ export default function PaymentAlerts({
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Finanzen"
-        title="Zahlungs"
+       
+        joined title="Zahlungs"
         italicTitle="warnungen."
         sub="Geld, das ohne das Dashboard an Kunden zurückging — Rückbuchungen und Erstattungen direkt in Mollie."
       />
-      <div className="flex items-start gap-2 text-[11px] text-[#2D2D2D] bg-white border border-[#E8E8E8] rounded-xl px-4 py-3" style={FONT}>
+      <div className="flex items-start gap-2 text-[12px] text-[#2D2D2D] bg-white border border-[#E8E8E8] rounded-xl px-4 py-3" style={FONT}>
         <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#7A5C1E]" />
         Eine Warnung bucht nichts: Umsatz, Provision und Guthaben der Brand bleiben unverändert, und die Auszahlung ist nicht gesperrt.
         Vor dem Genehmigen einer Auszahlung prüfen.

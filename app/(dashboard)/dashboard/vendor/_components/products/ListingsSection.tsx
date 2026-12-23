@@ -140,7 +140,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   return (
     <SectionCard title="Preisgestaltung">
       <div className="p-6 space-y-4">
-        <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Lege den Verkaufspreis je Region fest. Ohne ein aktives Listing ist das Produkt nicht kaufbar.
         </p>
 
@@ -157,14 +157,14 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                     }}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="text-[11px] font-medium text-[#6B6B6B] bg-[#F0F0EB] px-2.5 py-1 rounded-full"
+                      <span className="text-[12px] font-medium text-[#6B6B6B] bg-[#F0F0EB] px-2.5 py-1 rounded-full"
                         style={{ fontFamily: 'var(--font-league-spartan)' }}>
                         {LISTING_REGIONS.find(r => r.id === l.region)?.label ?? l.region ?? 'Global'}
                       </span>
                       {(l.variantColor || l.variantSize || l.variantSku) && (
-                        <span className="text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                        <span className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                           {[l.variantColor, l.variantSize].filter(Boolean).join(' / ')}
-                          {l.variantSku && <span className="font-mono text-[10px] text-[#9B9B9B] ml-1.5">{l.variantSku}</span>}
+                          {l.variantSku && <span className="font-mono text-[12px] text-[#6B6B6B] ml-1.5">{l.variantSku}</span>}
                         </span>
                       )}
                       <div>
@@ -174,7 +174,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                             {fmtEur(l.priceGross ?? l.price)}
                           </span>
                           {(l.discountPriceGross ?? l.discountPrice) != null && (
-                            <span className="text-[12px] font-semibold text-[#1A5A3C] tabular-nums"
+                            <span className="text-[13px] font-semibold text-[#1A5A3C] tabular-nums"
                               style={{ fontFamily: 'var(--font-league-spartan)' }}>
                               Sale: {fmtEur((l.discountPriceGross ?? l.discountPrice)!)}
                             </span>
@@ -182,7 +182,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                         </div>
                         {/* Netto · USt · Brutto verbatim aus den API-Feldern — keine Client-Neuberechnung */}
                         {l.priceNet != null && l.priceVat != null && (
-                          <p className="text-[10px] text-[#9B9B9B] tabular-nums mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <p className="text-[12px] text-[#6B6B6B] tabular-nums mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             Netto {fmtEur(l.priceNet)} + USt {fmtEur(l.priceVat)} = {fmtEur(l.priceGross ?? l.price)}
                           </p>
                         )}
@@ -200,17 +200,17 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                       <button
                         onClick={() => deleteListing(l.id)}
                         disabled={deleting === l.id}
-                        className="w-7 h-7 rounded-none flex items-center justify-center text-[#C0C0BC] hover:text-[#8B1E3F] hover:bg-rose-50 transition-all duration-150"
+                        className="w-7 h-7 rounded-none flex items-center justify-center text-[#767676] hover:text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-150"
                         title="Löschen"
                       >
-                        {deleting === l.id ? <span className="text-[10px]">…</span> : <Trash2 className="w-3.5 h-3.5" />}
+                        {deleting === l.id ? <span className="text-[12px]">…</span> : <Trash2 className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="py-4 text-center text-[12px] text-[#9B9B9B] border border-dashed border-[#E8E8E8] rounded-none"
+              <div className="py-4 text-center text-[13px] text-[#6B6B6B] border border-dashed border-[#E8E8E8] rounded-none"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Noch kein Listing — Produkt ist ohne Preis nicht kaufbar.
               </div>
@@ -219,7 +219,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
             <div className="space-y-3 pt-3 border-t border-[#F0F0EB]">
               {editingListing && (
                 <div className="flex items-center justify-between px-3 py-2 rounded-none bg-[rgba(55,14,77,0.05)] border border-[rgba(55,14,77,0.15)]">
-                  <p className="text-[11px] text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Listing bearbeiten — {LISTING_REGIONS.find(r => r.id === editingListing.region)?.label ?? editingListing.region}
                   </p>
                   <button onClick={cancelEdit} className="text-[#370E4D]/60 hover:text-[#370E4D] transition-colors">
@@ -237,7 +237,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                       key={mode}
                       type="button"
                       onClick={() => handleModeToggle(mode)}
-                      className="h-8 px-4 text-[11px] font-medium transition-all duration-150"
+                      className="h-8 px-4 text-[12px] font-medium transition-all duration-150"
                       style={{
                         fontFamily: 'var(--font-league-spartan)',
                         letterSpacing: '0.06em',
@@ -256,7 +256,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                 <div>
                   <p className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Variante *</p>
                   {variants.length === 0 ? (
-                    <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       Keine Varianten vorhanden — bitte zuerst im Bereich „Varianten &amp; Bestand“ anlegen.
                     </p>
                   ) : (
@@ -268,12 +268,12 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <p className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Region</p>
                   {editingListing ? (
                     <div className="h-10 flex items-center px-3.5 rounded-none border border-[#E8E8E8] bg-[#FAFAF8]">
-                      <span className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                      <span className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                         {LISTING_REGIONS.find(r => r.id === editingListing.region)?.label ?? editingListing.region}
                       </span>
                     </div>
@@ -296,7 +296,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                     placeholder="89,95"
                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                   />
-                  <p className="text-[10px] text-[#C0C0BC] mt-1 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#767676] mt-1 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {priceHint}
                   </p>
                 </div>
@@ -317,14 +317,14 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
 
               {/* Live-Breakdown */}
               {validPrice && grossPrice !== null && netPrice !== null && vatAmount !== null && (
-                <div className="grid grid-cols-3 gap-px rounded-none overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-px rounded-none overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
                   {([
                     { label: 'Netto',          value: netPrice,   color: '#2D2D2D' },
                     { label: 'MwSt. 19 %',     value: vatAmount,  color: '#2D2D2D' },
                     { label: 'Endkundenpreis', value: grossPrice, color: '#370E4D' },
                   ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
                     <div key={label} className="bg-[#FAFAF8] px-4 py-3">
-                      <p className="text-[9px] uppercase tracking-[0.12em] text-[#9B9B9B] mb-1"
+                      <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1"
                         style={{ fontFamily: 'var(--font-league-spartan)' }}>
                         {label}
                       </p>
@@ -354,7 +354,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                 )}
               </div>
             </div>
-            {err && <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
+            {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
           </>
         )}
       </div>

@@ -320,8 +320,8 @@ export default function SettingsTab({
     }
   }
 
-  const labelCls = 'text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5'
-  const inputCls = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200'
+  const labelCls = 'text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5'
+  const inputCls = 'w-full text-[14px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200'
 
   const profileDirty =
     description !== (brand?.description ?? '') ||
@@ -359,7 +359,7 @@ export default function SettingsTab({
   return (
     <div className="max-w-[1600px] columns-1 xl:columns-2 2xl:columns-3 gap-5 [&>*]:mb-5 [&>*]:break-inside-avoid [&>*:first-child]:[column-span:all]">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Einstellungen"
         sub="Markenname und Kontoinformationen verwalten."
       />
@@ -371,7 +371,7 @@ export default function SettingsTab({
             {/* Backend UpdateBrandPartnerDto hat kein brandName-Feld — Name ist nach
                 der Registrierung fix und nur über den Support/Admin änderbar. */}
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Markenname (nicht änderbar)</p>
-            <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[14px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {brand?.brandName ?? '—'}
             </p>
           </div>
@@ -380,12 +380,12 @@ export default function SettingsTab({
             <div>
               <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Status</p>
               <div className="py-1">
-                {brand ? <StatusBadge status={brand.status} /> : <span className="text-[#9B9B9B] text-[12px]">—</span>}
+                {brand ? <StatusBadge status={brand.status} /> : <span className="text-[#6B6B6B] text-[13px]">—</span>}
               </div>
             </div>
             <div>
               <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Mitglied seit</p>
-              <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              <p className="text-[14px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 {brand?.createdAt ? fmt(brand.createdAt) : '—'}
               </p>
             </div>
@@ -393,7 +393,7 @@ export default function SettingsTab({
 
           <div>
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>E-Mail (nicht änderbar)</p>
-            <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {brand?.email ?? brand?.userEmail ?? '—'}
             </p>
           </div>
@@ -438,14 +438,14 @@ export default function SettingsTab({
             />
           </div>
           {mediaError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {mediaError}
             </p>
           )}
 
           {/* Guidance for the public hero (HeroBrand): full-width, object-cover, centre-cropped on
               phones, with name + description over a dark gradient at the bottom-left. */}
-          <div className="space-y-1.5 text-[11px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <div className="space-y-1.5 text-[12px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             <p className={labelCls}>So sieht dein Hero-Bild gut aus</p>
             <p><span className="text-[#2D2D2D]">Format:</span> Querformat 16:9, ideal 2400 × 1350 px (mindestens 1600 × 900 px).</p>
             <p><span className="text-[#2D2D2D]">Motiv mittig:</span> Auf dem Handy ist nur der mittlere Bereich (etwa ein Drittel der Breite) zu sehen.</p>
@@ -492,7 +492,7 @@ export default function SettingsTab({
           </div>
 
           <div>
-            <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Kontakt-E-Mail <span className="normal-case text-[10px] tracking-[0.04em] text-[#9B9B9B]">(optional, abweichend vom Login)</span></p>
+            <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Kontakt-E-Mail <span className="normal-case text-[12px] tracking-[0.04em] text-[#6B6B6B]">(optional, abweichend vom Login)</span></p>
             <input
               type="email"
               value={contactEmail}
@@ -504,7 +504,7 @@ export default function SettingsTab({
           </div>
 
           {profileError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {profileError}
             </p>
           )}
@@ -513,7 +513,7 @@ export default function SettingsTab({
             <button
               onClick={saveProfile}
               disabled={profileSaving || !profileDirty}
-              className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+              className="flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
             >
               {profileSaving ? 'Speichert…' : profileSaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
@@ -521,7 +521,7 @@ export default function SettingsTab({
             {profileDirty && !profileSaving && (
               <button
                 onClick={() => resetProfile(brand)}
-                className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                className="h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Abbrechen
@@ -598,7 +598,7 @@ export default function SettingsTab({
           <div>
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Steuertyp (abgeleitet aus Land)</p>
             <span
-              className="inline-block px-2.5 py-1 text-[11px] font-semibold"
+              className="inline-block px-2.5 py-1 text-[12px] font-semibold"
               style={{
                 fontFamily: 'var(--font-league-spartan)',
                 letterSpacing: '0.04em',
@@ -610,7 +610,7 @@ export default function SettingsTab({
                 : isEuCountry(country) ? 'EU-Ausland · Reverse Charge (§ 3a Abs. 2 UStG)'
                 : 'Drittland · ohne deutsche USt'}
             </span>
-            <p className="mt-1 text-[10px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="mt-1 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Wird automatisch aus dem Land bestimmt und steuert die Provisionsabrechnung.
             </p>
           </div>
@@ -618,7 +618,7 @@ export default function SettingsTab({
           <div>
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>
               USt-IdNr.{' '}
-              <span className="normal-case text-[10px] tracking-[0.04em] text-[#6B6B6B]">
+              <span className="normal-case text-[12px] tracking-[0.04em] text-[#6B6B6B]">
                 — für Provisionsabrechnung &amp; Compliance erforderlich
               </span>
             </p>
@@ -633,7 +633,7 @@ export default function SettingsTab({
           </div>
 
           <div>
-            <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Steuernummer <span className="normal-case text-[10px] tracking-[0.04em] text-[#9B9B9B]">(optional)</span></p>
+            <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Steuernummer <span className="normal-case text-[12px] tracking-[0.04em] text-[#6B6B6B]">(optional)</span></p>
             <input
               type="text"
               value={taxNumber}
@@ -644,7 +644,7 @@ export default function SettingsTab({
           </div>
 
           {addrError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {addrError}
             </p>
           )}
@@ -653,7 +653,7 @@ export default function SettingsTab({
             <button
               onClick={saveAddress}
               disabled={addrSaving || !addrDirty || !legalName.trim() || !street.trim() || !postalCode.trim() || !city.trim()}
-              className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+              className="flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
             >
               {addrSaving ? 'Speichert…' : addrSaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
@@ -661,7 +661,7 @@ export default function SettingsTab({
             {addrDirty && !addrSaving && (
               <button
                 onClick={() => resetAddress(brand)}
-                className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                className="h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Abbrechen
@@ -676,12 +676,12 @@ export default function SettingsTab({
         <div className="p-6 space-y-5">
           <SellerIdentityFields value={identity} onChange={setIdentity} errors={identityErrs} bannerError={identityBannerError} />
           {identityError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{identityError}</p>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{identityError}</p>
           )}
           <button
             onClick={saveIdentity}
             disabled={identitySaving || !identityDirty}
-            className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+            className="flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40"
             style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
           >
             {identitySaving ? 'Speichert…' : identitySaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
@@ -698,7 +698,7 @@ export default function SettingsTab({
             style={{ borderColor: hasReturnAddress ? '#E8E8E8' : '#FDBA74', background: hasReturnAddress ? '#FAFAF8' : '#FFF7ED' }}
           >
             <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: hasReturnAddress ? '#6B6B6B' : '#9A3412' }} />
-            <p className="text-[11px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: hasReturnAddress ? '#6B6B6B' : '#9A3412' }}>
+            <p className="text-[12px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: hasReturnAddress ? '#6B6B6B' : '#9A3412' }}>
               {hasReturnAddress
                 ? 'Diese Adresse wird Kundinnen und Kunden bei einer Retoure angezeigt. Bereits erstellte Retouren behalten die damals gültige Adresse.'
                 : 'Keine Retourenadresse hinterlegt — Enunas verwendet deine registrierte Geschäftsadresse.'}
@@ -729,7 +729,7 @@ export default function SettingsTab({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <p className={labelCls}>PLZ</p>
               <input
@@ -781,7 +781,7 @@ export default function SettingsTab({
           </div>
 
           {retError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {retError}
             </p>
           )}
@@ -790,7 +790,7 @@ export default function SettingsTab({
             <button
               onClick={saveReturnAddress}
               disabled={retSaving || !retDirty}
-              className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+              className="flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
             >
               {retSaving ? 'Speichert…' : retSaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
@@ -798,7 +798,7 @@ export default function SettingsTab({
             {retDirty && !retSaving && (
               <button
                 onClick={() => resetReturnAddress(brand)}
-                className="h-9 px-4 rounded-none text-[12px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+                className="h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Abbrechen
@@ -811,7 +811,7 @@ export default function SettingsTab({
       {/* Delivery time, shown as the expected arrival date on product pages */}
       <SectionCard title="Lieferzeit">
         <div className="p-6 space-y-3" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          <label htmlFor="delivery-days" className="block text-[12px] leading-[1.6] text-[#6B6B6B]">
+          <label htmlFor="delivery-days" className="block text-[13px] leading-[1.6] text-[#6B6B6B]">
             Wie viele Werktage (Mo–Fr) braucht eine Bestellung in der Regel bis zur Kundschaft? Daraus wird auf deinen Produktseiten das voraussichtliche Lieferdatum berechnet.
           </label>
           <div className="flex items-center gap-3">
@@ -821,25 +821,25 @@ export default function SettingsTab({
               value={days}
               onChange={e => { setDays(e.target.value); setDaysMessage(null) }}
               placeholder="z. B. 5"
-              className="h-9 w-28 px-3 border border-[#E8E8E8] text-[13px] focus:outline-none focus:border-[#370E4D]"
+              className="h-9 w-28 px-3 border border-[#E8E8E8] text-[14px] focus:outline-none focus:border-[#370E4D]"
             />
             <button
               type="button"
               onClick={saveDays}
               disabled={daysSaving || days.trim() === ''}
-              className="h-9 px-5 rounded-none text-[12px] font-medium text-white bg-[#370E4D] hover:bg-[#4A1566] transition-colors duration-200 ease-out-expo disabled:opacity-40"
+              className="h-9 px-5 rounded-none text-[13px] font-medium text-white bg-[#370E4D] hover:bg-[#4A1566] transition-colors duration-200 ease-out-expo disabled:opacity-40"
             >
               {daysSaving ? 'Speichert…' : 'Speichern'}
             </button>
           </div>
-          {daysMessage && <p role="status" className={`text-[11px] ${daysMessage.ok ? 'text-[#1A5A3C]' : 'text-[#8B1E3F]'}`}>{daysMessage.text}</p>}
+          {daysMessage && <p role="status" className={`text-[12px] ${daysMessage.ok ? 'text-[#1A5A3C]' : 'text-[#8B1E3F]'}`}>{daysMessage.text}</p>}
         </div>
       </SectionCard>
 
       {/* Product safety defaults (GPSR) */}
       <SectionCard title="Produktsicherheit (Standard der Marke)">
         <div className="p-6 space-y-5">
-          <div className="space-y-2 text-[12px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <div className="space-y-2 text-[13px] leading-[1.6] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             <p className="text-[14px] font-semibold text-[#0A0A0A]">Wer steht hinter deinen Produkten?</p>
             <p>Kund:innen müssen wissen, an wen sie sich bei Fragen zur Sicherheit wenden können. Das schreibt die EU vor. Die Angaben sind optional und erscheinen klein auf der Produktseite.</p>
             <p>Verkaufst du unter eigenem Markennamen, trag <strong className="text-[#2D2D2D]">deine eigenen Daten</strong> ein, nicht die der Näherei.</p>
@@ -858,12 +858,12 @@ export default function SettingsTab({
               type="button"
               onClick={() => safety.setValue(v => ({ ...v, ...companyAsManufacturer(brand) }))}
               disabled={Object.keys(companyAsManufacturer(brand)).length === 0}
-              className="h-9 px-4 rounded-none text-[12px] text-[#370E4D] border border-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-colors duration-200 ease-out-expo disabled:opacity-40 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
+              className="h-9 px-4 rounded-none text-[13px] text-[#370E4D] border border-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-colors duration-200 ease-out-expo disabled:opacity-40 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
               style={{ fontFamily: 'var(--font-league-spartan)' }}
             >
               Meine Firmendaten übernehmen
             </button>
-            <p className="text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Bitte prüfen und speichern. Die Angaben werden öffentlich sichtbar.
             </p>
           </div>
@@ -874,12 +874,12 @@ export default function SettingsTab({
             showEu={!isEuCountry(country)}
           />
           {safetyError && (
-            <p className="text-[11px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safetyError}</p>
+            <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{safetyError}</p>
           )}
           <button
             onClick={saveSafety}
             disabled={safetySaving || !safetyDirty}
-            className="flex items-center gap-2 h-9 px-5 rounded-none text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+            className="flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40"
             style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
           >
             {safetySaving ? 'Speichert…' : safetySaved ? <><Check className="w-3.5 h-3.5" /> Gespeichert</> : 'Speichern'}
@@ -905,12 +905,12 @@ export default function SettingsTab({
             },
           ].map(({ title, text }) => (
             <div key={title} className="flex items-start gap-3 px-4 py-3.5 border border-[#E8E8E8] bg-white rounded-none">
-              <Info className="w-3.5 h-3.5 text-[#C0C0BC] shrink-0 mt-0.5" />
+              <Info className="w-3.5 h-3.5 text-[#767676] shrink-0 mt-0.5" />
               <div>
-                <p className="text-[12px] font-semibold text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[13px] font-semibold text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {title}
                 </p>
-                <p className="text-[11px] text-[#6B6B6B] mt-0.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#6B6B6B] mt-0.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {text}
                 </p>
               </div>

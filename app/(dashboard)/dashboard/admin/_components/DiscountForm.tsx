@@ -44,7 +44,7 @@ const CODE_PATTERN = /^[A-Z0-9]{1,20}$/
 function FLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
     <p
-      className="text-[10px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium mb-1.5"
+      className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5"
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     >
       {children}
@@ -77,7 +77,7 @@ function FInput({
       max={max}
       step={step}
       maxLength={maxLength}
-      className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC] disabled:bg-[#FAFAF8] disabled:text-[#9B9B9B] disabled:cursor-not-allowed"
+      className="w-full text-[14px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#767676] disabled:bg-[#FAFAF8] disabled:text-[#6B6B6B] disabled:cursor-not-allowed"
       style={{ fontFamily: 'var(--font-league-spartan)' }}
     />
   )
@@ -228,7 +228,7 @@ export default function DiscountForm({
           <div className="flex items-start justify-between px-7 pt-6 pb-5 bg-white border-b border-[#EBEBEB]">
             <div>
               <p
-                className="text-[10px] uppercase tracking-[0.22em] font-medium text-[#9B9B9B] mb-1.5"
+                className="text-[12px] uppercase tracking-[0.06em] font-medium text-[#6B6B6B] mb-1.5"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Rabattcode
@@ -240,7 +240,7 @@ export default function DiscountForm({
                 {title}
               </h2>
               <p
-                className="mt-1.5 text-[11px] text-[#6B6B6B]"
+                className="mt-1.5 text-[12px] text-[#6B6B6B]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 {subtitle}
@@ -248,7 +248,7 @@ export default function DiscountForm({
             </div>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-[#9B9B9B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200"
+              className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200"
               aria-label="Schließen"
             >
               <X className="w-4 h-4" />
@@ -258,7 +258,7 @@ export default function DiscountForm({
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
             {editableFieldsLocked && (
               <div
-                className="text-[11px] px-3.5 py-2.5 rounded-lg border bg-amber-50 border-amber-200 text-amber-800"
+                className="text-[12px] px-3.5 py-2.5 rounded-lg border bg-[#7A5C1E]/8 border-[#7A5C1E]/25 text-[#7A5C1E]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Marken-Codes: Nur Aktivierung / Deaktivierung möglich.
@@ -267,7 +267,7 @@ export default function DiscountForm({
 
             {error && (
               <div
-                className="text-[12px] px-3.5 py-2.5 rounded-lg border bg-rose-50 border-rose-200 text-rose-700"
+                className="text-[13px] px-3.5 py-2.5 rounded-lg border bg-[#8B1E3F]/6 border-[#8B1E3F]/25 text-[#8B1E3F]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 {error}
@@ -284,12 +284,12 @@ export default function DiscountForm({
                 maxLength={20}
               />
               {fieldErrors.code && (
-                <p className="text-[11px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {fieldErrors.code}
                 </p>
               )}
               {isEdit && (
-                <p className="text-[10px] text-[#9B9B9B] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] text-[#6B6B6B] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Code kann nach der Erstellung nicht geändert werden.
                 </p>
               )}
@@ -309,11 +309,11 @@ export default function DiscountForm({
                   disabled={editableFieldsLocked}
                 />
                 {fieldErrors.percent ? (
-                  <p className="text-[11px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fieldErrors.percent}
                   </p>
                 ) : (
-                  <p className="text-[10px] text-[#9B9B9B] mt-1.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#6B6B6B] mt-1.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Kommazahl eingeben — z.&nbsp;B. <strong>0.1</strong> für 10&nbsp;% Rabatt (max.&nbsp;{maxPercent}&nbsp;%).
                   </p>
                 )}
@@ -330,11 +330,11 @@ export default function DiscountForm({
                   disabled={editableFieldsLocked}
                 />
                 {fieldErrors.maxUses ? (
-                  <p className="text-[11px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fieldErrors.maxUses}
                   </p>
                 ) : !maxUses && (
-                  <p className="text-[10px] text-[#7A5C1E] mt-1.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#7A5C1E] mt-1.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     ⚠ Ohne Limit kann der Code unbegrenzt oft eingelöst werden.
                   </p>
                 )}
@@ -360,7 +360,7 @@ export default function DiscountForm({
                   disabled={editableFieldsLocked}
                 />
                 {fieldErrors.validUntil && (
-                  <p className="text-[11px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fieldErrors.validUntil}
                   </p>
                 )}
@@ -372,7 +372,7 @@ export default function DiscountForm({
                 <div>
                   <FLabel>Verwendet</FLabel>
                   <p
-                    className="text-[13px] text-[#0A0A0A] tabular-nums"
+                    className="text-[14px] text-[#0A0A0A] tabular-nums"
                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                   >
                     {initial.usedCount} {initial.maxUses != null ? `/ ${initial.maxUses}` : '/ ∞'}
@@ -381,7 +381,7 @@ export default function DiscountForm({
                 <div>
                   <FLabel>Typ</FLabel>
                   <p
-                    className="text-[13px] text-[#0A0A0A]"
+                    className="text-[14px] text-[#0A0A0A]"
                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                   >
                     {initial.type}
@@ -410,7 +410,7 @@ export default function DiscountForm({
                 />
               </span>
               <span
-                className="text-[12px] text-[#2D2D2D]"
+                className="text-[13px] text-[#2D2D2D]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}
               >
                 Aktiv
@@ -422,7 +422,7 @@ export default function DiscountForm({
             <button
               onClick={onClose}
               type="button"
-              className="h-9 px-4 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+              className="h-9 px-4 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}
             >
               Abbrechen
@@ -431,7 +431,7 @@ export default function DiscountForm({
               onClick={handleSubmit}
               type="button"
               disabled={submitting}
-              className="h-9 px-5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
+              className="h-9 px-5 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D', letterSpacing: '0.06em', textTransform: 'uppercase' }}
             >
               {submitting ? 'Speichert…' : isEdit ? 'Speichern' : 'Erstellen'}

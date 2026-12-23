@@ -5,10 +5,9 @@ import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { PageHeader, KPIGrid, KPICell, HealthBar, fmtEur, StatusBadge, MetricBadge } from './shared'
+import { PageHeader, KPIGrid, KPICell, HealthBar, SectionCard, fmtEur, StatusBadge } from './shared'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
-import { TrendingUp, ShoppingBag, Store, Activity, Search, X } from 'lucide-react'
+import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
 
 interface Props {
@@ -16,41 +15,24 @@ interface Props {
   brands: AdminBrand[]
   products: AdminApiProduct[]
   customers: AdminCustomer[]
+  /** Open payment alerts. */
+  alerts: number
+  onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts') => void
 }
 
 // Presentational helpers — hoisted to module scope so they aren't recreated on every
 // render of Overview (react-hooks/static-components).
-function ChartCard({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Card className="border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-      <CardHeader className="pb-3 px-6 pt-5 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-        <CardTitle className="text-[12px] font-semibold text-[#0A0A0A] flex items-center gap-2"
-          style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.02em' }}>
-          {icon && <span className="text-[#370E4D]">{icon}</span>}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-5 pt-5 pb-5">{children}</CardContent>
-    </Card>
-  )
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[10px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-3 font-medium"
-      style={{ fontFamily: 'var(--font-league-spartan)' }}>
-      {children}
-    </p>
-  )
+function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return <SectionCard title={title}><div className="px-4 sm:px-6 py-5">{children}</div></SectionCard>
 }
 
 function ResultSection({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {
   return (
     <div>
       <div className="px-4 py-2 flex items-center gap-2" style={{ borderBottom: '1px solid #F5F5F0' }}>
-        <span className="text-[9px] uppercase tracking-[0.18em] font-medium text-[#9B9B9B]"
+        <span className="text-[12px] uppercase tracking-[0.06em] font-medium text-[#6B6B6B]"
           style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</span>
-        <span className="text-[9px] font-medium text-[#C0C0BC] bg-[#F5F5F0] rounded-full px-1.5 py-0.5">{count}</span>
+        <span className="text-[12px] font-medium text-[#767676] bg-[#F5F5F0] rounded-full px-1.5 py-0.5">{count}</span>
       </div>
       {children}
     </div>
@@ -64,10 +46,10 @@ function ResultRow({ primary, secondary, badge, mono }: {
     <div className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#FAFAF8] transition-colors duration-100 cursor-default"
       style={{ borderBottom: '1px solid #F9F9F6' }}>
       <div className="flex-1 min-w-0">
-        <p className="text-[12px] font-medium text-[#0A0A0A] truncate" style={{ fontFamily: 'var(--font-league-spartan)' }}>{primary}</p>
-        {secondary && <p className="text-[10px] text-[#9B9B9B] truncate mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{secondary}</p>}
+        <p className="text-[13px] font-medium text-[#0A0A0A] truncate" style={{ fontFamily: 'var(--font-league-spartan)' }}>{primary}</p>
+        {secondary && <p className="text-[12px] text-[#6B6B6B] truncate mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>{secondary}</p>}
       </div>
-      {mono && <span className="font-mono text-[10px] text-[#6B6B6B] shrink-0">{mono}</span>}
+      {mono && <span className="font-mono text-[12px] text-[#6B6B6B] shrink-0">{mono}</span>}
       {badge && <StatusBadge status={badge} />}
     </div>
   )
@@ -96,12 +78,8 @@ function relativeTime(iso: string) {
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
 }
 
-function brandInitials(name: string) {
-  return name.split(/\s+/).map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase() || '?'
-}
-
 const PURPLE = '#370E4D'
-const PURPLE_SOFT = '#7B4F9A'
+const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
 
 const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   PENDING:          { title: 'Neue Bestellung',     dot: '#7A5C1E' },
@@ -121,12 +99,12 @@ const CustomTooltip = ({ active, payload, label }: {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-white border border-[#EBEBEB] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] px-3.5 py-2.5">
-      <p className="text-[#6B6B6B] mb-1.5 text-[10px] uppercase tracking-[0.08em]"
+      <p className="text-[#6B6B6B] mb-1.5 text-[12px] uppercase tracking-[0.08em]"
         style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
       {payload.map(p => (
         <div key={p.name} className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full" style={{ background: PURPLE }} />
-          <span className="text-[12px] text-[#0A0A0A] font-medium">
+          <span className="text-[13px] text-[#0A0A0A] font-medium">
             {typeof p.value === 'number' && p.name === 'Umsatz' ? fmtEur(p.value) : p.value}
           </span>
         </div>
@@ -135,7 +113,7 @@ const CustomTooltip = ({ active, payload, label }: {
   )
 }
 
-export default function Overview({ orders, brands, products, customers }: Props) {
+export default function Overview({ orders, brands, products, customers, alerts, onNavigate }: Props) {
   const days = last30()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -188,6 +166,13 @@ export default function Overview({ orders, brands, products, customers }: Props)
     })
     return m
   }, [orders, productBrandMap])
+
+  const tasks = [
+    { id: 'brands' as const,   count: pendingBrands,   label: 'Marken warten auf Freigabe' },
+    { id: 'products' as const, count: pendingProducts, label: 'Produkte warten auf Freigabe' },
+    { id: 'returns' as const,  count: returns,         label: 'Rückgabeanfragen offen' },
+    { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
+  ]
 
   const currentMonthLabel = new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
 
@@ -264,13 +249,12 @@ export default function Overview({ orders, brands, products, customers }: Props)
   }, [searchQuery, brands, products, orders, customers])
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
 
       <PageHeader
-        eyebrow={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        title="Plattform"
+        sub={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        joined title="Plattform"
         italicTitle="übersicht."
-        sub="Alle Marken, alle Bestellungen, alle Umsätze."
       />
 
       {/* ── Global Search ── */}
@@ -282,7 +266,7 @@ export default function Overview({ orders, brands, products, customers }: Props)
             boxShadow: searchOpen ? '0 0 0 3px rgba(55,14,77,0.06)' : 'none',
           }}
         >
-          <Search className="w-4 h-4 shrink-0" style={{ color: searchOpen ? '#370E4D' : '#9B9B9B' }} />
+          <Search className="w-4 h-4 shrink-0" style={{ color: searchOpen ? '#370E4D' : '#6B6B6B' }} />
           <input
             type="text"
             placeholder="Marken, Produkte, Bestellungen, Kunden durchsuchen…"
@@ -290,21 +274,17 @@ export default function Overview({ orders, brands, products, customers }: Props)
             onChange={e => setSearchQuery(e.target.value)}
             onFocus={() => setSearchOpen(true)}
             onBlur={() => setTimeout(() => setSearchOpen(false), 160)}
-            className="flex-1 bg-transparent focus:outline-none text-[13px] text-[#0A0A0A] placeholder:text-[#C0C0BC]"
+            className="flex-1 bg-transparent focus:outline-none text-[14px] text-[#0A0A0A] placeholder:text-[#767676]"
             style={{ fontFamily: 'var(--font-league-spartan)' }}
           />
           {searchQuery ? (
             <button
               onMouseDown={e => { e.preventDefault(); setSearchQuery('') }}
-              className="shrink-0 text-[#C0C0BC] hover:text-[#6B6B6B] transition-colors"
+              className="shrink-0 text-[#767676] hover:text-[#6B6B6B] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
-          ) : (
-            <kbd className="shrink-0 text-[10px] text-[#C0C0BC] border border-[#EBEBEB] rounded px-1.5 py-0.5 font-mono">
-              ⌘K
-            </kbd>
-          )}
+          ) : null}
         </div>
 
         {/* Results panel */}
@@ -315,7 +295,7 @@ export default function Overview({ orders, brands, products, customers }: Props)
           >
             {searchResults.total === 0 ? (
               <div className="px-4 py-5 text-center">
-                <p className="text-[12px] text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Keine Ergebnisse für &ldquo;{searchQuery}&rdquo;
                 </p>
               </div>
@@ -356,7 +336,7 @@ export default function Overview({ orders, brands, products, customers }: Props)
                   </ResultSection>
                 )}
                 <div className="px-4 py-2 bg-[#FAFAF8]" style={{ borderTop: '1px solid #F0F0EB' }}>
-                  <p className="text-[10px] uppercase tracking-[0.1em] text-[#C0C0BC]"
+                  <p className="text-[12px] uppercase tracking-[0.1em] text-[#767676]"
                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {searchResults.total} Ergebnis{searchResults.total !== 1 ? 'se' : ''} gefunden
                   </p>
@@ -367,203 +347,108 @@ export default function Overview({ orders, brands, products, customers }: Props)
         )}
       </div>
 
-      {/* ── Revenue KPIs ── */}
-      <section>
-        <SectionLabel>Umsatz</SectionLabel>
-        <KPIGrid>
-          <KPICell accent label="Gesamtumsatz" value={fmtEur(revenue)} sub={`${orders.length} Bestellungen gesamt`} />
-          <KPICell label="Heute"   value={fmtEur(revenueToday)} sub={`${ordersToday} Bestellungen`} />
-          <KPICell label="7 Tage"  value={fmtEur(revenue7d)}   sub={`${orders.filter(o => inLast(o.createdAt, 7)).length} Bestellungen`} />
-          <KPICell label="30 Tage" value={fmtEur(revenue30d)}  sub={`${orders30d} Bestellungen`} />
-        </KPIGrid>
+      {/* ── Open tasks ── */}
+      <section aria-label="Zu erledigen" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-[#E8E8E8] border border-[#E8E8E8]">
+        {tasks.map(t => (
+          <button key={t.id} type="button" onClick={() => onNavigate(t.id)}
+            className="group flex items-center gap-4 bg-white px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[#FAFAF8]">
+            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: 32, fontWeight: 500, color: t.count > 0 ? '#370E4D' : '#767676' }}>{t.count}</span>
+            <span className="flex-1 text-[14px] leading-snug text-[#0A0A0A]">{t.label}</span>
+            <ArrowRight aria-hidden strokeWidth={1.5} className="w-4 h-4 text-[#6B6B6B] transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
+          </button>
+        ))}
       </section>
 
-      {/* ── Ops KPIs ── */}
-      <section>
-        <SectionLabel>Operativ</SectionLabel>
-        <KPIGrid>
-          <KPICell label="Offene Bestellungen" value={openOrders}      sub="Pending · Processing" />
-          <KPICell label="Pending Brands"       value={pendingBrands}   sub="Warten auf Freigabe" />
-          <KPICell label="Pending Produkte"     value={pendingProducts} sub="Warten auf Freigabe" />
-          <KPICell label="Rückgabeanfragen"     value={returns}         sub="Offen" />
-        </KPIGrid>
-      </section>
-
-      {/* ── Platform KPIs ── */}
-      <section>
-        <SectionLabel>Plattform</SectionLabel>
-        <KPIGrid>
-          <KPICell label="Aktive Kunden"    value={activeCustomers || customers.length} sub="Registriert" />
-          <KPICell label="Aktive Marken"    value={activeBrands}                         sub="Approved · Verified" />
-          <KPICell label="Ø Warenkorbwert"  value={fmtEur(aov)}                          sub="Alle Bestellungen" />
-          <KPICell label="Payment Failures" value="—"                                    sub="Mollie Sync ausstehend" />
-        </KPIGrid>
-      </section>
-
-      {/* ── Platform Health ── */}
-      <section>
-        <SectionLabel>Platform Health</SectionLabel>
-        <Card className="border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-          <CardHeader className="pb-3.5 px-6 pt-5 border-b border-[#F0F0EB] bg-[#FAFAF8] flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-[12px] font-semibold text-[#0A0A0A] flex items-center gap-2"
-              style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.02em' }}>
-              <Activity className="w-3.5 h-3.5 text-[#370E4D]" />
-              Platform Health Score
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              <MetricBadge label="Brands"    value={`${activeBrands}/${brands.length}`}       variant="purple" />
-              <MetricBadge label="Produkte"  value={`${approvedProducts}/${products.length}`} variant="default" />
-              <MetricBadge label="Geliefert" value={`${deliveredOrders}/${orders.length}`}    variant="success" />
-            </div>
-          </CardHeader>
-          <CardContent className="px-6 py-6">
-            <div className="grid grid-cols-2 gap-x-10 gap-y-5">
-              <HealthBar label="Brand Approval Rate"    value={brandHealthPct}   sub={`${activeBrands} von ${brands.length} aktiv`}               color="#370E4D" />
-              <HealthBar label="Product Catalog Health" value={productHealthPct} sub={`${approvedProducts} von ${products.length} freigegeben`}    color="#4A1566" />
-              <HealthBar label="Order Fulfillment Rate" value={orderFulfillPct}  sub={`${deliveredOrders} von ${orders.length} geliefert`}          color="#1A5A3C" />
-              <HealthBar label="30-Tage-Aktivität"      value={activityPct}      sub={`${orders30d} Bestellungen in letzten 30 Tagen`}              color="#7A5C1E" />
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+      {/* ── Revenue ── */}
+      <KPIGrid>
+        <KPICell accent label="Gesamtumsatz" value={fmtEur(revenue)} sub={`${orders.length} Bestellungen, Ø ${fmtEur(aov)}`} />
+        <KPICell label="Heute"   value={fmtEur(revenueToday)} sub={`${ordersToday} Bestellungen`} />
+        <KPICell label="7 Tage"  value={fmtEur(revenue7d)}    sub={`${orders.filter(o => inLast(o.createdAt, 7)).length} Bestellungen`} />
+        <KPICell label="30 Tage" value={fmtEur(revenue30d)}   sub={`${orders30d} Bestellungen`} />
+      </KPIGrid>
 
       {/* ── Charts ── */}
-      <section>
-        <SectionLabel>Zeitverlauf — 30 Tage</SectionLabel>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ChartCard title="Umsatzverlauf" icon={<TrendingUp className="w-3.5 h-3.5" />}>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={trendData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="2 4" stroke="#F0F0EB" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#9B9B9B', fontFamily: 'var(--font-league-spartan)' }} tickLine={false} axisLine={false} interval={6} />
-                <YAxis tick={{ fontSize: 9, fill: '#9B9B9B' }} tickLine={false} axisLine={false} tickFormatter={v => `€${v}`} />
-                <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="Umsatz" stroke={PURPLE} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: PURPLE, strokeWidth: 0 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </ChartCard>
-          <ChartCard title="Bestellungen pro Tag" icon={<ShoppingBag className="w-3.5 h-3.5" />}>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={trendData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="2 4" stroke="#F0F0EB" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#9B9B9B', fontFamily: 'var(--font-league-spartan)' }} tickLine={false} axisLine={false} interval={6} />
-                <YAxis tick={{ fontSize: 9, fill: '#9B9B9B' }} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="Bestellungen" fill={PURPLE} radius={[3, 3, 0, 0]} opacity={0.85} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-        </div>
-      </section>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
+        <ChartCard title="Umsatz, letzte 30 Tage">
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="#EFEFEA" vertical={false} />
+              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={6} />
+              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={52} tickFormatter={v => `€ ${v}`} />
+              <Tooltip content={<CustomTooltip />} />
+              <Line type="monotone" dataKey="Umsatz" stroke={PURPLE} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: PURPLE, strokeWidth: 0 }} animationEasing="ease-out" animationDuration={800} />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard title="Bestellungen pro Tag">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="#EFEFEA" vertical={false} />
+              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={9} />
+              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(55,14,77,0.05)' }} />
+              <Bar dataKey="Bestellungen" fill={PURPLE} animationEasing="ease-out" animationDuration={800} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
 
-      {/* ── Top Brands + Activity Feed ── */}
-      <section>
-        <SectionLabel>Rankings & Aktivität</SectionLabel>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-          {/* Top Brands MTD */}
-          <Card className="border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-            <CardHeader className="pb-3 px-6 pt-5 border-b border-[#F0F0EB] bg-[#FAFAF8] flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-[12px] font-semibold text-[#0A0A0A] flex items-center gap-2"
-                style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.02em' }}>
-                <Store className="w-3.5 h-3.5 text-[#370E4D]" />
-                Top Marken
-              </CardTitle>
-              <span className="text-[10px] uppercase tracking-[0.1em] text-[#9B9B9B]"
-                style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                {hasMtdRevenue ? `Umsatz · ${currentMonthLabel}` : `Produkte · ${currentMonthLabel}`}
-              </span>
-            </CardHeader>
-            <CardContent className="px-6 py-2">
-              {rankedBrands.length === 0 ? (
-                <p className="text-[12px] text-[#6B6B6B] text-center py-10">Keine Marken vorhanden.</p>
-              ) : rankedBrands.map((brand, i) => {
-                const rank = i + 1
+      {/* ── Brands + activity ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <SectionCard title="Top Marken"
+          action={<span className="text-[13px] text-[#6B6B6B]">{hasMtdRevenue ? `Umsatz im ${currentMonthLabel}` : 'nach Produktanzahl'}</span>}>
+          {rankedBrands.length === 0 ? (
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Marken vorhanden.</p>
+          ) : (
+            <ol className="divide-y divide-[#EFEFEA]">
+              {rankedBrands.map(brand => {
                 const val = hasMtdRevenue ? (mtdRevenueByBrand[brand.brandName] ?? 0) : (brand.productsCount ?? 0)
-                const pct = Math.round((val / maxBrandVal) * 100)
                 return (
-                  <div key={brand.id} className="flex items-center gap-3 py-3"
-                    style={{ borderBottom: i < rankedBrands.length - 1 ? '1px solid #F5F5F0' : 'none' }}>
-                    <span className="shrink-0 w-5 text-center tabular-nums"
-                      style={{ fontFamily: 'var(--font-cormorant)', fontSize: 17, fontWeight: 300, color: rank === 1 ? '#370E4D' : '#CDCDC5' }}>
-                      {rank}
-                    </span>
-                    <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center"
-                      style={{ background: rank === 1 ? '#370E4D' : '#F5F5F0', color: rank === 1 ? '#fff' : '#9B9B9B', fontSize: 10, fontWeight: 600, fontFamily: 'var(--font-league-spartan)' }}>
-                      {brandInitials(brand.brandName)}
+                  <li key={brand.id} className="px-4 sm:px-6 py-3.5">
+                    <div className="flex items-center gap-3 text-[14px]">
+                      <span className="flex-1 min-w-0 truncate font-medium text-[#0A0A0A]">{brand.brandName}</span>
+                      <StatusBadge status={brand.status} />
+                      <span className="w-24 text-right text-[#0A0A0A]">{hasMtdRevenue ? fmtEur(val) : val}</span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-[12px] font-semibold text-[#0A0A0A] truncate"
-                          style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                          {brand.brandName}
-                        </span>
-                        <StatusBadge status={brand.status} />
-                      </div>
-                      <div className="h-[3px] bg-[#F0F0EB] rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all duration-700"
-                          style={{ width: `${pct}%`, background: rank === 1 ? '#370E4D' : PURPLE_SOFT, opacity: 0.45 + 0.55 * (pct / 100) }} />
-                      </div>
+                    <div className="mt-2.5 h-[3px] bg-[#EFEFEA]">
+                      <div className="dash-bar h-full bg-[#370E4D]" style={{ width: `${Math.round((val / maxBrandVal) * 100)}%` }} />
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[12px] font-semibold text-[#0A0A0A]"
-                        style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                        {hasMtdRevenue ? fmtEur(mtdRevenueByBrand[brand.brandName] ?? 0) : (brand.productsCount ?? 0)}
-                      </p>
-                      <p className="text-[9px] uppercase tracking-[0.08em] text-[#9B9B9B]"
-                        style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                        {hasMtdRevenue ? 'MTD Umsatz' : 'Produkte'}
-                      </p>
-                    </div>
-                  </div>
+                  </li>
                 )
               })}
-            </CardContent>
-          </Card>
+            </ol>
+          )}
+        </SectionCard>
 
-          {/* Live Activity Feed */}
-          <Card className="border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-            <CardHeader className="pb-3 px-6 pt-5 border-b border-[#F0F0EB] bg-[#FAFAF8] flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-[12px] font-semibold text-[#0A0A0A] flex items-center gap-2"
-                style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.02em' }}>
-                <Activity className="w-3.5 h-3.5 text-[#370E4D]" />
-                Letzte Aktivität
-              </CardTitle>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1A5A3C] animate-pulse" />
-                <span className="text-[10px] uppercase tracking-[0.1em] text-[#9B9B9B]"
-                  style={{ fontFamily: 'var(--font-league-spartan)' }}>Live</span>
-              </span>
-            </CardHeader>
-            <CardContent className="px-6 py-2" style={{ maxHeight: 420, overflowY: 'auto' }}>
-              {activityEvents.length === 0 ? (
-                <p className="text-[12px] text-[#6B6B6B] text-center py-10">Keine Aktivität vorhanden.</p>
-              ) : activityEvents.map((event, i) => (
-                <div key={event.id} className="flex items-start gap-3 py-3"
-                  style={{ borderBottom: i < activityEvents.length - 1 ? '1px solid #F5F5F0' : 'none' }}>
-                  <div className="flex flex-col items-center shrink-0">
-                    <div className="w-2 h-2 rounded-full mt-1 shrink-0" style={{ background: event.dot }} />
-                    {i < activityEvents.length - 1 && (
-                      <div className="w-px flex-1 mt-1.5" style={{ background: '#F0F0EB', minHeight: 14 }} />
-                    )}
-                  </div>
+        <SectionCard title="Letzte Aktivität">
+          {activityEvents.length === 0 ? (
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Aktivität vorhanden.</p>
+          ) : (
+            <ul tabIndex={0} aria-label="Letzte Aktivität" className="divide-y divide-[#EFEFEA] max-h-[430px] overflow-y-auto">
+              {activityEvents.map(event => (
+                <li key={event.id} className="flex items-center gap-3 px-4 sm:px-6 py-3">
+                  <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: event.dot }} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold text-[#0A0A0A] leading-tight"
-                      style={{ fontFamily: 'var(--font-league-spartan)' }}>{event.title}</p>
-                    <p className="text-[11px] text-[#6B6B6B] mt-0.5 truncate"
-                      style={{ fontFamily: 'var(--font-league-spartan)' }}>{event.sub}</p>
+                    <p className="text-[14px] text-[#0A0A0A]">{event.title}</p>
+                    <p className="text-[13px] text-[#6B6B6B] truncate">{event.sub}</p>
                   </div>
-                  <span className="text-[10px] uppercase tracking-[0.06em] shrink-0 mt-1"
-                    style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B9B9B' }}>
-                    {relativeTime(event.at)}
-                  </span>
-                </div>
+                  <span className="text-[13px] text-[#6B6B6B] shrink-0">{relativeTime(event.at)}</span>
+                </li>
               ))}
-            </CardContent>
-          </Card>
+            </ul>
+          )}
+        </SectionCard>
+      </div>
 
+      {/* ── Platform state ── */}
+      <SectionCard title="Zustand der Plattform">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 px-4 sm:px-6 py-6">
+          <HealthBar label="Aktive Marken"          value={brandHealthPct}   sub={`${activeBrands} von ${brands.length}`} />
+          <HealthBar label="Freigegebene Produkte"  value={productHealthPct} sub={`${approvedProducts} von ${products.length}`} />
+          <HealthBar label="Gelieferte Bestellungen" value={orderFulfillPct} sub={`${deliveredOrders} von ${orders.length}, ${openOrders} noch offen`} />
+          <HealthBar label="Bestellungen der letzten 30 Tage" value={activityPct} sub={`${orders30d} von ${orders.length}, ${activeCustomers || customers.length} aktive Kunden`} />
         </div>
-      </section>
+      </SectionCard>
 
     </div>
   )

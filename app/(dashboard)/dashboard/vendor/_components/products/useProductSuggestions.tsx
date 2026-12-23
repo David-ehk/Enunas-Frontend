@@ -44,7 +44,7 @@ export function SuggestionList({ suggestions, onPick }: {
   if (suggestions.length === 0) return null
   return (
     <div className="border border-[#E8E8E8] bg-white mt-1" role="listbox" aria-label="Vorschläge">
-      <p className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[9.5px] uppercase tracking-[0.14em] text-[#6B6B6B]" style={FONT}>
+      <p className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B]" style={FONT}>
         <Sparkles className="w-3 h-3" aria-hidden /> Vorschläge. Du kannst alles danach ändern.
       </p>
       {suggestions.map(s => (
@@ -53,8 +53,8 @@ export function SuggestionList({ suggestions, onPick }: {
           onClick={() => onPick(s)}
           className="block w-full text-left px-3.5 py-2.5 hover:bg-[#F5F5F0] focus-visible:bg-[#F5F5F0] outline-none transition-colors duration-150"
         >
-          <span className="block text-[13px] text-[#0A0A0A]" style={FONT}>{s.name}</span>
-          <span className="block text-[11px] text-[#6B6B6B] line-clamp-2" style={FONT}>{s.description}</span>
+          <span className="block text-[14px] text-[#0A0A0A]" style={FONT}>{s.name}</span>
+          <span className="block text-[12px] text-[#6B6B6B] line-clamp-2" style={FONT}>{s.description}</span>
         </button>
       ))}
     </div>

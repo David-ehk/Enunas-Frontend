@@ -9,7 +9,7 @@ import { addVariants } from '@/lib/variantCreation'
 import { COLOR_LABELS, SIZES, BTN_PRIMARY, BTN_GHOST, LABEL } from './constants'
 
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
-const FIELD = 'w-24 text-[12px] border border-[#E8E8E8] bg-white px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50'
+const FIELD = 'w-24 text-[13px] border border-[#E8E8E8] bg-white px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/50'
 
 /** Puts a sold-out product back in stock: a quantity per variant, or one for all of them. */
 export default function RestockPanel({
@@ -112,25 +112,25 @@ export default function RestockPanel({
             </label>
           </div>
           {missingSizes.length === 0 ? (
-            <p className="text-[11px] text-[#6B6B6B]" style={FONT}>Alle Größen sind bereits angelegt.</p>
+            <p className="text-[12px] text-[#6B6B6B]" style={FONT}>Alle Größen sind bereits angelegt.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {missingSizes.map(s => (
                 <button key={s} type="button" aria-pressed={newSize === s} onClick={() => setNewSize(s)}
-                  className="w-11 py-1.5 border text-[12px] font-semibold transition-colors duration-200 ease-out-quart"
+                  className="w-11 py-1.5 border text-[13px] font-semibold transition-colors duration-200 ease-out-quart"
                   style={{ ...FONT, background: newSize === s ? '#370E4D' : '#fff', color: newSize === s ? '#fff' : '#6B6B6B', borderColor: newSize === s ? '#370E4D' : '#E8E8E8' }}>
                   {s}
                 </button>
               ))}
             </div>
           )}
-          {addError && <p role="alert" className="text-[11px] text-[#8B1E3F]" style={FONT}>{addError}</p>}
+          {addError && <p role="alert" className="text-[12px] text-[#8B1E3F]" style={FONT}>{addError}</p>}
           <button type="button" onClick={addSize} disabled={adding || !newSize} className={BTN_GHOST} style={FONT}>
             {adding ? 'Legt an…' : 'Größe anlegen'}
           </button>
         </div>
       )}
-      {error && <p role="alert" className="text-[11px] text-[#8B1E3F]" style={FONT}>{error}</p>}
+      {error && <p role="alert" className="text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}
       <div className="flex items-center gap-3">
         <button type="button" onClick={save} disabled={saving || updates.length === 0} className={BTN_PRIMARY} style={{ ...FONT, background: '#370E4D' }}>
           {saving ? 'Speichert…' : 'Bestand auffüllen'}

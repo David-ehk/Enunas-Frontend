@@ -39,13 +39,13 @@ function ExportControl() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start sm:items-end gap-1 max-w-full">
       <div className="flex items-center gap-2">
         <input type="month" aria-label="Monat für die Sicherung" className={cn(inputCls, 'w-[150px]')} value={month}
           max={berlinMonth()} onChange={e => setMonth(e.target.value)} />
         <Button onClick={run} disabled={busy || !month}><Download className="w-3.5 h-3.5" />{busy ? 'Lädt…' : 'Monatssicherung herunterladen'}</Button>
       </div>
-      {error && <span className="text-[11px] text-[#8B1E3F]" style={FONT}>{error}</span>}
+      {error && <span className="text-[12px] text-[#8B1E3F]" style={FONT}>{error}</span>}
     </div>
   )
 }
@@ -55,7 +55,7 @@ export default function Business({ orders, onNavigate }: { orders: ApiOrder[]; o
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Finanzen" title="Geschäfts" italicTitle="zahlen."
+      <PageHeader joined title="Geschäfts" italicTitle="zahlen."
         sub="Geld raus neben Geld rein: Kosten, sonstige Einnahmen, Provision und was übrig bleibt."
         actions={<ExportControl />} />
 
@@ -69,7 +69,7 @@ export default function Business({ orders, onNavigate }: { orders: ApiOrder[]; o
       <div role="tablist" className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-[#E8E8E8]">
         {VIEWS.map(v => (
           <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
-            className={cn('h-8 px-3.5 rounded-lg text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#370E4D]/40',
+            className={cn('h-8 px-3.5 rounded-lg text-[12px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#370E4D]/40',
               view === v.id ? 'bg-[#370E4D] text-white' : 'text-[#6B6B6B] hover:text-[#0A0A0A]')}
             style={FONT}>
             {v.label}

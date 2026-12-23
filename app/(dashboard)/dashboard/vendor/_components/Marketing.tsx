@@ -63,7 +63,7 @@ export default function Marketing() {
   return (
     <div className="space-y-4">
       <VPageHeader
-        eyebrow="Brand Portal"
+       
         title="Marketing"
         sub="Kampagnen, Aktionscodes und Performance."
       />
@@ -90,16 +90,16 @@ export default function Marketing() {
         <VCard eyebrow="Enunas Storefront" title="Hero-Slot" action={<VStatus tone="success">Aktiv</VStatus>}>
           <div style={{ padding: '4px 0' }}>
             <div style={{ background: '#F5F5F0', padding: '14px 16px', marginBottom: 16, borderLeft: '3px solid #370E4D' }}>
-              <p style={{ fontFamily: 'Cormorant Garamond, serif', fontWeight: 300, fontSize: 16, color: '#0A0A0A', margin: 0 }}>
+              <p style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 300, fontSize: 16, color: '#0A0A0A', margin: 0 }}>
                 Worlds End Denim Boxer Jacket
               </p>
-              <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 9.5, color: '#6B6B6B', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 6 }}>
+              <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: 6 }}>
                 Hero-Platzierung · Startseite
               </p>
             </div>
             {HERO_METRICS.map(m => (
               <div key={m.label} className="flex justify-between py-2.5 border-b border-[#F5F5F0]"
-                style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12 }}>
+                style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13 }}>
                 <span style={{ color: '#6B6B6B' }}>{m.label}</span>
                 <span style={{ color: '#0A0A0A', fontWeight: 600 }}>{m.value}</span>
               </div>
@@ -128,9 +128,9 @@ export default function Marketing() {
                 <VTD><span style={{ fontWeight: 500, color: '#0A0A0A' }}>{c.name}</span></VTD>
                 <VTD muted>{c.channel}</VTD>
                 <VTD muted>{c.start}</VTD>
-                <VTD right>{c.spend > 0 ? fmtEur(c.spend) : <span style={{ color: '#C9C9C9' }}>—</span>}</VTD>
+                <VTD right>{c.spend > 0 ? fmtEur(c.spend) : <span style={{ color: '#767676' }}>—</span>}</VTD>
                 <VTD right>{fmtEur(c.revenue)}</VTD>
-                <VTD right>{c.roas != null ? `${c.roas}×` : <span style={{ color: '#C9C9C9' }}>—</span>}</VTD>
+                <VTD right>{c.roas != null ? `${c.roas}×` : <span style={{ color: '#767676' }}>—</span>}</VTD>
                 <VTD right>{c.ctr}%</VTD>
                 <VTD>
                   <VStatus tone={c.status === 'active' ? 'success' : 'muted'}>
@@ -162,13 +162,13 @@ export default function Marketing() {
                 <VTD muted>{p.type}</VTD>
                 <VTD>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#2D2D2D' }}>{p.used}</span>
+                    <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13, color: '#2D2D2D' }}>{p.used}</span>
                     {p.cap != null && (
                       <>
                         <div style={{ width: 48, height: 3, background: '#E8E8E8' }}>
                           <div style={{ height: '100%', width: `${Math.min(100, (p.used / p.cap) * 100)}%`, background: '#370E4D' }} />
                         </div>
-                        <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, color: '#9B9B9B' }}>/ {p.cap}</span>
+                        <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 12, color: '#6B6B6B' }}>/ {p.cap}</span>
                       </>
                     )}
                   </div>

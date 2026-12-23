@@ -48,7 +48,7 @@ export default function PstgReport() {
         </Button>
       </div>
 
-      {error && <p className="text-[11px] text-[#8B1E3F]" style={FONT}>{error}</p>}
+      {error && <p className="text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}
 
       {rows === null && !error && <Loader />}
       {rows !== null && rows.length === 0 && <EmptyState message={`Keine bezahlten Bestellungen in ${year}.`} />}

@@ -57,7 +57,7 @@ export default function ShopSwitch({
         <span className={`relative block h-[18px] w-[32px] rounded-full transition-colors duration-200 ${on ? 'bg-[#1A5A3C]' : 'bg-[#C0C0BC]'}`}>
           <span className={`absolute left-[2px] top-[2px] block h-[14px] w-[14px] rounded-full bg-white transition-transform duration-200 ease-out-expo ${on ? 'translate-x-[14px]' : ''}`} />
         </span>
-        <span className="text-[11px] text-[#2D2D2D]" style={FONT}>
+        <span className="text-[12px] text-[#2D2D2D]" style={FONT}>
           {saving ? 'Speichert…' : on ? 'Im Shop' : 'Nicht im Shop'}
         </span>
       </button>
@@ -66,17 +66,17 @@ export default function ShopSwitch({
           <button
             type="button"
             onClick={() => switchTo(false)}
-            className="h-7 px-2.5 border border-[#8B1E3F]/40 bg-rose-50 text-[11px] text-[#8B1E3F]"
+            className="h-7 px-2.5 border border-[#8B1E3F]/40 bg-[#8B1E3F]/6 text-[12px] text-[#8B1E3F]"
             style={FONT}
           >
             Aus dem Shop nehmen
           </button>
-          <button type="button" onClick={() => setConfirming(false)} className="text-[11px] text-[#6B6B6B] hover:underline" style={FONT}>
+          <button type="button" onClick={() => setConfirming(false)} className="text-[12px] text-[#6B6B6B] hover:underline" style={FONT}>
             Abbrechen
           </button>
         </div>
       )}
-      {error && <p role="alert" className="max-w-[200px] text-[11px] leading-snug text-[#8B1E3F]" style={FONT}>{error}</p>}
+      {error && <p role="alert" className="max-w-[200px] text-[12px] leading-snug text-[#8B1E3F]" style={FONT}>{error}</p>}
     </div>
   )
 }

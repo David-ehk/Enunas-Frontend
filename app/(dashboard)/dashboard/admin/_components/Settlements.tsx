@@ -128,7 +128,7 @@ function CopyBtn({ value, label }: { value: string; label: string }) {
 function DocTypeBadge({ row }: { row: SettlementRow }) {
   if (row.isCreditNote) {
     return (
-      <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
+      <span className="inline-block text-[12px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
         style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)', color: '#8B1E3F', borderColor: 'rgba(139,30,63,0.2)' }}>
         Rechnungskorrektur
       </span>
@@ -136,7 +136,7 @@ function DocTypeBadge({ row }: { row: SettlementRow }) {
   }
   if (taxCase(row) === 'NON_EU') {
     return (
-      <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
+      <span className="inline-block text-[12px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
         style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(55,14,77,0.08)', color: '#370E4D', borderColor: 'rgba(55,14,77,0.2)' }}>
         Drittland
       </span>
@@ -144,14 +144,14 @@ function DocTypeBadge({ row }: { row: SettlementRow }) {
   }
   if (!row.domestic) {
     return (
-      <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
+      <span className="inline-block text-[12px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
         style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.08)', color: '#7A5C1E', borderColor: 'rgba(122,92,30,0.2)' }}>
         Reverse Charge
       </span>
     )
   }
   return (
-    <span className="inline-block text-[10px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
+    <span className="inline-block text-[12px] uppercase tracking-[0.1em] font-medium px-2 py-0.5 rounded-md border"
       style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(26,90,60,0.08)', color: '#1A5A3C', borderColor: 'rgba(26,90,60,0.2)' }}>
       Inland · 19 % USt
     </span>
@@ -166,7 +166,7 @@ function PayoutTypeBadge({ type }: { type: string }) {
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: isShipping ? '#1A5A3C' : '#370E4D' }} />
       <span
-        className="text-[10px] uppercase tracking-[0.1em] font-medium text-[#2D2D2D]"
+        className="text-[12px] uppercase tracking-[0.1em] font-medium text-[#2D2D2D]"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
         {isShipping ? 'Versand' : 'Umsatz'}
@@ -208,7 +208,7 @@ function CheckItem({ text }: { text: string }) {
   return (
     <div className="flex items-start gap-2">
       <Check className="w-3.5 h-3.5 text-[#1A5A3C] shrink-0 mt-0.5" />
-      <p className="text-[12px] text-[#2D2D2D] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>{text}</p>
+      <p className="text-[13px] text-[#2D2D2D] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>{text}</p>
     </div>
   )
 }
@@ -232,18 +232,18 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
           onClick={e => e.stopPropagation()}>
           <div className="flex items-start justify-between px-7 pt-6 pb-5 bg-white border-b border-[#EBEBEB]">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.22em] font-medium text-[#9B9B9B] mb-1.5"
+              <p className="text-[12px] uppercase tracking-[0.06em] font-medium text-[#6B6B6B] mb-1.5"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Abrechnung bestätigen · {fmtPeriodLabel(period)}
               </p>
               <h2 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 22, fontWeight: 300, color: '#0A0A0A', lineHeight: 1 }}>
                 {row.brandName}
               </h2>
-              <p className="mt-1 text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              <p className="mt-1 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Provision {fmtEurDe(row.commissionGross)} · Auszahlung {fmtEurDe(row.payoutAmount)}
               </p>
             </div>
-            <button onClick={onCancel} className="p-2 rounded-xl text-[#9B9B9B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+            <button onClick={onCancel} className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -258,7 +258,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
               } />
               {!negPayout && <CheckItem text={`${fmtEurDe(row.payoutAmount)} per SEPA an ${row.brandName} überwiesen`} />}
               {negPayout && (
-                <div className="flex items-start gap-2.5 text-[11px] text-[#7A5C1E] px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200"
+                <div className="flex items-start gap-2.5 text-[12px] text-[#7A5C1E] px-3 py-2.5 rounded-lg bg-[#7A5C1E]/8 border border-[#7A5C1E]/25"
                   style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   Negativer Betrag — kein SEPA-Ausgang. Wird über outstandingDebt verrechnet.
@@ -267,7 +267,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
             </div>
 
             {tax === 'EU' && (
-              <div className="space-y-1.5 text-[11px] text-[#5C4515] px-3 py-2.5 rounded-lg border"
+              <div className="space-y-1.5 text-[12px] text-[#5C4515] px-3 py-2.5 rounded-lg border"
                 style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)' }}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-[#0A0A0A]">{RC_WORDING}</span>
@@ -281,33 +281,33 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
               </div>
             )}
             {tax === 'NON_EU' && (
-              <p className="text-[11px] text-[#370E4D] px-3 py-2.5 rounded-lg border border-[#370E4D]/20"
+              <p className="text-[12px] text-[#370E4D] px-3 py-2.5 rounded-lg border border-[#370E4D]/20"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Leistung in Deutschland nicht steuerbar — nicht in die ZM. Hinweistext mit dem Steuerberater klären.
               </p>
             )}
 
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1.5"
+              <label className="block text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Rechnungsnummer aus lexoffice (Pflicht)
               </label>
               <input type="text" value={ref} onChange={e => setRef(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !submitting && !missingRef) onConfirm(ref) }}
                 placeholder="LEX-2026-06-001"
-                className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200 placeholder:text-[#C0C0BC]"
+                className="w-full text-[14px] border border-[#E8E8E8] bg-white rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200 placeholder:text-[#767676]"
                 style={{ fontFamily: 'var(--font-league-spartan)' }} />
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-2 px-7 py-4 bg-white border-t border-[#EBEBEB]">
             <button onClick={onCancel} type="button"
-              className="h-9 px-4 rounded-lg text-[11px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
+              className="h-9 px-4 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               Abbrechen
             </button>
             <button onClick={() => onConfirm(ref)} disabled={submitting || missingRef} type="button"
-              className="h-9 px-5 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
+              className="h-9 px-5 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40 hover:bg-[#4A1566]"
               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               {submitting ? 'Wird markiert…' : 'Als abgerechnet markieren'}
             </button>
@@ -330,7 +330,7 @@ function Toast({ toast, onDismiss }: { toast: ToastState; onDismiss: () => void 
   }
   const c = colors[toast.variant]
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl border text-[12px]"
+    <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl border text-[13px]"
       style={{ fontFamily: 'var(--font-league-spartan)', background: c.bg, borderColor: c.border, color: c.text }}>
       <span>{toast.msg}</span>
       <button onClick={onDismiss}><X className="w-3.5 h-3.5" /></button>
@@ -345,50 +345,50 @@ function HistoryTableRow({ row }: { row: SettlementRow }) {
   return (
     <TableRow>
       <TD>
-        <p className="text-[13px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{row.brandName}</p>
-        <p className="text-[10px] text-[#9B9B9B] font-mono mt-0.5">#{row.brandId}</p>
+        <p className="text-[14px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{row.brandName}</p>
+        <p className="text-[12px] text-[#6B6B6B] font-mono mt-0.5">#{row.brandId}</p>
       </TD>
       <TD><DocTypeBadge row={row} /></TD>
       <TD className="text-right">
-        <span className={`tabular-nums text-[13px] font-semibold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
+        <span className={`tabular-nums text-[14px] font-semibold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {fmtEurDe(row.commissionNet)}
         </span>
       </TD>
       <TD className="text-right">
-        <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="tabular-nums text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {fmtEurDe(row.commissionVat)}
         </span>
       </TD>
       <TD className="text-right">
-        <span className={`tabular-nums text-[13px] font-bold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
+        <span className={`tabular-nums text-[14px] font-bold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {fmtEurDe(row.commissionGross)}
         </span>
       </TD>
       <TD className="text-right">
-        <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="tabular-nums text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {row.shippingRevenue != null ? fmtEurDe(row.shippingRevenue) : '—'}
         </span>
       </TD>
       <TD className="text-right">
-        <span className={`tabular-nums text-[13px] font-bold ${row.payoutAmount < 0 ? 'text-[#8B1E3F]' : 'text-[#1A5A3C]'}`}
+        <span className={`tabular-nums text-[14px] font-bold ${row.payoutAmount < 0 ? 'text-[#8B1E3F]' : 'text-[#1A5A3C]'}`}
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {fmtEurDe(row.payoutAmount)}
         </span>
         {row.payoutAmount <= 0 && (
-          <p className="text-[9px] text-[#8B1E3F] text-right mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>kein SEPA</p>
+          <p className="text-[12px] text-[#8B1E3F] text-right mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>kein SEPA</p>
         )}
       </TD>
-      <TD><p className="text-[11px] font-mono text-[#6B6B6B]">{fmtDateTime(row.settledAt)}</p></TD>
+      <TD><p className="text-[12px] font-mono text-[#6B6B6B]">{fmtDateTime(row.settledAt)}</p></TD>
       <TD>
         {row.invoiceReference ? (
           <div className="flex items-center gap-1">
-            <span className="text-[12px] font-mono text-[#2D2D2D]">{row.invoiceReference}</span>
+            <span className="text-[13px] font-mono text-[#2D2D2D]">{row.invoiceReference}</span>
             <CopyBtn value={row.invoiceReference} label="Referenz" />
           </div>
         ) : (
-          <span className="text-[11px] text-[#C0C0BC]" style={{ fontFamily: 'var(--font-league-spartan)' }}>—</span>
+          <span className="text-[12px] text-[#767676]" style={{ fontFamily: 'var(--font-league-spartan)' }}>—</span>
         )}
       </TD>
     </TableRow>
@@ -404,19 +404,19 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
   return (
     <TableRow>
       <TD>
-        <p className="text-[13px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{row.brandName}</p>
-        <p className="text-[10px] text-[#9B9B9B] font-mono mt-0.5">#{row.brandId}</p>
+        <p className="text-[14px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{row.brandName}</p>
+        <p className="text-[12px] text-[#6B6B6B] font-mono mt-0.5">#{row.brandId}</p>
       </TD>
       <TD>
         <div className="space-y-1.5">
           <DocTypeBadge row={row} />
           {row.isCreditNote && (
-            <p className="text-[10px] text-[#8B1E3F] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#8B1E3F] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Mehr Refunds als Umsatz — Rechnungskorrektur erstellen.
             </p>
           )}
           {taxCase(row) === 'EU' && !row.isCreditNote && (
-            <p className="text-[10px] text-[#7A5C1E] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] text-[#7A5C1E] leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Netto-Rechnung, kein USt-Ausweis, Reverse-Charge-Hinweis Pflicht.
             </p>
           )}
@@ -426,20 +426,20 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
         <div className="space-y-1">
           {row.vatId ? (
             <div className="flex items-center gap-1">
-              <span className="text-[12px] font-mono text-[#2D2D2D]">{row.vatId}</span>
+              <span className="text-[13px] font-mono text-[#2D2D2D]">{row.vatId}</span>
               <CopyBtn value={row.vatId} label="USt-IdNr" />
             </div>
           ) : (
-            <span className="text-[11px]" style={{ fontFamily: 'var(--font-league-spartan)', color: taxCase(row) === 'EU' ? '#8B1E3F' : '#C0C0BC' }}>
+            <span className="text-[12px]" style={{ fontFamily: 'var(--font-league-spartan)', color: taxCase(row) === 'EU' ? '#8B1E3F' : '#C0C0BC' }}>
               {taxCase(row) === 'EU' ? '⚠ Keine USt-Id' : '—'}
             </span>
           )}
-          {row.taxNumber && <p className="text-[10px] text-[#9B9B9B] font-mono">{row.taxNumber}</p>}
+          {row.taxNumber && <p className="text-[12px] text-[#6B6B6B] font-mono">{row.taxNumber}</p>}
         </div>
       </TD>
       <TD className="text-right">
         <div className="flex items-center justify-end gap-1">
-          <span className={`tabular-nums text-[13px] font-semibold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
+          <span className={`tabular-nums text-[14px] font-semibold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
             style={{ fontFamily: 'var(--font-league-spartan)' }}>
             {fmtEurDe(row.commissionNet)}
           </span>
@@ -448,42 +448,42 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
       </TD>
       <TD className="text-right">
         <div className="flex items-center justify-end gap-1">
-          <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <span className="tabular-nums text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             {fmtEurDe(row.commissionVat)}
           </span>
           <CopyBtn value={String(row.commissionVat)} label="USt" />
         </div>
       </TD>
       <TD className="text-right">
-        <span className={`tabular-nums text-[13px] font-bold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
+        <span className={`tabular-nums text-[14px] font-bold ${negComm ? 'text-[#8B1E3F]' : 'text-[#0A0A0A]'}`}
           style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {fmtEurDe(row.commissionGross)}
         </span>
       </TD>
       <TD className="text-right">
-        <span className="tabular-nums text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <span className="tabular-nums text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {row.shippingRevenue != null ? fmtEurDe(row.shippingRevenue) : '—'}
         </span>
       </TD>
       <TD className="text-right">
         <div className="flex items-center justify-end gap-1">
-          <span className={`tabular-nums text-[13px] font-bold ${!isSepa ? 'text-[#8B1E3F]' : 'text-[#1A5A3C]'}`}
+          <span className={`tabular-nums text-[14px] font-bold ${!isSepa ? 'text-[#8B1E3F]' : 'text-[#1A5A3C]'}`}
             style={{ fontFamily: 'var(--font-league-spartan)' }}>
             {fmtEurDe(row.payoutAmount)}
           </span>
           <CopyBtn value={String(row.payoutAmount)} label="Auszahlung" />
         </div>
-        <p className="text-[9px] text-right mt-0.5 leading-tight"
+        <p className="text-[12px] text-right mt-0.5 leading-tight"
           style={{ fontFamily: 'var(--font-league-spartan)', color: isSepa ? '#1A5A3C' : '#8B1E3F' }}>
           {isSepa ? 'überweisen' : 'kein SEPA'}
         </p>
       </TD>
       <TD>
-        <p className="text-[12px] text-[#6B6B6B] tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="text-[13px] text-[#6B6B6B] tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           {row.orderCount} Best.
         </p>
         {row.refundCount > 0 && (
-          <p className="text-[11px] text-[#8B1E3F] tabular-nums mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <p className="text-[12px] text-[#8B1E3F] tabular-nums mt-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             {row.refundCount} Rückg.
           </p>
         )}
@@ -491,7 +491,7 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
       <TD>
         <button onClick={onMark} disabled={periodOpen}
           title={periodOpen ? 'Erst ab dem 1. des Folgemonats abrechenbar.' : undefined}
-          className="h-8 px-3 rounded-lg text-[11px] font-medium text-white whitespace-nowrap transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-8 px-3 rounded-lg text-[12px] font-medium text-white whitespace-nowrap transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.04em', background: '#370E4D' }}
           onMouseEnter={e => { if (!periodOpen) e.currentTarget.style.background = '#4A1566' }}
           onMouseLeave={e => { e.currentTarget.style.background = '#370E4D' }}>
@@ -730,7 +730,7 @@ export default function Settlements({
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Finanzen"
+       
         title="Monatliche"
         italicTitle="Abrechnung."
         sub="Provision und Auszahlungen je Brand — prüfen, in lexoffice erstellen, als abgerechnet markieren."
@@ -766,22 +766,22 @@ export default function Settlements({
 
       {/* EU reverse charge: what goes into the ZM */}
       {view === 'open' && !loading && rcRows.length > 0 && (
-        <div className="rounded-xl border px-5 py-4 text-[11.5px] leading-relaxed"
+        <div className="rounded-xl border px-5 py-4 text-[12px] leading-relaxed"
           style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.25)', color: '#5C4515' }}>
-          <p className="font-semibold uppercase tracking-[0.12em] text-[11px] mb-1.5">Reverse Charge — EU-Brands (§ 3a Abs. 2 UStG)</p>
+          <p className="font-semibold uppercase tracking-[0.06em] text-[12px] mb-1.5">Reverse Charge — EU-Brands (§ 3a Abs. 2 UStG)</p>
           <p>Ohne USt in Rechnung stellen und die Netto-Umsätze in die Zusammenfassende Meldung (§ 18a UStG) aufnehmen.</p>
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
             {rcRows.map(r => (
               <span key={r.brandId}>
                 <strong>{r.brandName}</strong> · Netto {fmtEurDe(r.commissionNet)} ·{' '}
-                {r.vatId ? <span className="font-mono text-[10px]">{r.vatId}</span> : <span className="text-[#8B1E3F]">⚠ keine USt-IdNr</span>}
+                {r.vatId ? <span className="font-mono text-[12px]">{r.vatId}</span> : <span className="text-[#8B1E3F]">⚠ keine USt-IdNr</span>}
               </span>
             ))}
           </div>
         </div>
       )}
       {view === 'open' && !loading && nonEuCount > 0 && (
-        <p className="text-[11px] text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+        <p className="text-[12px] text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
           Drittland-Brands ({nonEuCount}): Provision ohne deutsche USt, nicht in die ZM.
         </p>
       )}
@@ -793,11 +793,11 @@ export default function Settlements({
           style={{ background: guideOpen ? '#F5F5F0' : '#FAFAF8' }}
           onMouseEnter={e => { e.currentTarget.style.background = '#F5F5F0' }}
           onMouseLeave={e => { e.currentTarget.style.background = guideOpen ? '#F5F5F0' : '#FAFAF8' }}>
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#6B6B6B]"
+          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#6B6B6B]"
             style={{ fontFamily: 'var(--font-league-spartan)' }}>
             Workflow · Manueller Abrechnungsablauf
           </p>
-          {guideOpen ? <ChevronUp className="w-4 h-4 text-[#9B9B9B]" /> : <ChevronDown className="w-4 h-4 text-[#9B9B9B]" />}
+          {guideOpen ? <ChevronUp className="w-4 h-4 text-[#6B6B6B]" /> : <ChevronDown className="w-4 h-4 text-[#6B6B6B]" />}
         </button>
         {guideOpen && (
           <div className="px-5 py-4 bg-white border-t border-[#F0F0EB] space-y-3">
@@ -809,9 +809,9 @@ export default function Settlements({
               { n: '5', t: 'Hier „Als abgerechnet markieren" mit der Rechnungsnummer aus lexoffice.' },
             ] as { n: string; t: string }[]).map(({ n, t }) => (
               <div key={n} className="flex gap-3">
-                <span className="w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5"
+                <span className="w-5 h-5 rounded-full text-white text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5"
                   style={{ background: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}>{n}</span>
-                <p className="text-[12px] text-[#2D2D2D] leading-relaxed" style={{ fontFamily: 'var(--font-league-spartan)' }}>{t}</p>
+                <p className="text-[13px] text-[#2D2D2D] leading-relaxed" style={{ fontFamily: 'var(--font-league-spartan)' }}>{t}</p>
               </div>
             ))}
           </div>
@@ -827,7 +827,7 @@ export default function Settlements({
             { id: 'payouts', label: 'Auszahlungen', icon: <Banknote className="w-3 h-3" /> },
           ] as { id: 'open' | 'settled' | 'payouts'; label: string; icon: React.ReactNode }[]).map(tab => (
             <button key={tab.id} onClick={() => { setView(tab.id); setRows([]) }}
-              className="inline-flex items-center gap-1.5 h-9 px-4 text-[11px] font-medium transition-all duration-150"
+              className="inline-flex items-center gap-1.5 h-9 px-4 text-[12px] font-medium transition-all duration-150"
               style={{
                 fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em',
                 background: view === tab.id ? '#370E4D' : '#fff',
@@ -840,7 +840,7 @@ export default function Settlements({
 
         <div className="flex items-center gap-3 flex-wrap">
           {view !== 'payouts' && periodOpen && (
-            <div className="flex items-center gap-2 text-[11px] text-[#7A5C1E] bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+            <div className="flex items-center gap-2 text-[12px] text-[#7A5C1E] bg-[#7A5C1E]/8 border border-[#7A5C1E]/25 rounded-lg px-3 py-2"
               style={{ fontFamily: 'var(--font-league-spartan)' }}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               Periode noch nicht abgeschlossen — Markieren gesperrt.
@@ -848,13 +848,13 @@ export default function Settlements({
           )}
           {view !== 'payouts' && (
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B] font-medium mb-1"
+              <label className="block text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1"
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Periode
               </label>
               <input type="month" value={period} max={getCurrentPeriod()}
                 onChange={e => { if (e.target.value) setPeriod(e.target.value) }}
-                className="h-9 px-3 text-[13px] border border-[#E8E8E8] bg-white rounded-lg focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200"
+                className="h-9 px-3 text-[14px] border border-[#E8E8E8] bg-white rounded-lg focus:outline-none focus:border-[#370E4D]/40 transition-all duration-200"
                 style={{ fontFamily: 'var(--font-league-spartan)' }} />
             </div>
           )}
@@ -863,7 +863,7 @@ export default function Settlements({
               onClick={generatePayouts}
               disabled={generating || payoutLoading}
               title="Offene Brand-Guthaben in Payouts umwandeln"
-              className="h-9 inline-flex items-center gap-2 px-4 rounded-lg text-[11px] font-medium border border-[#370E4D]/30 text-[#370E4D] bg-white hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="h-9 inline-flex items-center gap-2 px-4 rounded-lg text-[12px] font-medium border border-[#370E4D]/30 text-[#370E4D] bg-white hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               <Zap className="w-3.5 h-3.5" />
               {generating ? 'Generiert…' : 'Payouts generieren'}
@@ -874,7 +874,7 @@ export default function Settlements({
               onClick={() => view === 'payouts' ? loadPayouts() : loadRows(period, false)}
               disabled={view === 'payouts' ? payoutLoading : loading}
               title="Ansicht neu laden"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#9B9B9B] border border-[#E8E8E8] bg-white hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed">
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#6B6B6B] border border-[#E8E8E8] bg-white hover:border-[#370E4D]/40 hover:text-[#370E4D] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed">
               <RefreshCw className={`w-3.5 h-3.5 ${(view === 'payouts' ? payoutLoading : loading) ? 'animate-spin' : ''}`} />
             </button>
           )}
@@ -885,22 +885,22 @@ export default function Settlements({
       {view === 'open' && !loading && rows.length > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(26,90,60,0.06)', borderColor: 'rgba(26,90,60,0.2)' }}>
-            <p className="text-[9px] uppercase tracking-[0.14em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <p className="text-[12px] uppercase tracking-[0.06em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               SEPA fällig · {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''}
             </p>
             <p className="text-[18px] font-bold tabular-nums leading-none text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {fmtEurDe(sepaTotal)}
             </p>
-            <p className="text-[10px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>jetzt überweisen</p>
+            <p className="text-[12px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>jetzt überweisen</p>
           </div>
           <div className="rounded-xl border border-[#E8E8E8] bg-white px-4 py-3.5">
-            <p className="text-[9px] uppercase tracking-[0.14em] mb-1 text-[#9B9B9B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision netto</p>
+            <p className="text-[12px] uppercase tracking-[0.06em] mb-1 text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision netto</p>
             <p className="text-[18px] font-semibold tabular-nums leading-none" style={{ fontFamily: 'var(--font-league-spartan)', color: commissionNetTotal < 0 ? '#8B1E3F' : '#0A0A0A' }}>
               {fmtEurDe(commissionNetTotal)}
             </p>
           </div>
           <div className="rounded-xl border px-4 py-3.5" style={{ background: '#370E4D', borderColor: '#370E4D' }}>
-            <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: 'rgba(255,255,255,0.45)' }}>Σ Provision brutto</p>
+            <p className="text-[12px] uppercase tracking-[0.06em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: 'rgba(255,255,255,0.45)' }}>Σ Provision brutto</p>
             <p className="text-[18px] font-bold tabular-nums leading-none text-white" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {fmtEurDe(commissionGrossTotal)}
             </p>
@@ -935,16 +935,16 @@ export default function Settlements({
               <div className="px-5 py-4">
                 {shippingByBrand.map(b => (
                   <div key={b.brandId} className="flex items-center justify-between py-1.5">
-                    <span className="text-[12px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    <span className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       {b.brandName}
                     </span>
-                    <span className="text-[13px] font-medium tabular-nums text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    <span className="text-[14px] font-medium tabular-nums text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       {fmtEurDe(b.amount)}
                     </span>
                   </div>
                 ))}
                 <div className="border-t border-[#EBEBEB] mt-2 pt-2 flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-[0.12em] text-[#9B9B9B] font-medium" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                  <span className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Gesamt
                   </span>
                   <span className="text-[14px] font-bold tabular-nums" style={{ fontFamily: 'var(--font-league-spartan)', color: '#370E4D' }}>
@@ -968,16 +968,16 @@ export default function Settlements({
             {paymentAlerts.length > 0 && (
               <div className="rounded-xl border px-4 py-3.5 space-y-2.5"
                 style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)' }}>
-                <p className="flex items-center gap-2 text-[12px] font-semibold text-[#8B1E3F]">
+                <p className="flex items-center gap-2 text-[13px] font-semibold text-[#8B1E3F]">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   {paymentAlerts.length} offene Zahlungswarnung{paymentAlerts.length > 1 ? 'en' : ''} — vor dem Genehmigen prüfen
                 </p>
-                <p className="text-[11px] text-[#2D2D2D]">
+                <p className="text-[12px] text-[#2D2D2D]">
                   Nicht gebucht: Guthaben und Auszahlung der Brand enthalten diese Beträge noch, die Auszahlung ist nicht gesperrt.
                 </p>
                 <ul className="space-y-1.5">
                   {paymentAlerts.map(a => (
-                    <li key={a.id} className="flex items-center gap-3 flex-wrap text-[11px] text-[#2D2D2D]">
+                    <li key={a.id} className="flex items-center gap-3 flex-wrap text-[12px] text-[#2D2D2D]">
                       <AlertTypeBadge type={a.type} />
                       <span className="font-mono">{a.orderNumber}</span>
                       <span className="font-semibold tabular-nums">{fmtEurDe(a.amount)}</span>
@@ -990,25 +990,25 @@ export default function Settlements({
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(122,92,30,0.04)', borderColor: 'rgba(122,92,30,0.2)' }}>
-                <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
+                <p className="text-[12px] uppercase tracking-[0.06em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
                   Ausstehend · {pending.length}
                 </p>
                 <p className="text-[18px] font-bold tabular-nums leading-none" style={{ fontFamily: 'var(--font-league-spartan)', color: '#7A5C1E' }}>
                   {fmtEurDe(sum(pending))}
                 </p>
-                <p className="text-[10px] mt-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B7B3A' }}>warten auf Genehmigung</p>
+                <p className="text-[12px] mt-1" style={{ fontFamily: 'var(--font-league-spartan)', color: '#9B7B3A' }}>warten auf Genehmigung</p>
               </div>
               <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(26,90,60,0.06)', borderColor: 'rgba(26,90,60,0.2)' }}>
-                <p className="text-[9px] uppercase tracking-[0.14em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                <p className="text-[12px] uppercase tracking-[0.06em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Genehmigt · {approved.length}
                 </p>
                 <p className="text-[18px] font-bold tabular-nums leading-none text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   {fmtEurDe(sum(approved))}
                 </p>
-                <p className="text-[10px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>jetzt per SEPA überweisen</p>
+                <p className="text-[12px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>jetzt per SEPA überweisen</p>
               </div>
               <div className="rounded-xl border px-4 py-3.5" style={{ background: '#370E4D', borderColor: '#370E4D' }}>
-                <p className="text-[9px] uppercase tracking-[0.14em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: 'rgba(255,255,255,0.45)' }}>
+                <p className="text-[12px] uppercase tracking-[0.06em] mb-1" style={{ fontFamily: 'var(--font-league-spartan)', color: 'rgba(255,255,255,0.45)' }}>
                   Bezahlt · {paid.length}
                 </p>
                 <p className="text-[18px] font-bold tabular-nums leading-none text-white" style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -1047,20 +1047,20 @@ export default function Settlements({
                             <TD>
                               {p.iban ? (
                                 <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                  <span className="font-mono text-[11px] text-[#2D2D2D]">{p.iban}</span>
-                                  {p.bankAccountHolder && <p className="text-[10px] text-[#9B9B9B] mt-0.5">{p.bankAccountHolder}</p>}
+                                  <span className="font-mono text-[12px] text-[#2D2D2D]">{p.iban}</span>
+                                  {p.bankAccountHolder && <p className="text-[12px] text-[#6B6B6B] mt-0.5">{p.bankAccountHolder}</p>}
                                 </div>
-                              ) : <span className="text-[11px] text-[#8B1E3F]">⚠ kein Auszahlungsprofil</span>}
+                              ) : <span className="text-[12px] text-[#8B1E3F]">⚠ kein Auszahlungsprofil</span>}
                             </TD>
                             <TD><StatusBadge status={p.status} /></TD>
                             <TD className="text-[#6B6B6B]">{fmt(p.createdAt)}</TD>
-                            <TD className="font-mono text-[11px] text-[#9B9B9B]">{p.externalReference ?? '—'}</TD>
+                            <TD className="font-mono text-[12px] text-[#6B6B6B]">{p.externalReference ?? '—'}</TD>
                             <TD>
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {p.status === 'PENDING' && brandAlerts.length > 0 && (
                                   <span
                                     title={brandAlerts.map(a => `${paymentAlertCopy(a.type).label} · ${a.orderNumber} · ${fmtEurDe(a.amount)}`).join(' | ')}
-                                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[11px] font-medium text-[#8B1E3F]"
+                                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[12px] font-medium text-[#8B1E3F]"
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)' }}>
                                     <AlertTriangle className="w-3 h-3" />
                                     {brandAlerts.length} Warnung{brandAlerts.length > 1 ? 'en' : ''}
@@ -1070,7 +1070,7 @@ export default function Settlements({
                                   <button
                                     onClick={() => approvePayout(p.id)}
                                     disabled={payoutActing === p.id}
-                                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all duration-200 disabled:opacity-40"
+                                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium border border-[#1A5A3C]/25 text-[#1A5A3C] hover:bg-[#1A5A3C] hover:text-white hover:border-[#1A5A3C] transition-all duration-200 disabled:opacity-40"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                     <CheckCircle className="w-3 h-3" /> Genehmigen
                                   </button>
@@ -1079,7 +1079,7 @@ export default function Settlements({
                                   <button
                                     onClick={() => { setPayingId(p.id); setPayRef('') }}
                                     disabled={payoutActing === p.id}
-                                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border border-[#370E4D]/30 text-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-40"
+                                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium border border-[#370E4D]/30 text-[#370E4D] hover:bg-[#370E4D] hover:text-white transition-all duration-200 disabled:opacity-40"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                     Als bezahlt markieren
                                   </button>
@@ -1089,7 +1089,7 @@ export default function Settlements({
                                     onClick={() => cancelPayout(p.id)}
                                     disabled={payoutActing === p.id}
                                     title="Payout stornieren"
-                                    className="inline-flex items-center h-7 px-2 rounded-lg text-[11px] border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all duration-200 disabled:opacity-40">
+                                    className="inline-flex items-center h-7 px-2 rounded-lg text-[12px] border border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F] transition-all duration-200 disabled:opacity-40">
                                     <XCircle className="w-3 h-3" />
                                   </button>
                                 )}
@@ -1106,19 +1106,19 @@ export default function Settlements({
                                     onChange={e => setPayRef(e.target.value)}
                                     onKeyDown={e => e.key === 'Enter' && markPayoutPaid(p.id)}
                                     placeholder="SEPA-Transaktionsreferenz (Pflicht)…"
-                                    className="text-[11px] border border-[#370E4D]/30 bg-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/40 w-72 transition-all duration-200"
+                                    className="text-[12px] border border-[#370E4D]/30 bg-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#370E4D]/40 w-72 transition-all duration-200"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}
                                   />
                                   <button
                                     onClick={() => markPayoutPaid(p.id)}
                                     disabled={payoutActing === p.id || !payRef.trim()}
-                                    className="inline-flex items-center h-7 px-3 rounded-lg text-[11px] font-medium text-white transition-all duration-200 disabled:opacity-40"
+                                    className="inline-flex items-center h-7 px-3 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}>
                                     Bestätigen
                                   </button>
                                   <button
                                     onClick={() => { setPayingId(null); setPayRef('') }}
-                                    className="inline-flex items-center h-7 px-2.5 rounded-lg text-[11px] font-medium text-[#6B6B6B] hover:text-[#0A0A0A] transition-all duration-200"
+                                    className="inline-flex items-center h-7 px-2.5 rounded-lg text-[12px] font-medium text-[#6B6B6B] hover:text-[#0A0A0A] transition-all duration-200"
                                     style={{ fontFamily: 'var(--font-league-spartan)' }}>
                                     Abbrechen
                                   </button>
@@ -1141,7 +1141,7 @@ export default function Settlements({
       {/* Settled view */}
       {view === 'settled' && (
         <SectionCard title="Abgerechnete Rechnungen" count={rows.length}>
-          <p className="px-5 pt-3 text-[11px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+          <p className="px-5 pt-3 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             Nur in diesem Browser gespeichert. Maßgeblich ist lexoffice.
           </p>
           {loading ? <Loader /> : rows.length === 0 ? (
@@ -1168,13 +1168,13 @@ export default function Settlements({
               </table>
               <div className="flex justify-end gap-8 px-5 py-3 border-t border-[#F0F0EB] bg-[#FAFAF8]">
                 <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Ausgegangen (SEPA)</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Ausgegangen (SEPA)</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(rows.filter(r => r.payoutAmount > 0).reduce((s, r) => s + r.payoutAmount, 0))}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision brutto</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision brutto</p>
                   <p className="text-[15px] font-bold tabular-nums text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(rows.reduce((s, r) => s + r.commissionGross, 0))}
                   </p>
@@ -1190,9 +1190,9 @@ export default function Settlements({
         <SectionCard title="Offene Abrechnungen" count={rows.length}>
           {loading ? <Loader /> : error ? (
             <div className="py-12 text-center">
-              <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>
+              <p className="text-[13px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>
               <button onClick={() => loadRows(period, false)}
-                className="mt-3 text-[11px] text-[#370E4D] underline" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                className="mt-3 text-[12px] text-[#370E4D] underline" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 Erneut versuchen
               </button>
             </div>
@@ -1220,11 +1220,11 @@ export default function Settlements({
                     <tr>
                       <td colSpan={10} style={{ background: 'rgba(26,90,60,0.06)', borderTop: '2px solid rgba(26,90,60,0.15)', borderBottom: '1px solid rgba(26,90,60,0.12)', padding: '8px 20px' }}>
                         <div className="flex items-center gap-3">
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1A5A3C]"
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-[#1A5A3C]"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             <Check className="w-3 h-3" /> SEPA-Überweisung fällig
                           </span>
-                          <span className="text-[10px] text-[#1A5A3C]/60" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <span className="text-[12px] text-[#1A5A3C]/60" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''} · {fmtEurDe(sepaTotal)}
                           </span>
                         </div>
@@ -1239,11 +1239,11 @@ export default function Settlements({
                     <tr>
                       <td colSpan={10} style={{ background: 'rgba(139,30,63,0.04)', borderTop: '2px solid rgba(139,30,63,0.12)', borderBottom: '1px solid rgba(139,30,63,0.08)', padding: '8px 20px' }}>
                         <div className="flex items-center gap-3">
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8B1E3F]"
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-[#8B1E3F]"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             <X className="w-3 h-3" /> Kein SEPA-Ausgang
                           </span>
-                          <span className="text-[10px] text-[#8B1E3F]/60" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <span className="text-[12px] text-[#8B1E3F]/60" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             {noSepaRows.length} Brand{noSepaRows.length !== 1 ? 's' : ''} · outstandingDebt
                           </span>
                         </div>
@@ -1259,13 +1259,13 @@ export default function Settlements({
               {/* Table footer totals */}
               <div className="flex justify-end gap-8 px-5 py-3 border-t border-[#F0F0EB] bg-[#FAFAF8]">
                 <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>SEPA-Ausgang</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>SEPA-Ausgang</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(sepaTotal)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#9B9B9B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision brutto</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision brutto</p>
                   <p className="text-[15px] font-bold tabular-nums text-[#370E4D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(commissionGrossTotal)}
                   </p>
