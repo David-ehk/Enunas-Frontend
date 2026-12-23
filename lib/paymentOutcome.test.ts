@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   paymentOutcome, rememberPendingCheckout, takePendingCheckout, PENDING_CHECKOUT_STORAGE_KEY,
+  isChargedCheckout, wasCartEmptied,
 } from './paymentOutcome'
 
 const memoryStorage = () => {
@@ -63,5 +64,23 @@ describe('pending checkout hand-off', () => {
     }
     expect(() => rememberPendingCheckout('ENS-2026-AAAAAA', broken)).not.toThrow()
     expect(takePendingCheckout('ENS-2026-AAAAAA', broken)).toBe(false)
+  })
+})
+
+describe('without browser storage', () => {
+  it('answers instead of throwing when reading localStorage itself throws (server render)', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new ReferenceError('localStorage is not defined') },
+    })
+    try {
+      expect(wasCartEmptied('ENU-1')).toBe(false)
+      expect(isChargedCheckout('ENU-1')).toBe(false)
+      expect(takePendingCheckout('ENU-1')).toBe(false)
+      expect(() => rememberPendingCheckout('ENU-1')).not.toThrow()
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', original)
+    }
   })
 })

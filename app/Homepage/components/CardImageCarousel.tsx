@@ -20,8 +20,9 @@ export default function CardImageCarousel({ images, alt, sizes }: { images: stri
   // without hover, scrolls into view; then only one photo ahead. Otherwise every card of a listing
   // would download all of its photos.
   const [armed, setArmed] = useState(false)
-  // Photos load one step ahead of the furthest one reached, and stay loaded when going back.
-  const [furthest, setFurthest] = useState(0)
+  // A reached photo loads its neighbours too, and all stay loaded. Going round from the first to the
+  // last photo therefore skips the ones in between.
+  const [reached, setReached] = useState<number[]>([0])
   const count = images.length
 
   useEffect(() => {
@@ -44,7 +45,11 @@ export default function CardImageCarousel({ images, alt, sizes }: { images: stri
     if (!el || !el.clientWidth) return
     const next = Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)))
     setIndex(next)
-    setFurthest(f => Math.max(f, next))
+    reach(next)
+  }
+
+  function reach(i: number) {
+    setReached(r => (r.includes(i) ? r : [...r, i]))
   }
 
   function step(direction: 1 | -1, e: MouseEvent) {
@@ -54,7 +59,10 @@ export default function CardImageCarousel({ images, alt, sizes }: { images: stri
     const el = track.current
     if (!el) return
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    el.scrollTo({ left: (index + direction) * el.clientWidth, behavior: calm ? 'auto' : 'smooth' })
+    const next = index + direction
+    const target = (next + count) % count
+    // Going round jumps: a smooth scroll would race back through every photo.
+    el.scrollTo({ left: target * el.clientWidth, behavior: calm || target !== next ? 'auto' : 'smooth' })
   }
 
   const arrow = 'hidden hover-lg:flex absolute top-1/2 -translate-y-1/2 h-10 w-9 items-center justify-center text-white mix-blend-difference opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-out-quart cursor-pointer'
@@ -70,23 +78,29 @@ export default function CardImageCarousel({ images, alt, sizes }: { images: stri
       >
         {images.map((src, i) => (
           <div key={src} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
-            {(i === 0 || (armed && i <= furthest + 1)) && (
+            {(i === 0 || (armed && reached.some(r => Math.abs(i - r) <= 1))) && (
               <Image className={IMAGE_CLASS} src={src} alt={i === 0 ? alt : ''} fill sizes={sizes} draggable={false} />
             )}
           </div>
         ))}
       </div>
 
-      {index > 0 && (
-        <button type="button" aria-label="Vorheriges Bild" onPointerEnter={() => setArmed(true)} onClick={e => step(-1, e)} className={arrow + ' left-1'}>
-          <Chevron flip />
-        </button>
-      )}
-      {index < count - 1 && (
-        <button type="button" aria-label="Nächstes Bild" onPointerEnter={() => setArmed(true)} onClick={e => step(1, e)} className={arrow + ' right-1'}>
-          <Chevron />
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label="Vorheriges Bild"
+        onPointerEnter={() => {
+          setArmed(true)
+          // On the first photo "<" leads to the last one: have it ready before the click.
+          if (index === 0) reach(count - 1)
+        }}
+        onClick={e => step(-1, e)}
+        className={arrow + ' left-1'}
+      >
+        <Chevron flip />
+      </button>
+      <button type="button" aria-label="Nächstes Bild" onPointerEnter={() => setArmed(true)} onClick={e => step(1, e)} className={arrow + ' right-1'}>
+        <Chevron />
+      </button>
 
       <div
         role="img"

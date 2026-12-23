@@ -37,15 +37,13 @@ describe('CardImageCarousel', () => {
 
   it('steps to the next photo with the arrow without opening the card link', () => {
     const { track } = setup(['/a.jpg', '/b.jpg', '/c.jpg'])
-    expect(screen.queryByRole('button', { name: 'Vorheriges Bild' })).not.toBeInTheDocument()
-
     const notPrevented = fireEvent.click(screen.getByRole('button', { name: 'Nächstes Bild' }))
 
     expect(notPrevented).toBe(false) // preventDefault was called, so the surrounding link does not navigate
     expect(track!.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: 200 }))
   })
 
-  it('follows a swipe: the line shows the current photo and the end arrow goes away', () => {
+  it('follows a swipe: the line shows the current photo and both arrows stay', () => {
     const { track } = setup(['/a.jpg', '/b.jpg', '/c.jpg'])
     expect(screen.getByLabelText('Bild 1 von 3')).toBeInTheDocument()
 
@@ -53,7 +51,30 @@ describe('CardImageCarousel', () => {
     fireEvent.scroll(track!)
 
     expect(screen.getByLabelText('Bild 3 von 3')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Nächstes Bild' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nächstes Bild' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Vorheriges Bild' })).toBeInTheDocument()
+  })
+
+  it('goes round: "<" on the first photo opens the last, ">" on the last opens the first', () => {
+    const { track } = setup(['/a.jpg', '/b.jpg', '/c.jpg'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vorheriges Bild' }))
+    expect(track!.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 400 }))
+
+    track!.scrollLeft = 400
+    fireEvent.scroll(track!)
+    fireEvent.click(screen.getByRole('button', { name: 'Nächstes Bild' }))
+    expect(track!.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }))
+  })
+
+  it('jumping to the last photo does not load the ones skipped over', () => {
+    const { track } = setup(['/a.jpg', '/b.jpg', '/c.jpg', '/d.jpg', '/e.jpg', '/f.jpg'])
+    fireEvent.pointerEnter(track!)
+    track!.scrollLeft = 1000
+    fireEvent.scroll(track!)
+
+    expect(track!.children[5].querySelector('img')).not.toBeNull()
+    expect(track!.children[2].querySelector('img')).toBeNull()
+    expect(track!.children[3].querySelector('img')).toBeNull()
   })
 })

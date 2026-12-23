@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { orderApi, FetchError } from '@/lib/api'
@@ -72,13 +72,22 @@ function OrderRow({
   order,
   onUpdated,
   focusReturn = null,
+  focused = false,
 }: {
   order: ApiOrder
   onUpdated: (updated: ApiOrder) => void
   /** Return to jump to from the overview reminder: opens this order and that return's tracking form. */
   focusReturn?: string | null
+  /** The order the customer followed a link to: starts open and scrolled into view. */
+  focused?: boolean
 }) {
-  const [open, setOpen] = useState(focusReturn != null)
+  const [open, setOpen] = useState(focused || focusReturn != null)
+  const rowRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!focused) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    rowRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  }, [focused])
   const [returnOpen, setReturnOpen] = useState(false)
   const [returnReason, setReturnReason] = useState<ReturnReason>('WRONG_SIZE')
   const [returnDesc, setReturnDesc] = useState('')
@@ -137,7 +146,7 @@ function OrderRow({
   const hasReturn = orderReturns.length > 0
 
   return (
-    <article className="border border-enunas-gray-light">
+    <article ref={rowRef} className="border border-enunas-gray-light scroll-mt-24">
       {/* Header row */}
       <button
         onClick={() => setOpen((v) => !v)}
@@ -504,7 +513,7 @@ function OrderRow({
 
 // ── Bestellungen ──────────────────────────────────────────────
 
-export default function Bestellungen({ focusReturn = null }: { focusReturn?: string | null } = {}) {
+export default function Bestellungen({ focusReturn = null, focusOrder = null }: { focusReturn?: string | null; focusOrder?: string | null } = {}) {
   const { user, isLoading: authLoading } = useAuth()
   const [orders, setOrders] = useState<ApiOrder[]>([])
   const [page, setPage] = useState(0)
@@ -520,10 +529,12 @@ export default function Bestellungen({ focusReturn = null }: { focusReturn?: str
     try {
       const result = await orderApi.getMyOrders(0, 100)
       setOrders(result.content)
-      // Arriving from the overview reminder: open the page that holds that return's order.
-      if (focusReturn) {
+      // Arriving from the overview reminder or an order link: open the page that holds the order.
+      if (focusReturn || focusOrder) {
         const sorted = applyOrderView(result.content, 'alle', 'neueste')
-        const i = sorted.findIndex((o) => (o.returns ?? []).some((r) => r.returnNumber === focusReturn))
+        const i = sorted.findIndex((o) => focusOrder
+          ? o.orderNumber === focusOrder
+          : (o.returns ?? []).some((r) => r.returnNumber === focusReturn))
         if (i >= 0) setPage(Math.floor(i / ORDERS_PER_PAGE))
       }
     } catch (err) {
@@ -533,7 +544,7 @@ export default function Bestellungen({ focusReturn = null }: { focusReturn?: str
     } finally {
       setLoading(false)
     }
-  }, [focusReturn])
+  }, [focusReturn, focusOrder])
 
   useEffect(() => {
     // Fetches the order history once auth resolves.
@@ -616,6 +627,13 @@ export default function Bestellungen({ focusReturn = null }: { focusReturn?: str
         </div>
       )}
 
+      {!loading && !error && focusOrder && !orders.some((o) => o.orderNumber === focusOrder) && (
+        <p role="status" className="mb-6 font-league-spartan text-sm text-enunas-gray-dark leading-relaxed">
+          Bestellung {focusOrder} wurde in diesem Konto nicht gefunden. Melde dich mit der
+          E-Mail-Adresse an, mit der du bestellt hast.
+        </p>
+      )}
+
       {!loading && !error && orders.length === 0 && (
         <div className="border border-enunas-gray-light p-12 text-center">
           <h3 className="font-cormorant text-2xl text-enunas-black mb-3">Noch keine Bestellungen</h3>
@@ -641,6 +659,7 @@ export default function Bestellungen({ focusReturn = null }: { focusReturn?: str
                 key={order.id}
                 order={order}
                 onUpdated={handleUpdated}
+                focused={focusOrder != null && order.orderNumber === focusOrder}
                 focusReturn={(order.returns ?? []).some((r) => r.returnNumber === focusReturn) ? focusReturn : null}
               />
             ))}

@@ -216,3 +216,8 @@ export function formatDateLong(iso: string): string {
     day: '2-digit', month: 'long', year: 'numeric',
   }).format(new Date(iso));
 }
+
+/** Opens this order in "Meine Bestellungen". The backend's order emails link here too: keep the parameter name. */
+export const ORDER_PARAM = 'bestellung'
+export const accountOrderHref = (orderNumber: string) =>
+  `/account?${ORDER_PARAM}=${encodeURIComponent(orderNumber)}`

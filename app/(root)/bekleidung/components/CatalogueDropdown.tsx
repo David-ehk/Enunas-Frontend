@@ -17,6 +17,8 @@ interface CatalogueDropdownProps {
   onChange?: (id: string) => void
   align?: 'left' | 'right'
   dropUp?: boolean
+  /** Extra classes for the trigger; the look is set inline, so overrides need `!`. */
+  triggerClassName?: string
 }
 
 export default function CatalogueDropdown({
@@ -24,6 +26,7 @@ export default function CatalogueDropdown({
   onChange,
   align = 'right',
   dropUp = false,
+  triggerClassName,
 }: CatalogueDropdownProps) {
   const [open, setOpen] = useState(false)
   // The entry under the pointer or keyboard focus; the row highlight glides to it.
@@ -62,6 +65,7 @@ export default function CatalogueDropdown({
       <button
         onClick={() => setOpen(p => !p)}
         aria-expanded={open}
+        className={triggerClassName}
         style={{
           background: 'none',
           border: 'none',

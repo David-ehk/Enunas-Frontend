@@ -488,8 +488,8 @@ export default function CheckoutPage() {
         </div>
       )}
       <div className="flex justify-between font-league-spartan text-sm text-enunas-black pt-3 border-t border-enunas-gray-light">
-        <span className="font-medium">Gesamt</span>
-        <span className="font-medium">{formatEuro(displayTotal)}</span>
+        <span>Gesamt</span>
+        <span>{formatEuro(displayTotal)}</span>
       </div>
       <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
         inkl. MwSt.

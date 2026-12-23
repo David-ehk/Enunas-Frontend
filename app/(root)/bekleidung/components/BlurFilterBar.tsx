@@ -6,6 +6,7 @@ import SortDropdown from './SortDropdown'
 import CatalogueDropdown from './CatalogueDropdown'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useBottomBarGlass } from '@/hooks/use-bottom-bar-glass'
+import { cn } from '@/lib/utils'
 
 const GENDER_ACCENT: Record<'damen' | 'herren', string> = {
   damen:  '#C41E3A',
@@ -27,128 +28,88 @@ interface BlurFilterBarProps {
   onCatalogue: (id: string) => void
 }
 
-// ── Desktop sub-components ────────────────────────────────────────────────────
-
-function Divider({ full = false }: { full?: boolean }) {
-  return (
-    <span style={{
-      display: 'block',
-      width: 1,
-      alignSelf: full ? 'stretch' : undefined,
-      height: full ? undefined : 14,
-      background: '#E0E0E0',
-      flexShrink: 0,
-      margin: full ? '0' : '0 2px',
-    }} />
-  )
-}
-
-function BarButton({
-  children,
-  onClick,
-  style: extraStyle,
-}: {
-  children: React.ReactNode
-  onClick?: () => void
-  style?: React.CSSProperties
-}) {
-  const [hovered, setHovered] = useState(false)
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        background: 'none', border: 'none', cursor: 'pointer',
-        padding: '15px 16px',
-        fontFamily: "'League Spartan', sans-serif",
-        fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase',
-        whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8,
-        color: hovered ? '#370E4D' : '#0A0A0A',
-        transition: 'color 200ms cubic-bezier(0.16,1,0.3,1)',
-        ...extraStyle,
-      }}
-    >
-      {children}
-    </button>
-  )
-}
+// One entry of the desktop bar.
+// `!` because the dropdown triggers that share it carry inline styles.
+const ENTRY = cn(
+  'flex! w-full items-center justify-center gap-1.5 h-8 px-4!',
+  'font-league-spartan text-[10px]! leading-none tracking-[0.14em]! uppercase whitespace-nowrap cursor-pointer',
+  'transition-colors! duration-200! ease-out-quart!',
+  'hover:text-enunas-purple! hover:bg-white/50! hover:[&_path]:fill-enunas-purple',
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-enunas-purple',
+)
 
 function GenderButton({
-  label, id, selectedGenders, onToggle, mobile = false,
+  label, id, selectedGenders, onToggle,
 }: {
   label: string
   id: 'damen' | 'herren'
   selectedGenders: ('damen' | 'herren')[]
   onToggle: (g: 'damen' | 'herren') => void
-  mobile?: boolean
 }) {
-  const [hovered, setHovered] = useState(false)
-  const noneSelected = selectedGenders.length === 0
-  const isSelected   = selectedGenders.includes(id)
-  const isActive     = noneSelected || isSelected
-  const accentColor  = GENDER_ACCENT[id]
+  const isSelected = selectedGenders.includes(id)
+  const isActive   = selectedGenders.length === 0 || isSelected
 
   return (
     <button
+      type="button"
       onClick={() => onToggle(id)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      aria-pressed={isSelected}
+      className={cn(ENTRY, isActive ? 'text-enunas-black' : 'text-enunas-gray-dark', isSelected && 'font-semibold')}
+    >
+      <span className="relative">
+        {label}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-[calc(100%+3px)] h-[2px] origin-left transition-transform duration-300 ease-out-expo motion-reduce:transition-none"
+          style={{ background: GENDER_ACCENT[id], transform: isSelected ? 'scaleX(1)' : 'scaleX(0)' }}
+        />
+      </span>
+    </button>
+  )
+}
+
+// The phone strip's Damen / Herren: a tall tap target with a short coloured line below the label.
+function StripGenderButton({
+  label, id, selectedGenders, onToggle,
+}: {
+  label: string
+  id: 'damen' | 'herren'
+  selectedGenders: ('damen' | 'herren')[]
+  onToggle: (g: 'damen' | 'herren') => void
+}) {
+  const isSelected = selectedGenders.includes(id)
+  const isActive   = selectedGenders.length === 0 || isSelected
+
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(id)}
+      aria-pressed={isSelected}
       style={{
-        position: 'relative',
         background: 'none', border: 'none', cursor: 'pointer',
-        // Mobile: tall touch target, column layout with dot indicator
-        // Desktop: horizontal with underline
-        padding: mobile ? '0 10px' : '15px 16px 17px',
-        minWidth: mobile ? 44 : undefined,
-        minHeight: mobile ? 44 : undefined,
-        display: 'flex',
-        flexDirection: mobile ? 'column' : 'row',
-        alignItems: 'center',
-        justifyContent: mobile ? 'center' : undefined,
-        gap: mobile ? 5 : 0,
+        padding: '0 10px', minWidth: 44, minHeight: 44,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5,
         fontFamily: "'League Spartan', sans-serif",
-        fontSize: mobile ? 9 : 10,
-        letterSpacing: '0.16em',
-        textTransform: 'uppercase',
-        whiteSpace: 'nowrap',
-        color: isActive ? (hovered && !isSelected ? '#370E4D' : '#0A0A0A') : '#BBBBBB',
+        fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+        color: isActive ? '#0A0A0A' : '#BBBBBB',
         fontWeight: isSelected ? 600 : 400,
         transition: 'color 200ms cubic-bezier(0.16,1,0.3,1)',
       }}
     >
       {label}
-
-      {mobile ? (
-        /* Mobile: small colored dot below label */
-        <span style={{
-          width: isSelected ? 16 : 0,
-          height: 2,
-          background: accentColor,
-          borderRadius: 1,
-          transition: 'width 350ms cubic-bezier(0.16,1,0.3,1)',
-          flexShrink: 0,
-        }} />
-      ) : (
-        /* Desktop: colored underline animates with scaleX */
-        <span style={{
-          position: 'absolute',
-          left: 16, right: 16, bottom: 8,
-          height: 2,
-          background: accentColor,
-          borderRadius: 1,
-          transformOrigin: 'left',
-          transform: isSelected ? 'scaleX(1)' : 'scaleX(0)',
-          transition: 'transform 350ms cubic-bezier(0.16,1,0.3,1)',
-          pointerEvents: 'none',
-        }} />
-      )}
+      <span style={{
+        width: 16, height: 2, borderRadius: 1, flexShrink: 0,
+        background: GENDER_ACCENT[id],
+        transform: isSelected ? 'scaleX(1)' : 'scaleX(0)',
+        transition: 'transform 350ms cubic-bezier(0.16,1,0.3,1)',
+      }} />
     </button>
   )
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
 
+/** The filter row's twin: a white strip at the bottom on phones, on larger screens a floating bar in the look of the quick-add size bar (CardQuickAdd). */
 export default function BlurFilterBar({
   watchRef,
   selectedGenders,
@@ -220,17 +181,15 @@ export default function BlurFilterBar({
             gap: 2,
             borderRight: '1px solid #E8E8E8',
           }}>
-            <GenderButton
+            <StripGenderButton
               label="Damen" id="damen"
               selectedGenders={selectedGenders}
               onToggle={onGenderToggle}
-              mobile
             />
-            <GenderButton
+            <StripGenderButton
               label="Herren" id="herren"
               selectedGenders={selectedGenders}
               onToggle={onGenderToggle}
-              mobile
             />
           </div>
 
@@ -301,72 +260,53 @@ export default function BlurFilterBar({
     )
   }
 
-  // ── Desktop: centered floating pill ──────────────────────────────────────
+  // ── Desktop: slim floating bar ────────────────────────────────────────────
   return (
-    <div
-      aria-hidden={!visible}
-      style={{
-        position: 'fixed',
-        bottom: 28,
-        left: '50%',
-        zIndex: 50,
-        pointerEvents: visible ? 'auto' : 'none',
-        transition: 'transform 550ms cubic-bezier(0.16, 1, 0.3, 1), opacity 400ms cubic-bezier(0.16, 1, 0.3, 1)',
-        transform: visible
-          ? 'translateX(-50%) translateY(0px)'
-          : 'translateX(-50%) translateY(calc(100% + 36px))',
-        opacity: visible ? 1 : 0,
-      }}
-    >
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        background: 'rgba(255, 255, 255, 0.90)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-        border: '1px solid rgba(232, 232, 232, 0.9)',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.05)',
-      }}>
+    <div className="pointer-events-none fixed inset-x-3 bottom-7 z-50 flex justify-center">
+      <div
+        aria-hidden={!visible}
+        className={cn(
+          'relative flex h-8 items-center',
+          'bg-[rgba(245,245,240,0.8)] shadow-[0_2px_10px_rgba(10,10,10,0.14)] backdrop-blur-xl',
+          'motion-reduce:transition-none!',
+          visible && 'pointer-events-auto',
+        )}
+        style={{
+          // Hide only after the slide-out finishes, so the exit animation still plays.
+          visibility: visible ? 'visible' : 'hidden',
+          opacity: visible ? 1 : 0,
+          // Past its own height and the gap below it.
+          transform: visible ? 'translateY(0)' : 'translateY(calc(100% + 40px))',
+          transition: `transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 450ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s ${visible ? '0s' : '450ms'}`,
+        }}
+      >
+        {/* The two slightly purple hairlines, as on the quick-add bar. */}
+        <span aria-hidden className="absolute left-0 top-[3px] h-px w-full bg-enunas-purple/30" />
+        <span aria-hidden className="absolute bottom-[3px] left-0 h-px w-full bg-enunas-purple/30" />
 
-        <GenderButton label="Damen"  id="damen"  selectedGenders={selectedGenders} onToggle={onGenderToggle} />
-        <GenderButton label="Herren" id="herren" selectedGenders={selectedGenders} onToggle={onGenderToggle} />
-
-        <Divider />
-
-        <div style={{ padding: '0 16px', display: 'flex', alignItems: 'center' }}>
-          <CatalogueDropdown
-            value={catalogueValue}
-            onChange={onCatalogue}
-            align="right"
-            dropUp
-          />
+        <div className="flex-1">
+          <GenderButton label="Damen" id="damen" selectedGenders={selectedGenders} onToggle={onGenderToggle} />
+        </div>
+        <div className="flex-1">
+          <GenderButton label="Herren" id="herren" selectedGenders={selectedGenders} onToggle={onGenderToggle} />
         </div>
 
-        <Divider />
+        <CatalogueDropdown value={catalogueValue} onChange={onCatalogue} align="right" dropUp triggerClassName={ENTRY} />
 
-        <div style={{ position: 'relative' }}>
-          <BarButton onClick={onOpenFilter}>Filter</BarButton>
-          {activeFilterCount > 0 && (
-            <span style={{
-              position: 'absolute',
-              top: 8, right: 6,
-              background: '#370E4D', color: '#fff',
-              fontSize: 8, width: 13, height: 13, borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 600, fontFamily: "'League Spartan', sans-serif",
-              pointerEvents: 'none', paddingLeft: 0.5,
-            }}>
-              {activeFilterCount}
-            </span>
-          )}
+        <div className="flex-1">
+          <button type="button" onClick={onOpenFilter} className={cn(ENTRY, activeFilterCount > 0 ? 'text-enunas-purple' : 'text-enunas-black')}>
+            Filter
+            {activeFilterCount > 0 && (
+              <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-enunas-purple text-[8px] font-semibold tracking-normal text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        <Divider />
-
-        <div style={{ padding: '0 20px 0 16px', display: 'flex', alignItems: 'center' }}>
-          <SortDropdown sorts={sorts} value={sortValue} onChange={onSort} align="right" dropUp />
+        <div className="flex-1">
+          <SortDropdown sorts={sorts} value={sortValue} onChange={onSort} align="right" dropUp triggerClassName={ENTRY} />
         </div>
-
       </div>
     </div>
   )

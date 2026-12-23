@@ -7,6 +7,7 @@ import { formatCountdown, formatOfferEnd, msLeft } from '@/lib/upsellOffer'
 import { formatEuro } from '@/lib/format'
 import type { LiveOffer } from '@/types/api'
 import PrimaryLink from './PrimaryLink'
+import { accountOrderHref } from '@/lib/account'
 
 function SmallCheckmark() {
   return (
@@ -173,7 +174,7 @@ export default function OfferConfirmation({
             <div className="flex flex-col items-center gap-5">
               <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
               <Link
-                href="/account"
+                href={accountOrderHref(orderNumber)}
                 className="font-league-spartan text-xs text-enunas-gray-medium tracking-[0.12em] uppercase hover:text-enunas-black transition-colors duration-200"
               >
                 Meine Bestellungen ansehen

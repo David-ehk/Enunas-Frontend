@@ -30,21 +30,24 @@ export function paymentOutcome(status: string | null | undefined, paidAt?: strin
  */
 export const PENDING_CHECKOUT_STORAGE_KEY = 'enunas_pending_checkout'
 
+// `storage ?? localStorage` belongs inside each `try`: on the server (and with blocked site data)
+// merely reading `localStorage` throws, and as a default parameter that escaped the catch.
 type ReadWriteStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-export function rememberPendingCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): void {
+export function rememberPendingCheckout(orderNumber: string, storage?: ReadWriteStorage): void {
   try {
-    storage.setItem(PENDING_CHECKOUT_STORAGE_KEY, orderNumber)
+    (storage ?? localStorage).setItem(PENDING_CHECKOUT_STORAGE_KEY, orderNumber)
   } catch {
     // Storage unavailable (private mode, blocked site data) — the cart simply stays filled.
   }
 }
 
 /** True — and forgets the hand-off — only when `orderNumber` is the checkout that was handed off. */
-export function takePendingCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+export function takePendingCheckout(orderNumber: string, storage?: ReadWriteStorage): boolean {
   try {
-    if (storage.getItem(PENDING_CHECKOUT_STORAGE_KEY) !== orderNumber) return false
-    storage.removeItem(PENDING_CHECKOUT_STORAGE_KEY)
+    const store = storage ?? localStorage
+    if (store.getItem(PENDING_CHECKOUT_STORAGE_KEY) !== orderNumber) return false
+    store.removeItem(PENDING_CHECKOUT_STORAGE_KEY)
     return true
   } catch {
     return false
@@ -58,36 +61,36 @@ export function takePendingCheckout(orderNumber: string, storage: ReadWriteStora
 const CHARGED_CHECKOUT_STORAGE_KEY = 'enunas_charged_checkout'
 const EMPTIED_CART_STORAGE_KEY = 'enunas_charged_cart_emptied'
 
-export function rememberChargedCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): void {
+export function rememberChargedCheckout(orderNumber: string, storage?: ReadWriteStorage): void {
   try {
-    storage.setItem(CHARGED_CHECKOUT_STORAGE_KEY, orderNumber)
+    (storage ?? localStorage).setItem(CHARGED_CHECKOUT_STORAGE_KEY, orderNumber)
   } catch {
     // Storage unavailable — the page falls back to the redirect wording.
   }
 }
 
-export function isChargedCheckout(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+export function isChargedCheckout(orderNumber: string, storage?: ReadWriteStorage): boolean {
   try {
-    return storage.getItem(CHARGED_CHECKOUT_STORAGE_KEY) === orderNumber
+    return (storage ?? localStorage).getItem(CHARGED_CHECKOUT_STORAGE_KEY) === orderNumber
   } catch {
     return false
   }
 }
 
 /** True the first time only: the caller empties the cart then, and never a newer one. */
-export function markCartEmptied(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+export function markCartEmptied(orderNumber: string, storage?: ReadWriteStorage): boolean {
   if (wasCartEmptied(orderNumber, storage)) return false
   try {
-    storage.setItem(EMPTIED_CART_STORAGE_KEY, orderNumber)
+    (storage ?? localStorage).setItem(EMPTIED_CART_STORAGE_KEY, orderNumber)
     return true
   } catch {
     return false
   }
 }
 
-export function wasCartEmptied(orderNumber: string, storage: ReadWriteStorage = localStorage): boolean {
+export function wasCartEmptied(orderNumber: string, storage?: ReadWriteStorage): boolean {
   try {
-    return storage.getItem(EMPTIED_CART_STORAGE_KEY) === orderNumber
+    return (storage ?? localStorage).getItem(EMPTIED_CART_STORAGE_KEY) === orderNumber
   } catch {
     return false
   }

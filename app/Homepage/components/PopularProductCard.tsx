@@ -161,7 +161,7 @@ const PopularProductCard = ({
           )}
 
           {/* Subtle Overlay on Hover */}
-          <div className="absolute inset-0 bg-enunas-purple/0 transition-colors duration-300 group-hover:bg-enunas-purple/5" />
+          <div className="pointer-events-none absolute inset-0 bg-enunas-purple/0 transition-colors duration-300 group-hover:bg-enunas-purple/5" />
 
           {/* Favorite Icon */}
           <button

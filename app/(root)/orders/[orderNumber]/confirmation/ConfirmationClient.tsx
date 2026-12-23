@@ -23,6 +23,7 @@ import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { shippingAddressLines } from '@/lib/orderAddress'
 import { itemGross } from '@/lib/brandRevenue'
 import { formatEuro } from '@/lib/format'
+import { accountOrderHref } from '@/lib/account'
 
 // Mollie's webhook usually lands before the customer is redirected back, but not always. Re-check
 // a PENDING order for ~30 s before settling on "not confirmed yet".
@@ -317,7 +318,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
             {!stillChecking && (
               <div className="flex flex-col items-center gap-5 pt-4 pb-4">
                 {outcome === 'unknown' || chargedPending ? (
-                  <PrimaryLink href="/account">Meine Bestellungen</PrimaryLink>
+                  <PrimaryLink href={accountOrderHref(offerOrderNumber)}>Meine Bestellungen</PrimaryLink>
                 ) : cartEmptied ? (
                   <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
                 ) : (
@@ -337,7 +338,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
                   </button>
                 ) : (
                   <Link
-                    href="/account"
+                    href={accountOrderHref(offerOrderNumber)}
                     className="font-league-spartan text-xs text-enunas-gray-medium tracking-[0.12em] uppercase hover:text-enunas-black transition-colors duration-200"
                   >
                     Meine Bestellungen ansehen
@@ -401,7 +402,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
           <div className="flex flex-col items-center gap-5 pt-12 pb-4">
             <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
             <Link
-              href="/account"
+              href={accountOrderHref(offerOrderNumber)}
               className="font-league-spartan text-xs text-enunas-gray-medium tracking-[0.12em] uppercase hover:text-enunas-black transition-colors duration-200"
             >
               Meine Bestellungen ansehen

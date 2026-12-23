@@ -14,6 +14,7 @@ import Einstellungen from './components/Einstellungen'
 import { orderApi } from '@/lib/api/modules/orderApi'
 import { authApi } from '@/lib/api/modules/authApi'
 import { customerApi } from '@/lib/api/modules/customerApi'
+import { ORDER_PARAM } from '@/lib/account'
 import { resolveAccountName } from '@/lib/accountName'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
 import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
@@ -185,6 +186,17 @@ export default function AccountPage() {
   const [awaitingShipment, setAwaitingShipment] = useState<ReturnAwaitingShipment[]>([])
   // Set by the overview reminder: Bestellungen opens this return's order and its tracking form.
   const [focusReturn, setFocusReturn] = useState<string | null>(null)
+  // Set by a link to one order (order emails, confirmation page): Bestellungen opens that order.
+  const [focusOrder, setFocusOrder] = useState<string | null>(null)
+
+  useEffect(() => {
+    const orderNumber = new URLSearchParams(window.location.search).get(ORDER_PARAM)
+    if (!orderNumber) return
+    // Only the browser knows the query of this prerendered page. Kept while the login form shows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFocusOrder(orderNumber)
+    setActiveSection('bestellungen')
+  }, [])
 
   const { user, customer, isAuthenticated, isLoading, refreshUser } = useAuth()
   const { items: wishlistItems } = useWishlist()
@@ -286,7 +298,7 @@ export default function AccountPage() {
 
           {/* Layout: sidebar + content */}
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-10 lg:gap-12">
-            <AccountSidebar active={activeSection} onChange={(s) => { setFocusReturn(null); setActiveSection(s) }} />
+            <AccountSidebar active={activeSection} onChange={(s) => { setFocusReturn(null); setFocusOrder(null); setActiveSection(s) }} />
 
             {/* min-w-0: lets the order filter row scroll inside the column instead of widening it. */}
             <div className="min-w-0">
@@ -320,7 +332,7 @@ export default function AccountPage() {
                 </>
               )}
 
-              {activeSection === 'bestellungen'  && <Bestellungen focusReturn={focusReturn} />}
+              {activeSection === 'bestellungen'  && <Bestellungen focusReturn={focusReturn} focusOrder={focusOrder} />}
               {activeSection === 'wunschliste'   && <WishlistPreview items={wishlistItems} />}
               {activeSection === 'adressen'      && <Adressen />}
               {activeSection === 'einstellungen' && <Einstellungen />}

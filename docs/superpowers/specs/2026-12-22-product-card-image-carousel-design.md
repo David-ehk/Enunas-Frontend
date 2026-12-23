@@ -19,7 +19,7 @@ On phones and tablets: swipe sideways on the card photo, and a small purple line
 
 ## Behaviour
 - One horizontal scroll-snap track, so a swipe is native scrolling and vertical page scroll is untouched. Tapping a photo still opens the product.
-- Arrows scroll the track one photo; they hide on the first/last photo; clicking one never opens the product.
+- Arrows scroll the track one photo; both always show and go round (`<` on the first photo opens the last, `>` on the last opens the first); clicking one never opens the product.
 - Purple line: a hairline with a purple segment that moves with `transform` only (150ms-300ms, ease-out-quart). Reduced motion: no smooth scrolling.
 - Cards with one photo render exactly as before.
 - Loading: only the cover loads with the page. Once a card is hovered (large screens) or scrolls into view (screens without hover), the next photo loads; each further photo loads when the shopper reaches the one before it. Photos already loaded stay loaded.
