@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { FetchError } from '@/lib/api/fetcher'
 import type { WithdrawalLookupItem, WithdrawalReceipt } from '@/lib/api/modules/withdrawalApi'
-import { receiptGroups, withdrawalErrorMessage, blockedReasons, formatReceivedAt, formatDeadline, refundErrorText, adminItemStatusText, refundGroups } from './withdrawal'
+import { receiptGroups, withdrawalErrorMessage, blockedReasons, formatReceivedAt, formatDeadline, refundErrorText, adminItemStatusText, refundGroups, refundDueDate } from './withdrawal'
 
 const item = (itemId: number, status: WithdrawalLookupItem['status']): WithdrawalLookupItem => ({
   itemId, productName: 'P', brandId: 1, brandName: 'B', size: null, color: null, quantity: 1,
@@ -178,5 +178,15 @@ describe('refundGroups', () => {
   it('keeps a NOT_SHIPPED item that is blocked for another reason than CANCELLED', () => {
     const groups = refundGroups([{ ...item(1, 'NOT_SHIPPED'), withdrawable: false, reasonNotWithdrawable: 'ALREADY_WITHDRAWN' }])
     expect(groups.map(g => g.itemIds)).toEqual([[1]])
+  })
+})
+
+describe('refundDueDate', () => {
+  it.each([
+    ['2026-12-10T10:00:00Z', '24.12.2026'],
+    ['2026-12-10T23:30:00Z', '25.12.2026'], // already 11.12. in Berlin
+    ['2027-03-20T12:00:00Z', '03.04.2027'], // clocks change in between
+  ])('is 14 days after the Berlin day of receipt: %s', (receivedAt, due) => {
+    expect(refundDueDate(receivedAt)).toBe(due)
   })
 })

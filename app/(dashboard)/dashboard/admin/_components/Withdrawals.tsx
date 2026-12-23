@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { withdrawalApi, type AdminWithdrawal } from '@/lib/api/modules/withdrawalApi'
-import { formatReceivedAt, refundErrorText, adminItemStatusText, refundGroups } from '@/lib/withdrawal'
+import { formatReceivedAt, refundErrorText, adminItemStatusText, refundDueDate, refundGroups } from '@/lib/withdrawal'
 import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import { FetchError } from '@/lib/api'
 import { PageHeader, SectionCard, EmptyState, Loader, ActionDialog, TH, TD } from './shared'
@@ -132,7 +132,14 @@ export default function Withdrawals() {
                       className="border-t border-[#F0F0EB] align-top"
                       style={groups.some(g => g.answered) ? { background: '#FFF7ED' } : undefined}
                     >
-                      <TD className="whitespace-nowrap text-[13px]">{formatReceivedAt(r.receivedAt)}</TD>
+                      <TD className="whitespace-nowrap text-[13px]">
+                        {formatReceivedAt(r.receivedAt)}
+                        {groups.length > 0 && (
+                          <span className="block text-[12px]" style={{ color: '#6B6B6B' }}>
+                            {withdrawalCopy.admin.refundDue.replace('{date}', refundDueDate(r.receivedAt))}
+                          </span>
+                        )}
+                      </TD>
                       <TD className="whitespace-nowrap font-medium">{r.orderNumber}</TD>
                       <TD className="text-[13px]">{r.email}</TD>
                       <TD>

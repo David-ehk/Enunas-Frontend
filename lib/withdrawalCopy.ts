@@ -50,6 +50,8 @@ export const withdrawalCopy = {
   },
   admin: {
     refunded: 'erstattet',
+    // {date} is replaced with the formatted refund deadline.
+    refundDue: 'Erstattung fällig bis {date}',
     refundConfirmAnswered: 'Die Marke hat bestätigt, dass nichts versendet wurde. Jetzt erstatten?',
     refundConfirmUnanswered: 'Die Marke hat noch nicht geantwortet. Wenn das Paket schon unterwegs ist, verlierst du Ware und Geld. Trotzdem erstatten?',
     notShippedConfirmed: 'Nicht versendet: kann erstattet werden',

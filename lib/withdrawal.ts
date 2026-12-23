@@ -55,6 +55,14 @@ export function formatDeadline(date: string): string {
   return `${d}.${m}.${y}`
 }
 
+// Refund deadline of § 357 BGB: 14 days after the withdrawal arrived, counted in Berlin calendar days.
+export function refundDueDate(receivedAt: string): string {
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(receivedAt)) // YYYY-MM-DD
+  const due = new Date(`${day}T00:00:00Z`)
+  due.setUTCDate(due.getUTCDate() + 14)
+  return formatDeadline(due.toISOString().slice(0, 10))
+}
+
 export function defaultSelection(items: WithdrawalLookupItem[]): number[] {
   return items.filter(i => i.withdrawable).map(i => i.itemId)
 }

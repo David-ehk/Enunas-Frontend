@@ -43,3 +43,18 @@ describe('Withdrawals refund per brand', () => {
     expect(api.adminRefund).toHaveBeenCalledWith(7, itemIds, withoutBrandAnswer)
   })
 })
+
+describe('Withdrawals refund due date', () => {
+  it('shows the due date while a refund is open', async () => {
+    render(<Withdrawals />)
+    expect(await screen.findByText('Erstattung fällig bis 24.12.2026')).toBeTruthy()
+  })
+
+  it('shows no due date once everything is refunded', async () => {
+    const items = declaration.items.map(i => ({ ...i, reasonNotWithdrawable: 'CANCELLED' }))
+    api.adminList.mockResolvedValue({ content: [{ ...declaration, items, refundOpen: false }], totalPages: 1 })
+    render(<Withdrawals />)
+    await screen.findByText('ENS-1')
+    expect(screen.queryByText(/fällig/)).toBeNull()
+  })
+})
