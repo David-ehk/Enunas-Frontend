@@ -16,7 +16,7 @@ export default function Withdrawals() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<{ declarationId: number; itemIds: number[]; answered: boolean } | null>(null)
+  const [confirm, setConfirm] = useState<{ declarationId: number; brandName: string; itemIds: number[]; answered: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
   const pageRef = useRef(0)
@@ -159,7 +159,8 @@ export default function Withdrawals() {
                               <div key={g.key}>
                                 <span className="block text-[12px] mb-1" style={{ color: '#6B6B6B' }}>{g.brandName}</span>
                                 <button
-                                  onClick={() => setConfirm({ declarationId: r.declarationId, itemIds: g.itemIds, answered: g.answered })}
+                                  onClick={() => setConfirm({ declarationId: r.declarationId, brandName: g.brandName, itemIds: g.itemIds, answered: g.answered })}
+                                  aria-label={`Erstatten: ${g.brandName}`}
                                   disabled={busy}
                                   className={`inline-flex items-center h-8 px-3 text-[12px] font-medium border border-[#370E4D] transition-all duration-200 ease-out-quart disabled:opacity-40 ${g.answered
                                     ? 'bg-[#370E4D] text-white hover:bg-[#4A1566]'
@@ -208,11 +209,11 @@ export default function Withdrawals() {
       {confirm && confirmRow && (
         <ActionDialog
           eyebrow="Widerruf erstatten"
-          orderLabel={confirmRow.orderNumber}
+          orderLabel={`${confirmRow.orderNumber} · ${confirm.brandName}`}
           submitLabel="Erstatten"
           busyLabel="Wird an Mollie gesendet…"
           submitting={busy}
-          submitColor="#370E4D"
+          submitColor={confirm.answered ? '#370E4D' : '#7A5C1E'}
           onSubmit={refund}
           onClose={busy ? () => {} : () => setConfirm(null)}
         >

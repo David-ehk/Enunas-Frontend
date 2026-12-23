@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import Withdrawals from './Withdrawals'
+
+const api = vi.hoisted(() => ({ adminList: vi.fn(), adminRefund: vi.fn() }))
+vi.mock('@/lib/api/modules/withdrawalApi', () => ({ withdrawalApi: api }))
+
+const item = (itemId: number, brandId: number, brandName: string, notShippedConfirmed: boolean) => ({
+  itemId, productName: 'P', brandId, brandName, size: null, color: null, quantity: 1,
+  status: 'NOT_SHIPPED', deadline: null, withdrawable: false, reasonNotWithdrawable: 'ALREADY_WITHDRAWN',
+  notShippedConfirmed, returnStatus: null,
+})
+const declaration = {
+  declarationId: 7, orderNumber: 'ENS-1', email: 'a@b.de', receivedAt: '2026-12-10T10:00:00Z',
+  items: [item(41, 1, 'Marke A', true), item(42, 2, 'Marke B', false)], refundOpen: true, note: null,
+}
+
+beforeEach(() => {
+  api.adminList.mockResolvedValue({ content: [declaration], totalPages: 1 })
+  api.adminRefund.mockResolvedValue(declaration)
+})
+afterEach(() => { cleanup(); vi.clearAllMocks() })
+
+describe('Withdrawals refund per brand', () => {
+  it.each([
+    { brand: 'Marke B', itemIds: [42], withoutBrandAnswer: true, colour: 'rgb(122, 92, 30)' },
+    { brand: 'Marke A', itemIds: [41], withoutBrandAnswer: false, colour: 'rgb(55, 14, 77)' },
+  ])('names $brand in the dialog and refunds only its items', async ({ brand, itemIds, withoutBrandAnswer, colour }) => {
+    render(<Withdrawals />)
+    const button = (await screen.findByText(brand, { exact: true })).parentElement!.querySelector('button')!
+    fireEvent.click(button)
+
+    expect(api.adminRefund).not.toHaveBeenCalled()
+    expect(screen.getByText(`ENS-1 · ${brand}`)).toBeTruthy()
+    expect(button.getAttribute('aria-label')).toBe(`Erstatten: ${brand}`)
+    const submit = screen.getByRole('button', { name: 'Erstatten' })
+    expect(submit.style.background).toBe(colour)
+
+    fireEvent.click(submit)
+    await waitFor(() => expect(screen.queryByText(`ENS-1 · ${brand}`)).toBeNull())
+    expect(api.adminRefund).toHaveBeenCalledTimes(1)
+    expect(api.adminRefund).toHaveBeenCalledWith(7, itemIds, withoutBrandAnswer)
+  })
+})
