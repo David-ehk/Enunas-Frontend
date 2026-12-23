@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import AccountPage from './page'
 import { accountOrderHref } from '@/lib/account'
 
@@ -39,7 +39,8 @@ describe('link to one order', () => {
     render(<AccountPage />)
     expect(await screen.findAllByText(/wartet noch auf den Zahlungsabschluss/)).toHaveLength(1)
     expect(screen.getByText('Seite 2 / 2')).toBeTruthy()
-    expect(scrolled).toHaveBeenCalledWith(expect.stringContaining('ENU-1'))
+    // The scroll runs in an effect, which React may flush after the row is already in the DOM.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith(expect.stringContaining('ENU-1')))
   })
 
   it('says so when the order belongs to another account', async () => {
