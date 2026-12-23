@@ -3,8 +3,9 @@ import type { WithdrawalLookupItem } from '@/lib/api/modules/withdrawalApi'
 import { defaultSelection, removeBlocked, reasonText } from './withdrawal'
 
 const item = (itemId: number, withdrawable: boolean): WithdrawalLookupItem => ({
-  itemId, productName: 'P', brandName: 'B', size: null, color: null, quantity: 1,
+  itemId, productName: 'P', brandId: 1, brandName: 'B', size: null, color: null, quantity: 1,
   status: 'NOT_SHIPPED', deadline: null, withdrawable, reasonNotWithdrawable: null,
+  notShippedConfirmed: false, returnStatus: null,
 })
 
 describe('defaultSelection', () => {

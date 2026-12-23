@@ -55,12 +55,12 @@ describe('withdrawalApi.adminList', () => {
 })
 
 describe('withdrawalApi.adminRefund', () => {
-  it('posts to the refund route with the admin token and no body', async () => {
+  it('posts the chosen items and the brand-answer flag with the admin token', async () => {
     spy.mockResolvedValue(jsonResponse({ declarationId: 7, refundOpen: false }))
-    await withdrawalApi.adminRefund(7)
+    await withdrawalApi.adminRefund(7, [41, 42], true)
     expect(call().url).toBe('https://api.test/admin/withdrawals/7/refund')
     expect(call().init.method).toBe('POST')
-    expect(call().init.body).toBeUndefined()
+    expect(JSON.parse(String(call().init.body))).toEqual({ itemIds: [41, 42], withoutBrandAnswer: true })
     expect(authHeader()).toBe('Bearer tok-123')
   })
 })

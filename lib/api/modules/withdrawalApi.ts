@@ -6,6 +6,7 @@ export type NotWithdrawableReason = 'CANCELLED' | 'ALREADY_WITHDRAWN' | 'ALREADY
 export interface WithdrawalLookupItem {
   itemId: number
   productName: string
+  brandId: number
   brandName: string
   size: string | null
   color: string | null
@@ -14,6 +15,8 @@ export interface WithdrawalLookupItem {
   deadline: string | null
   withdrawable: boolean
   reasonNotWithdrawable: NotWithdrawableReason | null
+  notShippedConfirmed: boolean
+  returnStatus: string | null
 }
 
 export interface WithdrawalLookup { orderNumber: string; items: WithdrawalLookupItem[] }
@@ -59,7 +62,10 @@ export const withdrawalApi = {
     return fetcher<{ content: AdminWithdrawal[]; totalPages: number }>(`/admin/withdrawals?page=${page}&size=50`);
   },
 
-  adminRefund(declarationId: number): Promise<AdminWithdrawal> {
-    return fetcher<AdminWithdrawal>(`/admin/withdrawals/${declarationId}/refund`, { method: 'POST' });
+  adminRefund(declarationId: number, itemIds: number[], withoutBrandAnswer: boolean): Promise<AdminWithdrawal> {
+    return fetcher<AdminWithdrawal>(`/admin/withdrawals/${declarationId}/refund`, {
+      method: 'POST',
+      body: JSON.stringify({ itemIds, withoutBrandAnswer }),
+    });
   },
 };

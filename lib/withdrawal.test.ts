@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { FetchError } from '@/lib/api/fetcher'
 import type { WithdrawalLookupItem, WithdrawalReceipt } from '@/lib/api/modules/withdrawalApi'
-import { receiptGroups, withdrawalErrorMessage, blockedReasons, formatReceivedAt, formatDeadline, refundErrorText, adminItemStatusText } from './withdrawal'
+import { receiptGroups, withdrawalErrorMessage, blockedReasons, formatReceivedAt, formatDeadline, refundErrorText, adminItemStatusText, refundGroups } from './withdrawal'
 
 const item = (itemId: number, status: WithdrawalLookupItem['status']): WithdrawalLookupItem => ({
-  itemId, productName: 'P', brandName: 'B', size: null, color: null, quantity: 1,
+  itemId, productName: 'P', brandId: 1, brandName: 'B', size: null, color: null, quantity: 1,
   status, deadline: null, withdrawable: true, reasonNotWithdrawable: null,
+  notShippedConfirmed: false, returnStatus: null,
 })
 const receipt = (over: Partial<WithdrawalReceipt>): WithdrawalReceipt => ({
   declarationId: 1, receivedAt: '2026-12-10T10:00:00Z', orderNumber: 'ENS-1',
@@ -129,8 +130,53 @@ describe('adminItemStatusText', () => {
   it('says erstattet for a CANCELLED item', () => {
     expect(adminItemStatusText({ ...item(1, 'NOT_SHIPPED'), withdrawable: false, reasonNotWithdrawable: 'CANCELLED' })).toBe('erstattet')
   })
-  it('uses the shipping status otherwise', () => {
-    expect(adminItemStatusText({ ...item(1, 'SHIPPED'), reasonNotWithdrawable: 'ALREADY_WITHDRAWN' })).toBe('unterwegs')
-    expect(adminItemStatusText(item(2, 'NOT_SHIPPED'))).toBe('noch nicht versendet, wir erstatten nach Prüfung')
+  it('says erstattet once the return is REFUNDED', () => {
+    expect(adminItemStatusText({ ...item(1, 'DELIVERED'), returnStatus: 'REFUNDED' })).toBe('erstattet')
+  })
+  it('says the item can be refunded when the brand confirmed it was not shipped', () => {
+    expect(adminItemStatusText({ ...item(1, 'NOT_SHIPPED'), notShippedConfirmed: true }))
+      .toBe('Nicht versendet: kann erstattet werden')
+  })
+  it('waits for the brand while there is no answer', () => {
+    expect(adminItemStatusText(item(1, 'NOT_SHIPPED'))).toBe('Wartet auf Antwort der Marke')
+  })
+  it('waits for the return of a SHIPPED or DELIVERED item', () => {
+    expect(adminItemStatusText({ ...item(1, 'SHIPPED'), reasonNotWithdrawable: 'ALREADY_WITHDRAWN' }))
+      .toBe('Versendet: auf Rücksendung warten')
+    expect(adminItemStatusText({ ...item(2, 'DELIVERED'), returnStatus: 'APPROVED' }))
+      .toBe('Versendet: auf Rücksendung warten')
+  })
+  it('points to the returns screen once the return is RECEIVED', () => {
+    expect(adminItemStatusText({ ...item(1, 'DELIVERED'), returnStatus: 'RECEIVED' }))
+      .toBe('Rücksendung erhalten: unter Rückgaben erstatten')
+  })
+})
+
+describe('refundGroups', () => {
+  const from = (itemId: number, brandId: number, notShippedConfirmed: boolean): WithdrawalLookupItem => ({
+    ...item(itemId, 'NOT_SHIPPED'), brandId, brandName: `Marke ${brandId}`, notShippedConfirmed,
+  })
+
+  it('separates brands, and answered from unanswered items of one brand', () => {
+    const groups = refundGroups([from(1, 10, true), from(2, 20, true), from(3, 10, false), from(4, 10, true)])
+    expect(groups.map(({ brandName, itemIds, answered }) => ({ brandName, itemIds, answered }))).toEqual([
+      { brandName: 'Marke 10', itemIds: [1, 4], answered: true },
+      { brandName: 'Marke 20', itemIds: [2], answered: true },
+      { brandName: 'Marke 10', itemIds: [3], answered: false },
+    ])
+    expect(new Set(groups.map(g => g.key)).size).toBe(3)
+  })
+
+  it('leaves out shipped, delivered and cancelled items', () => {
+    expect(refundGroups([
+      item(1, 'SHIPPED'),
+      item(2, 'DELIVERED'),
+      { ...item(3, 'NOT_SHIPPED'), reasonNotWithdrawable: 'CANCELLED' },
+    ])).toEqual([])
+  })
+
+  it('keeps a NOT_SHIPPED item that is blocked for another reason than CANCELLED', () => {
+    const groups = refundGroups([{ ...item(1, 'NOT_SHIPPED'), withdrawable: false, reasonNotWithdrawable: 'ALREADY_WITHDRAWN' }])
+    expect(groups.map(g => g.itemIds)).toEqual([[1]])
   })
 })

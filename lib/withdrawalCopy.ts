@@ -12,7 +12,7 @@ export const withdrawalCopy = {
     returning: 'Rücksendung angelegt: {returnNumbers}. Die Anleitung zur Rücksendung findest du in der Bestätigungs-E-Mail.',
   },
   status: {
-    NOT_SHIPPED: 'noch nicht versendet, wir erstatten nach Prüfung',
+    NOT_SHIPPED: 'noch nicht versendet, wir fragen bei der Marke nach',
     SHIPPED: 'unterwegs',
     DELIVERED: 'zugestellt, Rücksendung folgt',
   },
@@ -50,7 +50,12 @@ export const withdrawalCopy = {
   },
   admin: {
     refunded: 'erstattet',
-    refundConfirm: 'Hat der Brand bestätigt, dass nichts versendet wurde?',
+    refundConfirmAnswered: 'Die Marke hat bestätigt, dass nichts versendet wurde. Jetzt erstatten?',
+    refundConfirmUnanswered: 'Die Marke hat noch nicht geantwortet. Wenn das Paket schon unterwegs ist, verlierst du Ware und Geld. Trotzdem erstatten?',
+    notShippedConfirmed: 'Nicht versendet: kann erstattet werden',
+    awaitingBrand: 'Wartet auf Antwort der Marke',
+    awaitingReturn: 'Versendet: auf Rücksendung warten',
+    returnReceived: 'Rücksendung erhalten: unter Rückgaben erstatten',
     notFound: 'Dieser Widerruf existiert nicht mehr. Die Liste wird neu geladen.',
     refundFailed: 'Erstattung fehlgeschlagen. Bitte versuche es erneut.',
   },

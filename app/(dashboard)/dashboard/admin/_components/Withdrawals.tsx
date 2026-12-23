@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { withdrawalApi, type AdminWithdrawal } from '@/lib/api/modules/withdrawalApi'
-import { formatReceivedAt, refundErrorText, adminItemStatusText } from '@/lib/withdrawal'
+import { formatReceivedAt, refundErrorText, adminItemStatusText, refundGroups } from '@/lib/withdrawal'
 import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import { FetchError } from '@/lib/api'
 import { PageHeader, SectionCard, EmptyState, Loader, ActionDialog, TH, TD } from './shared'
@@ -16,7 +16,7 @@ export default function Withdrawals() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<number | null>(null)
+  const [confirm, setConfirm] = useState<{ declarationId: number; itemIds: number[]; answered: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
   const pageRef = useRef(0)
@@ -63,17 +63,17 @@ export default function Withdrawals() {
   }
 
   async function refund() {
-    if (confirmId == null) return
-    const id = confirmId
+    if (!confirm) return
+    const { declarationId: id, itemIds, answered } = confirm
     setBusy(true)
     try {
-      const updated = await withdrawalApi.adminRefund(id)
+      const updated = await withdrawalApi.adminRefund(id, itemIds, !answered)
       setRows(prev => prev.map(r => (r.declarationId === id ? updated : r)))
       setRowErrors(e => ({ ...e, [id]: '' }))
-      setConfirmId(null)
+      setConfirm(null)
     } catch (err) {
       const text = refundErrorText(err)
-      setConfirmId(null)
+      setConfirm(null)
       setRowErrors(e => ({ ...e, [id]: text }))
       // 404: the row is gone. Anything else: the state changed, so show it fresh.
       await load(pageRef.current)
@@ -84,14 +84,14 @@ export default function Withdrawals() {
 
   if (loading) return <Loader />
 
-  const confirmRow = rows.find(r => r.declarationId === confirmId)
+  const confirmRow = rows.find(r => r.declarationId === confirm?.declarationId)
   const openCount = rows.filter(r => r.refundOpen).length
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Widerrufe"
-        sub="Erklärungen nach dem Widerrufsformular. Offene Erstattungen sind hervorgehoben."
+        sub="Erklärungen nach dem Widerrufsformular. Von der Marke bestätigte Erstattungen sind hervorgehoben."
       />
 
       {loadError && (
@@ -124,51 +124,62 @@ export default function Withdrawals() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(r => (
-                  <tr
-                    key={r.declarationId}
-                    className="border-t border-[#F0F0EB] align-top"
-                    style={r.refundOpen ? { background: '#FFF7ED' } : undefined}
-                  >
-                    <TD className="whitespace-nowrap text-[13px]">{formatReceivedAt(r.receivedAt)}</TD>
-                    <TD className="whitespace-nowrap font-medium">{r.orderNumber}</TD>
-                    <TD className="text-[13px]">{r.email}</TD>
-                    <TD>
-                      <ul className="space-y-1.5">
-                        {r.items.map(it => (
-                          <li key={it.itemId} className="text-[13px] leading-[1.5]" style={{ color: '#2D2D2D' }}>
-                            {it.quantity > 1 ? `${it.quantity} × ` : ''}{it.productName}
-                            <span style={{ color: '#6B6B6B' }}>
-                              {` · ${it.brandName}`}
-                              {(it.size || it.color) ? ` · ${[it.color, it.size].filter(Boolean).join(' / ')}` : ''}
-                            </span>
-                            <span className="block text-[12px]" style={{ color: '#6B6B6B' }}>{adminItemStatusText(it)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </TD>
-                    <TD className="text-[13px] max-w-[220px]">
-                      {r.note ? r.note : <span style={{ color: '#767676' }}>—</span>}
-                    </TD>
-                    <TD>
-                      {r.refundOpen && (
-                        <button
-                          onClick={() => setConfirmId(r.declarationId)}
-                          disabled={busy}
-                          className="inline-flex items-center h-8 px-3 text-[12px] font-medium border transition-all duration-200 ease-out-quart disabled:opacity-40 hover:bg-[#370E4D] hover:text-white"
-                          style={{ borderColor: '#370E4D', color: '#370E4D' }}
-                        >
-                          Erstatten
-                        </button>
-                      )}
-                      {rowErrors[r.declarationId] && (
-                        <p className="text-[12px] mt-2 leading-[1.5] max-w-[220px]" style={{ color: '#8B1E3F' }}>
-                          {rowErrors[r.declarationId]}
-                        </p>
-                      )}
-                    </TD>
-                  </tr>
-                ))}
+                {rows.map(r => {
+                  const groups = refundGroups(r.items)
+                  return (
+                    <tr
+                      key={r.declarationId}
+                      className="border-t border-[#F0F0EB] align-top"
+                      style={groups.some(g => g.answered) ? { background: '#FFF7ED' } : undefined}
+                    >
+                      <TD className="whitespace-nowrap text-[13px]">{formatReceivedAt(r.receivedAt)}</TD>
+                      <TD className="whitespace-nowrap font-medium">{r.orderNumber}</TD>
+                      <TD className="text-[13px]">{r.email}</TD>
+                      <TD>
+                        <ul className="space-y-1.5">
+                          {r.items.map(it => (
+                            <li key={it.itemId} className="text-[13px] leading-[1.5]" style={{ color: '#2D2D2D' }}>
+                              {it.quantity > 1 ? `${it.quantity} × ` : ''}{it.productName}
+                              <span style={{ color: '#6B6B6B' }}>
+                                {` · ${it.brandName}`}
+                                {(it.size || it.color) ? ` · ${[it.color, it.size].filter(Boolean).join(' / ')}` : ''}
+                              </span>
+                              <span className="block text-[12px]" style={{ color: '#6B6B6B' }}>{adminItemStatusText(it)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </TD>
+                      <TD className="text-[13px] max-w-[220px]">
+                        {r.note ? r.note : <span style={{ color: '#767676' }}>—</span>}
+                      </TD>
+                      <TD>
+                        {groups.length > 0 && (
+                          <div className="space-y-2">
+                            {groups.map(g => (
+                              <div key={g.key}>
+                                <span className="block text-[12px] mb-1" style={{ color: '#6B6B6B' }}>{g.brandName}</span>
+                                <button
+                                  onClick={() => setConfirm({ declarationId: r.declarationId, itemIds: g.itemIds, answered: g.answered })}
+                                  disabled={busy}
+                                  className={`inline-flex items-center h-8 px-3 text-[12px] font-medium border border-[#370E4D] transition-all duration-200 ease-out-quart disabled:opacity-40 ${g.answered
+                                    ? 'bg-[#370E4D] text-white hover:bg-[#4A1566]'
+                                    : 'text-[#370E4D] hover:bg-[#370E4D] hover:text-white'}`}
+                                >
+                                  Erstatten
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {rowErrors[r.declarationId] && (
+                          <p className="text-[12px] mt-2 leading-[1.5] max-w-[220px]" style={{ color: '#8B1E3F' }}>
+                            {rowErrors[r.declarationId]}
+                          </p>
+                        )}
+                      </TD>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -194,7 +205,7 @@ export default function Withdrawals() {
         </p>
       )}
 
-      {confirmRow && (
+      {confirm && confirmRow && (
         <ActionDialog
           eyebrow="Widerruf erstatten"
           orderLabel={confirmRow.orderNumber}
@@ -203,10 +214,10 @@ export default function Withdrawals() {
           submitting={busy}
           submitColor="#370E4D"
           onSubmit={refund}
-          onClose={busy ? () => {} : () => setConfirmId(null)}
+          onClose={busy ? () => {} : () => setConfirm(null)}
         >
           <p className="text-[14px] leading-[1.6]" style={{ ...FONT, color: '#2D2D2D' }}>
-            {withdrawalCopy.admin.refundConfirm}
+            {confirm.answered ? withdrawalCopy.admin.refundConfirmAnswered : withdrawalCopy.admin.refundConfirmUnanswered}
           </p>
         </ActionDialog>
       )}

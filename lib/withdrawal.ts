@@ -83,8 +83,27 @@ export function refundErrorText(err: unknown): string {
   return err.message || admin.refundFailed
 }
 
-// An item refunded through the admin button comes back as CANCELLED.
+// An item refunded through the admin button comes back as CANCELLED, a refunded return as REFUNDED.
 export function adminItemStatusText(item: WithdrawalLookupItem): string {
-  if (item.reasonNotWithdrawable === 'CANCELLED') return withdrawalCopy.admin.refunded
-  return withdrawalCopy.status[item.status]
+  const { admin } = withdrawalCopy
+  if (item.reasonNotWithdrawable === 'CANCELLED' || item.returnStatus === 'REFUNDED') return admin.refunded
+  if (item.returnStatus === 'RECEIVED') return admin.returnReceived
+  if (item.status !== 'NOT_SHIPPED') return admin.awaitingReturn
+  return item.notShippedConfirmed ? admin.notShippedConfirmed : admin.awaitingBrand
+}
+
+export interface RefundGroup { key: string; brandName: string; itemIds: number[]; answered: boolean }
+
+// One refund button per brand and answer: only items not shipped and not yet cancelled are open.
+export function refundGroups(items: WithdrawalLookupItem[]): RefundGroup[] {
+  const groups = new Map<string, RefundGroup>()
+  for (const it of items) {
+    if (it.status !== 'NOT_SHIPPED' || it.reasonNotWithdrawable === 'CANCELLED') continue
+    const answered = it.notShippedConfirmed
+    const key = `${it.brandId}-${answered}`
+    const group = groups.get(key) ?? { key, brandName: it.brandName, itemIds: [], answered }
+    group.itemIds.push(it.itemId)
+    groups.set(key, group)
+  }
+  return [...groups.values()]
 }
