@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { FetchError } from '@/lib/api/fetcher'
 import Withdrawals from './Withdrawals'
 
 const api = vi.hoisted(() => ({ adminList: vi.fn(), adminRefund: vi.fn() }))
@@ -41,6 +42,20 @@ describe('Withdrawals refund per brand', () => {
     await waitFor(() => expect(screen.queryByText(`ENS-1 · ${brand}`)).toBeNull())
     expect(api.adminRefund).toHaveBeenCalledTimes(1)
     expect(api.adminRefund).toHaveBeenCalledWith(7, itemIds, withoutBrandAnswer)
+  })
+})
+
+describe('Withdrawals refund conflict', () => {
+  it('closes the dialog after a 409, shows the message in the row and reloads', async () => {
+    api.adminRefund.mockRejectedValue(new FetchError(409, 'Konflikt', 'Nichts zu erstatten: schon erstattet.'))
+    render(<Withdrawals />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Erstatten: Marke A' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Erstatten' }))
+
+    const message = await screen.findByText('Nichts zu erstatten: schon erstattet.')
+    expect(message.closest('tr')!.textContent).toContain('ENS-1')
+    expect(screen.queryByText('ENS-1 · Marke A')).toBeNull()
+    await waitFor(() => expect(api.adminList).toHaveBeenCalledTimes(2))
   })
 })
 

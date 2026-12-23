@@ -1,4 +1,5 @@
 import { fetcher } from '../fetcher';
+import type { ReturnStatus } from '@/types/api'
 
 export type WithdrawalItemStatus = 'NOT_SHIPPED' | 'SHIPPED' | 'DELIVERED'
 export type NotWithdrawableReason = 'CANCELLED' | 'ALREADY_WITHDRAWN' | 'ALREADY_RETURNED' | 'DEADLINE_PASSED'
@@ -16,7 +17,7 @@ export interface WithdrawalLookupItem {
   withdrawable: boolean
   reasonNotWithdrawable: NotWithdrawableReason | null
   notShippedConfirmed: boolean
-  returnStatus: string | null
+  returnStatus: ReturnStatus | null
 }
 
 export interface WithdrawalLookup { orderNumber: string; items: WithdrawalLookupItem[] }
