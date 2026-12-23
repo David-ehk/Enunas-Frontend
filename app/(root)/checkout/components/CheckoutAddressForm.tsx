@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import AddressAutocomplete from './AddressAutocomplete'
+import { useRef, useState } from 'react'
+import AddressAutocomplete, { type AddressAutocompleteHandle } from './AddressAutocomplete'
 import {
   AddressFormValues,
   EMPTY_ADDRESS_FORM,
@@ -37,6 +37,7 @@ export default function CheckoutAddressForm({
   const [values, setValues] = useState<AddressFormValues>({ ...EMPTY_ADDRESS_FORM, ...initialValues })
   const [touched, setTouched] = useState<Partial<Record<keyof AddressFormValues, boolean>>>({})
   const [saveToBook, setSaveToBook] = useState(true)
+  const lookupRef = useRef<AddressAutocompleteHandle>(null)
 
   const errors: AddressFormErrors = validateAddressForm(values)
 
@@ -119,13 +120,27 @@ export default function CheckoutAddressForm({
 
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
-          <label className={labelClass} htmlFor="af-street">Straße</label>
+          <label className={labelClass} htmlFor="af-street">
+            {/* Capital ẞ: the uppercase style would turn a normal ß into SS. */}
+            Straẞe
+          </label>
           <AddressAutocomplete
             id="af-street"
             name="street"
             autoComplete="address-line1"
             value={values.street}
             onChange={set('street')}
+            ref={lookupRef}
+            address={values}
+            hint={mode === 'new' ? 'Straße und Hausnummer zusammen eingeben, z. B. Leopoldstraße 1' : undefined}
+            onHouseNumberFound={(found) => setValues((prev) => ({
+              ...prev,
+              street: found.street ?? prev.street,
+              houseNumber: prev.houseNumber || (found.houseNumber ?? ''),
+              // `values` is from when the lookup started: anything typed since then wins.
+              postalCode: prev.postalCode === values.postalCode ? found.postalCode ?? prev.postalCode : prev.postalCode,
+              city: prev.city === values.city ? found.city ?? prev.city : prev.city,
+            }))}
             onSelect={(sel) => {
               // A selection replaces the whole address — keeping an earlier PLZ or house number
               // for fields Google didn't return produced mixed addresses (e.g. a Munich PLZ
@@ -153,8 +168,16 @@ export default function CheckoutAddressForm({
             name="houseNumber"
             type="text"
             value={values.houseNumber}
-            onChange={(e) => set('houseNumber')(e.target.value)}
-            onBlur={() => markTouched('houseNumber')}
+            onChange={(e) => {
+              set('houseNumber')(e.target.value)
+              lookupRef.current?.onHouseNumberInput(e)
+            }}
+            onKeyDown={(e) => lookupRef.current?.onHouseNumberKeyDown(e)}
+            onFocus={() => lookupRef.current?.onHouseNumberFocus()}
+            onBlur={() => {
+              markTouched('houseNumber')
+              lookupRef.current?.onHouseNumberBlur()
+            }}
             maxLength={16}
             aria-invalid={!!fieldError('houseNumber')}
             className={`${inputClass} ${fieldError('houseNumber') ? errorClass : ''}`}

@@ -1,16 +1,25 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import Image from 'next/image'
+import { Check } from 'lucide-react'
 import { loadGooglePlaces } from '@/lib/googleMaps'
-import { ALLOWED_SHIPPING_COUNTRIES, parseGooglePlaceComponents } from '@/lib/address'
+import {
+  ALLOWED_SHIPPING_COUNTRIES,
+  describeAddress,
+  matchHouseNumber,
+  parseGooglePlaceComponents,
+  splitStreet,
+  trailingHouseNumber,
+  type GooglePlaceSelection,
+} from '@/lib/address'
 
-export interface GooglePlaceSelection {
-  street?: string
-  houseNumber?: string
-  postalCode?: string
-  city?: string
-  country?: string
+/** Lets the separate house number field use the lookup and suggestion list of the street field. */
+export interface AddressAutocompleteHandle {
+  onHouseNumberInput: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onHouseNumberKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void
+  onHouseNumberFocus: () => void
+  onHouseNumberBlur: () => void
 }
 
 interface AddressAutocompleteProps {
@@ -18,7 +27,14 @@ interface AddressAutocompleteProps {
   name?: string
   value: string
   onChange: (value: string) => void
+  /** The other address fields as the form shows them. */
+  address: { houseNumber: string; postalCode: string; city: string }
   onSelect: (selection: GooglePlaceSelection) => void
+  /** Fills in what is known about the typed house number, without moving the focus. */
+  onHouseNumberFound: (selection: GooglePlaceSelection) => void
+  ref?: Ref<AddressAutocompleteHandle>
+  /** Shown under the field until an address is taken. */
+  hint?: string
   placeholder?: string
   required?: boolean
   disabled?: boolean
@@ -36,6 +52,8 @@ interface AddressAutocompleteProps {
 const KEYSTROKE_INPUT_TYPES = new Set(['insertText', 'deleteContentBackward', 'deleteContentForward', 'insertFromPaste'])
 
 const DEBOUNCE_MS = 300
+// A house number is a few quick keystrokes, so wait a little longer before asking Google.
+const HOUSE_NUMBER_DEBOUNCE_MS = 450
 const MIN_QUERY_LENGTH = 3
 
 // Deliverable addresses only — keeps shops, landmarks and other businesses out of the list.
@@ -43,25 +61,6 @@ const MIN_QUERY_LENGTH = 3
 // suggestions; once one is typed, only exact addresses are returned.
 const STREET_OR_ADDRESS_TYPES = ['street_address', 'premise', 'subpremise', 'route']
 const EXACT_ADDRESS_TYPES = ['street_address', 'premise', 'subpremise']
-
-// Trailing house number in what the customer typed, e.g. "Leopoldstraße 50", "Hauptstr. 12a", "Weg 3-5".
-const TRAILING_HOUSE_NUMBER = /\s(\d+\s?[a-zA-Z]?(?:\s?[-/]\s?\d+\s?[a-zA-Z]?)?)\s*$/
-
-function typedHouseNumber(query: string): string | undefined {
-  return query.match(TRAILING_HOUSE_NUMBER)?.[1].replace(/\s+/g, '')
-}
-
-// Read-back of what was filled in, so the customer can see which suggestion was taken and
-// whether anything still needs adding.
-function describeSelection({ street, houseNumber, postalCode, city }: GooglePlaceSelection) {
-  const address = [[street, houseNumber].filter(Boolean).join(' '), [postalCode, city].filter(Boolean).join(' ')]
-    .filter(Boolean)
-    .join(', ')
-  const missing = [!houseNumber && 'Hausnummer', !postalCode && 'PLZ'].filter(Boolean)
-  return missing.length
-    ? { text: `${address} — bitte ${missing.join(' und ')} ergänzen`, complete: false }
-    : { text: `Übernommen: ${address}`, complete: true }
-}
 
 interface Suggestion {
   label: string
@@ -97,7 +96,11 @@ export default function AddressAutocomplete({
   name,
   value,
   onChange,
+  address,
   onSelect,
+  onHouseNumberFound,
+  ref,
+  hint,
   placeholder,
   required,
   disabled,
@@ -108,10 +111,16 @@ export default function AddressAutocomplete({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [confirmation, setConfirmation] = useState<{ text: string; complete: boolean } | null>(null)
+  // What Google confirmed so far; the line under the field compares it with the form.
+  const [confirmed, setConfirmed] = useState<GooglePlaceSelection | null>(null)
+  const [checking, setChecking] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null)
   const requestIdRef = useRef(0)
+  // City and district of the picked suggestion, e.g. "Berlin-Bezirk Pankow, Deutschland".
+  const areaRef = useRef<string | undefined>(undefined)
+  const houseNumberFocusedRef = useRef(false)
+  const selectingRef = useRef(false)
 
   useEffect(() => {
     return () => {
@@ -126,27 +135,35 @@ export default function AddressAutocomplete({
     setActiveIndex(-1)
   }
 
-  async function fetchSuggestions(query: string) {
+  function cancelLookup() {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    requestIdRef.current++
+    setChecking(false)
+  }
+
+  /** Google's predictions, 'stale' when a newer lookup replaced this one, null when unavailable. */
+  async function requestSuggestions(query: string): Promise<Suggestion[] | 'stale' | null> {
+    const requestId = ++requestIdRef.current
     const ready = await loadGooglePlaces()
-    if (!ready) return
+    if (requestId !== requestIdRef.current) return 'stale'
+    if (!ready) return null
 
     if (!sessionTokenRef.current) {
       sessionTokenRef.current = new google.maps.places.AutocompleteSessionToken()
     }
 
-    const requestId = ++requestIdRef.current
     try {
       const { suggestions: results } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input: query,
         sessionToken: sessionTokenRef.current,
-        includedPrimaryTypes: typedHouseNumber(query) ? EXACT_ADDRESS_TYPES : STREET_OR_ADDRESS_TYPES,
+        includedPrimaryTypes: trailingHouseNumber(query) ? EXACT_ADDRESS_TYPES : STREET_OR_ADDRESS_TYPES,
         includedRegionCodes: ALLOWED_SHIPPING_COUNTRIES.map((c) => c.toLowerCase()),
         language: 'de',
       })
       // Stale response from an earlier keystroke — drop it.
-      if (requestId !== requestIdRef.current) return
+      if (requestId !== requestIdRef.current) return 'stale'
 
-      const next = results
+      return results
         .filter((s) => s.placePrediction)
         .map((s) => {
           const prediction = s.placePrediction!
@@ -157,25 +174,88 @@ export default function AddressAutocomplete({
             placePrediction: prediction,
           }
         })
-      setSuggestions(next)
-      setOpen(next.length > 0)
-      setActiveIndex(-1)
     } catch {
       // Google Places unavailable mid-session — fall back to plain typing silently.
-      setSuggestions([])
-      setOpen(false)
+      return requestId === requestIdRef.current ? null : 'stale'
     }
+  }
+
+  function showSuggestions(next: Suggestion[]) {
+    setSuggestions(next)
+    setOpen(next.length > 0)
+    setActiveIndex(-1)
+  }
+
+  async function fetchSuggestions(query: string) {
+    const next = await requestSuggestions(query)
+    if (next !== 'stale') showSuggestions(next ?? [])
+  }
+
+  function scheduleHouseNumberLookup(houseNumber: string, street: string) {
+    setChecking(true)
+    debounceRef.current = setTimeout(() => lookUpHouseNumber(houseNumber, street), HOUSE_NUMBER_DEBOUNCE_MS)
+  }
+
+  async function lookUpHouseNumber(houseNumber: string, street: string) {
+    const city = address.city.trim()
+    // A PLZ that Google filled in belongs to the previous number; one the customer typed stays.
+    const typedPostalCode = address.postalCode.trim() !== confirmed?.postalCode ? address.postalCode.trim() : ''
+    const area = city && areaRef.current?.includes(city) ? areaRef.current : undefined
+    const place = area ?? [typedPostalCode, city].filter(Boolean).join(' ')
+
+    const next = await requestSuggestions([`${street} ${houseNumber}`, place].filter(Boolean).join(', '))
+    if (next === 'stale') return
+    if (!next) {
+      // Nothing could be checked, so say nothing about the address.
+      setConfirmed(null)
+      setChecking(false)
+      return
+    }
+
+    const match = matchHouseNumber(
+      next.map((s) => ({ mainText: s.mainText?.text ?? '', secondaryText: s.secondaryText ?? '' })),
+      { street, houseNumber, city, postalCode: typedPostalCode, area },
+    )
+
+    if (match.kind === 'match') {
+      const requestId = requestIdRef.current
+      try {
+        const found = next[match.index]
+        const { place: detailed } = await found.placePrediction.toPlace().fetchFields({ fields: ['addressComponents'] })
+        if (requestId !== requestIdRef.current) return
+        // The customer's own number stays: Google may only know 50 when they live at 50a.
+        const selection = { ...parseGooglePlaceComponents(detailed.addressComponents), houseNumber }
+        areaRef.current = found.secondaryText
+        setConfirmed(selection)
+        onHouseNumberFound({ ...selection, postalCode: typedPostalCode || selection.postalCode })
+      } catch {
+        if (requestId !== requestIdRef.current) return
+        setConfirmed(null)
+      }
+      setChecking(false)
+      endSession()
+      return
+    }
+
+    setChecking(false)
+    if (match.kind === 'choose' && houseNumberFocusedRef.current) {
+      showSuggestions(match.indexes.map((i) => next[i]))
+    } else {
+      showSuggestions([])
+    }
+    // Without a city there was nothing to compare with yet, so an unknown number is no warning.
+    setConfirmed(city ? { street, city } : null)
   }
 
   function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
     const nextValue = e.target.value
     onChange(nextValue)
-    setConfirmation(null)
+    cancelLookup()
+    setConfirmed(null)
+    areaRef.current = undefined
 
     const inputType = (e.nativeEvent as InputEvent).inputType
     const isKeystroke = inputType ? KEYSTROKE_INPUT_TYPES.has(inputType) : false
-
-    if (debounceRef.current) clearTimeout(debounceRef.current)
 
     if (!isKeystroke || nextValue.trim().length < MIN_QUERY_LENGTH) {
       setOpen(false)
@@ -188,18 +268,26 @@ export default function AddressAutocomplete({
   }
 
   async function handleSelect(suggestion: Suggestion) {
+    selectingRef.current = true
     try {
       const place = suggestion.placePrediction.toPlace()
       const { place: detailed } = await place.fetchFields({ fields: ['addressComponents'] })
       const parsed = parseGooglePlaceComponents(detailed.addressComponents)
-      // Google omits the number when a whole street was picked — keep the one the customer typed.
-      const selection = { ...parsed, houseNumber: parsed.houseNumber ?? typedHouseNumber(value) }
+      // Google omits the number when a whole street was picked, and the letter when it only knows
+      // the building — keep what the customer typed in both cases.
+      const typed = trailingHouseNumber(value) ?? (houseNumberFocusedRef.current ? address.houseNumber.trim() : undefined)
+      const houseNumber = typed && (!parsed.houseNumber || typed.toLowerCase().startsWith(parsed.houseNumber.toLowerCase()))
+        ? typed
+        : parsed.houseNumber
+      const selection = { ...parsed, houseNumber }
+      areaRef.current = suggestion.secondaryText
       onSelect(selection)
       if (selection.street) onChange(selection.street)
-      setConfirmation(describeSelection(selection))
+      setConfirmed(selection)
     } catch {
       // Detail lookup failed — keep whatever the user had typed, no disruption.
     } finally {
+      selectingRef.current = false
       endSession()
     }
   }
@@ -220,6 +308,30 @@ export default function AddressAutocomplete({
     }
   }
 
+  useImperativeHandle(ref, () => ({
+    onHouseNumberInput(e) {
+      cancelLookup()
+      showSuggestions([])
+      const houseNumber = e.target.value.trim()
+      const inputType = (e.nativeEvent as InputEvent).inputType
+      if (!KEYSTROKE_INPUT_TYPES.has(inputType) || !/\d/.test(houseNumber) || value.trim().length < MIN_QUERY_LENGTH) return
+      scheduleHouseNumberLookup(houseNumber, value.trim())
+    },
+    onHouseNumberKeyDown: handleKeyDown,
+    onHouseNumberFocus() {
+      houseNumberFocusedRef.current = true
+    },
+    // A running lookup may still finish and fill the PLZ; only the open list closes.
+    onHouseNumberBlur() {
+      houseNumberFocusedRef.current = false
+      setOpen(false)
+    },
+  }))
+
+  const confirmation = confirmed && !checking
+    ? describeAddress({ street: value, ...address }, confirmed)
+    : null
+
   return (
     <div className="relative">
       <input
@@ -239,14 +351,20 @@ export default function AddressAutocomplete({
           // click-select; the short delay is just a safety net for touch/other edge cases.
           // Leaving the field without a selection completes the session: drop any pending or
           // in-flight lookup and discard the token so the next search bills as a new session.
-          if (debounceRef.current) clearTimeout(debounceRef.current)
-          requestIdRef.current++
+          cancelLookup()
           setTimeout(endSession, 120)
+          // "Leopoldstraße 50" without picking a suggestion: put the number into its own field.
+          const typed = splitStreet(value)
+          if (typed && !address.houseNumber.trim() && !selectingRef.current) {
+            onHouseNumberFound(typed)
+            scheduleHouseNumberLookup(typed.houseNumber, typed.street)
+          }
         }}
         placeholder={placeholder}
         required={required}
         disabled={disabled}
         className={className}
+        aria-describedby={hint && !confirmed ? `${id}-hint` : undefined}
         {...aria}
       />
       {open && suggestions.length > 0 && (
@@ -254,7 +372,7 @@ export default function AddressAutocomplete({
           onMouseDown={(e) => e.preventDefault()}
           className="absolute z-20 left-0 right-0 mt-1 bg-white border border-enunas-gray-light shadow-sm"
         >
-          {!typedHouseNumber(value) && (
+          {!trailingHouseNumber(value) && !address.houseNumber.trim() && (
             <p className="px-4 pt-3 pb-1 font-league-spartan text-[11px] text-enunas-gray-medium">
               Hausnummer eingeben für genaue Adressen
             </p>
@@ -294,12 +412,20 @@ export default function AddressAutocomplete({
           </div>
         </div>
       )}
+      {hint && !confirmed && (
+        <p id={`${id}-hint`} className="font-league-spartan text-[11px] mt-1 text-enunas-gray-medium">{hint}</p>
+      )}
+      {confirmed && checking && (
+        <p className="font-league-spartan text-[11px] mt-1 text-enunas-gray-medium">Adresse wird geprüft …</p>
+      )}
       {confirmation && (
         <p
+          key={confirmation.complete ? 'complete' : 'open'}
           aria-live="polite"
-          className={`font-league-spartan text-[11px] mt-1 ${confirmation.complete ? 'text-enunas-success' : 'text-enunas-warning'}`}
+          className={`animate-fade-in flex items-start gap-1 font-league-spartan text-[11px] mt-1 ${confirmation.complete ? 'text-enunas-success' : 'text-enunas-warning'}`}
         >
-          {confirmation.text}
+          {confirmation.complete && <Check aria-hidden className="w-3 h-3 mt-px shrink-0" strokeWidth={2} />}
+          <span>{confirmation.text}</span>
         </p>
       )}
     </div>

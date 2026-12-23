@@ -6,7 +6,7 @@ import {
   confirmAmountError, historyDiffs, totalsRange, fmtRatio, fmtFraction, monthsBetween,
   lastMonths, reasonError,
 } from './business'
-import type { BusinessEntry, EntryForm, RecurringCost } from './business'
+import type { BusinessEntry, EntryForm, RecurringCost, RecurringForm } from './business'
 
 const form = (over: Partial<EntryForm> = {}): EntryForm => ({
   ...emptyEntryForm('2026-12-01'),
@@ -165,7 +165,7 @@ describe('entryToForm', () => {
 })
 
 describe('recurring costs', () => {
-  const rform = { ...emptyRecurringForm('2026-12'), supplier: 'Vercel', category: 'SOFTWARE', expectedAmount: '20', vatTreatment: 'REVERSE_CHARGE', vatRate: '19' }
+  const rform: RecurringForm = { ...emptyRecurringForm('2026-12'), supplier: 'Vercel', category: 'SOFTWARE', expectedAmount: '20', vatTreatment: 'REVERSE_CHARGE', vatRate: '19' }
 
   it('accepts a valid form and rejects lastMonth before firstMonth', () => {
     expect(validateRecurringForm(rform)).toEqual({})

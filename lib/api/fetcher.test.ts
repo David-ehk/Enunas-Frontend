@@ -39,7 +39,7 @@ describe('fetcher error envelope', () => {
       }),
       { status: 409 },
     )))
-    const err = await fetcher('/products/delete/41', { auth: false }).catch((e) => e)
+    const err = await fetcher('/products/delete/41', { auth: false }).catch((e) => e) as FetchError
     expect(err.code).toBe('PRODUCT_HAS_ORDERS')
     expect(err.path).toBe('/products/delete/41')
     expect(err.serverMessage).toBe('Product 41 has been ordered')
@@ -53,7 +53,7 @@ describe('fetcher error envelope', () => {
       }),
       { status: 404 },
     )))
-    const plain = await fetcher('/products/slug/nope', { auth: false }).catch((e) => e)
+    const plain = await fetcher('/products/slug/nope', { auth: false }).catch((e) => e) as FetchError
     expect(plain.code).toBeUndefined()
     expect(plain.path).toBe('/products/slug/nope')
     expect(plain.message).toBe('No product found with slug: nope')
@@ -64,7 +64,7 @@ describe('fetcher error envelope', () => {
       JSON.stringify({ timestamp: 't', status: 403, error: 'Forbidden', message: 'Access denied', path: '/admin/orders' }),
       { status: 403 },
     )))
-    const err = await fetcher('/admin/orders', { auth: false }).catch((e) => e)
+    const err = await fetcher('/admin/orders', { auth: false }).catch((e) => e) as FetchError
     expect(err).toBeInstanceOf(FetchError)
     expect(err.status).toBe(403)
     expect(err.message).toMatch(/Berechtigung/)
@@ -77,7 +77,7 @@ describe('fetcher error envelope', () => {
       JSON.stringify({ status: 409, error: 'Conflict', message: msg, path: '/products/delete/41' }),
       { status: 409 },
     )))
-    const err = await fetcher('/products/delete/41', { auth: false }).catch((e) => e)
+    const err = await fetcher('/products/delete/41', { auth: false }).catch((e) => e) as FetchError
     expect(err.message).toBe(msg)
   })
 })

@@ -153,3 +153,80 @@ export function parseGooglePlaceComponents(
 
   return result;
 }
+
+// ─── House number typed in its own field ─────────────────────────────────────
+
+export type GooglePlaceSelection = Partial<Pick<AddressFormValues, 'street' | 'houseNumber' | 'postalCode' | 'city' | 'country'>>;
+
+// Trailing house number, e.g. "Leopoldstraße 50", "Hauptstr. 12a", "Weg 3-5".
+const TRAILING_HOUSE_NUMBER = /\s(\d+\s?[a-zA-Z]?(?:\s?[-/]\s?\d+\s?[a-zA-Z]?)?)\s*$/;
+
+export function trailingHouseNumber(text: string): string | undefined {
+  return text.match(TRAILING_HOUSE_NUMBER)?.[1].replace(/\s+/g, '');
+}
+
+const plain = (s: string) => s.toLowerCase().replace(/ß/g, 'ss').replace(/[\s.-]+/g, '');
+const plainStreet = (s: string) => plain(s).replace(/str$/, 'strasse');
+/** The building without its letter: 50 for "50a". */
+const building = (houseNumber: string) => houseNumber.match(/\d+/)?.[0];
+
+/** Splits "Leopoldstraße 50". Undefined without a number, or when the number is the name ("Straße 12"). */
+export function splitStreet(text: string): { street: string; houseNumber: string } | undefined {
+  const houseNumber = trailingHouseNumber(text);
+  const street = text.replace(TRAILING_HOUSE_NUMBER, '').trim().replace(/,$/, '');
+  return houseNumber && street && plainStreet(street) !== 'strasse' ? { street, houseNumber } : undefined;
+}
+
+export type HouseNumberMatch = { kind: 'match'; index: number } | { kind: 'choose'; indexes: number[] } | { kind: 'none' };
+
+/**
+ * Finds the typed house number among Google's predictions. The same street name can exist several
+ * times in one city (Berlin has many Hauptstraßen, each with its own PLZ), so only an address in
+ * the district the customer picked, or the only one in the city, is taken without asking.
+ */
+export function matchHouseNumber(
+  predictions: { mainText: string; secondaryText: string }[],
+  { street, houseNumber, city, postalCode, area }: { street: string; houseNumber: string; city?: string; postalCode?: string; area?: string }
+): HouseNumberMatch {
+  const found = predictions.flatMap(({ mainText, secondaryText }, index) => {
+    const number = trailingHouseNumber(mainText);
+    if (!number || building(number) !== building(houseNumber)) return [];
+    if (plainStreet(mainText.replace(TRAILING_HOUSE_NUMBER, '')) !== plainStreet(street)) return [];
+    if (city && !plain(secondaryText).includes(plain(city))) return [];
+    return [{ index, secondaryText, exact: plain(number) === plain(houseNumber) }];
+  });
+  const candidates = found.some((c) => c.exact) ? found.filter((c) => c.exact) : found;
+  if (candidates.length === 0) return { kind: 'none' };
+
+  const picked = area
+    ? candidates.find((c) => c.secondaryText === area)
+    : candidates.length === 1 && (city || postalCode) ? candidates[0] : undefined;
+  return picked ? { kind: 'match', index: picked.index } : { kind: 'choose', indexes: candidates.map((c) => c.index) };
+}
+
+/**
+ * The line under the street field. It is built from what the form shows now, compared with what
+ * Google confirmed, so it never claims more than was actually checked.
+ */
+export function describeAddress(
+  { street, houseNumber, postalCode, city }: Pick<AddressFormValues, 'street' | 'houseNumber' | 'postalCode' | 'city'>,
+  confirmed: GooglePlaceSelection
+): { text: string; complete: boolean } {
+  const address = [[street, houseNumber], [postalCode, city]]
+    .map((part) => part.map((p) => p.trim()).filter(Boolean).join(' '))
+    .filter(Boolean)
+    .join(', ');
+  const ask = (fields: string[], verb: string) => ({ text: `${address} — bitte ${fields.join(' und ')} ${verb}`, complete: false });
+
+  // The PLZ usually follows from the house number, so ask for the number alone first.
+  if (!houseNumber.trim()) return ask(['Hausnummer'], 'ergänzen');
+  const missing = [!postalCode.trim() && 'PLZ', !city.trim() && 'Stadt'].filter((f): f is string => !!f);
+  if (missing.length) return ask(missing, 'ergänzen');
+
+  if (!confirmed.houseNumber || plain(confirmed.houseNumber) !== plain(houseNumber)) return ask(['Hausnummer', 'PLZ'], 'prüfen');
+  const changed = [
+    confirmed.postalCode !== postalCode.trim() && 'PLZ',
+    plain(confirmed.city ?? '') !== plain(city) && 'Stadt',
+  ].filter((f): f is string => !!f);
+  return changed.length ? ask(changed, 'prüfen') : { text: `Übernommen: ${address}`, complete: true };
+}

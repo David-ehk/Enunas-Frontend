@@ -25,7 +25,7 @@ class FakeSession {
 const UNCLEAR =
   'Wir konnten deine Zahlung nicht bestätigen. Bitte prüfe deine Bestellungen und deine E-Mails, bevor du es erneut versuchst.'
 
-const order = { id: 7, orderNumber: 'ENU-7' } as ApiOrder
+const order: ApiOrder = { id: '7', orderNumber: 'ENU-7', status: 'PAID', currency: 'EUR', items: [], createdAt: '2026-12-01T10:00:00' }
 
 function flow(overrides: Partial<ApplePayFlow> = {}) {
   return {

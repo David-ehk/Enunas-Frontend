@@ -4,7 +4,7 @@ import ShippingInfo from './ShippingInfo'
 
 afterEach(cleanup)
 
-const line = (brand: string) => ({ brand, cost: 5, free: false, remaining: null })
+const line = (brand: string) => ({ brand, subtotal: 50, cost: 5, free: false, remaining: null })
 
 describe('shipping info behind the i in the cart', () => {
   it('shows the explanation only after the i is clicked, without repeating a single brand', () => {
