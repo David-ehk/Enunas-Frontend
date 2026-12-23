@@ -34,6 +34,14 @@ export function isReadyToShip(order: ApiOrder, brandId: string | number | null):
   return openWithdrawnItems(order, brandId).length > 0 || canShipNormally(order, brandId)
 }
 
+/** Collapsed order row: items were not sent and the brand has nothing left to ship. */
+export function notShippedBadge(order: ApiOrder, brandId: string | number | null): string | null {
+  const items = order.items ?? []
+  const confirmed = items.filter(i => i.notShippedConfirmed)
+  if (confirmed.length === 0 || (!brandShipped(order, brandId) && items.some(goesIntoParcel))) return null
+  return confirmed.every(i => i.cancellationState === 'CANCELLED') ? 'Storniert, erstattet' : 'Storniert, Erstattung läuft'
+}
+
 export function withdrawnItemLabel(item: ApiOrderItem, shipped: boolean): string | null {
   if (!item.withdrawn) return null
   if (item.cancellationState === 'CANCELLED') return 'Storniert, erstattet'

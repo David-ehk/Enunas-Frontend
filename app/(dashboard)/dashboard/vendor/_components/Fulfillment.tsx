@@ -5,7 +5,7 @@ import { brandApi } from '@/lib/api/modules/brandApi'
 import type { ApiOrder, ApiOrderItem, ApiBrandPartner } from '@/types/api'
 import { ownShipment, brandOrderStatus, brandCanShip, isReturnStatus, fulfilmentTab } from '@/lib/brandRevenue'
 import {
-  brandShipped, openWithdrawnItems, goesIntoParcel, canShipNormally, isReadyToShip, withdrawnItemLabel,
+  brandShipped, openWithdrawnItems, goesIntoParcel, canShipNormally, isReadyToShip, withdrawnItemLabel, notShippedBadge,
 } from '@/lib/brandWithdrawal'
 import { FetchError } from '@/lib/api/fetcher'
 import { isItemActive } from '@/lib/orderItemCancellation'
@@ -74,7 +74,7 @@ function ShipModal({
   withdrawnItemsShipped: boolean
   onClose: () => void
   onShipped: (updated: ApiOrder) => void
-  onConflict: () => void
+  onConflict: (message: string) => void
 }) {
   const [carrier, setCarrier]           = useState<Carrier>('DHL')
   const [trackingNumber, setTracking]   = useState('')
@@ -97,8 +97,8 @@ function ShipModal({
       onShipped(updated)
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Versand konnte nicht bestätigt werden.'
+      if (e instanceof FetchError && e.status === 409) { onConflict(msg); return }
       setErr(msg)
-      if (e instanceof FetchError && e.status === 409) onConflict()
     } finally {
       setSubmitting(false)
     }
@@ -134,19 +134,20 @@ function ShipModal({
           <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>
             Bestellte Artikel
           </p>
-          <div className="space-y-1">
-            {parcel.slice(0, 3).map((item: ApiOrderItem) => {
+          <div className="space-y-1 max-h-40 overflow-y-auto">
+            {(withdrawnItemsShipped ? parcel : parcel.slice(0, 3)).map((item: ApiOrderItem) => {
               const d = describeOrderItem(item)
               return (
                 <div key={item.id} className="flex items-center justify-between text-[13px]">
                   <span className="text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {d.label} {d.variant ? `(${d.variant})` : ''} × {item.quantity}
+                    {withdrawnItemsShipped && item.withdrawn && <span className="ml-2"><WithdrawnBadge label="Storniert (Widerruf)" /></span>}
                   </span>
                   <span className="font-medium text-[#0A0A0A]">{fmtEur(d.lineTotal ?? 0)}</span>
                 </div>
               )
             })}
-            {parcel.length > 3 && (
+            {!withdrawnItemsShipped && parcel.length > 3 && (
               <p className="text-[12px] text-[#6B6B6B]">+{parcel.length - 3} weitere Artikel</p>
             )}
           </div>
@@ -255,7 +256,7 @@ function NotShippedDialog({
   items: ApiOrderItem[]
   onClose: () => void
   onConfirmed: (updated: ApiOrder) => void
-  onConflict: () => void
+  onConflict: (message: string) => void
 }) {
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr]               = useState<string | null>(null)
@@ -265,8 +266,9 @@ function NotShippedDialog({
     try {
       onConfirmed(await brandApi.orders.confirmNotShipped(order.id))
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : 'Deine Antwort konnte nicht gespeichert werden.')
-      if (e instanceof FetchError && e.status === 409) onConflict()
+      const msg = e instanceof Error ? e.message : 'Deine Antwort konnte nicht gespeichert werden.'
+      if (e instanceof FetchError && e.status === 409) { onConflict(msg); return }
+      setErr(msg)
     } finally { setSubmitting(false) }
   }
 
@@ -405,6 +407,7 @@ function OrderRow({
   const isPaid     = brandCanShip(order, brandId)
   const isShipped  = status === 'SHIPPED'
   const hasOpenWithdrawal = openWithdrawnItems(order, brandId).length > 0
+  const rowBadge = hasOpenWithdrawal ? 'Storniert (Widerruf)' : notShippedBadge(order, brandId)
   const trackingNumber = mine?.trackingNumber ?? order.trackingNumber ?? null
   // Build the link from THIS brand's own shipment carrier — never assume DHL. Legacy orders with
   // only the order scalar and no per-brand carrier fall back to DHL, the previous behaviour.
@@ -443,7 +446,7 @@ function OrderRow({
         <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
         <TD>
           <StatusBadge status={status} />
-          {hasOpenWithdrawal && <div className="mt-1"><WithdrawnBadge label="Storniert (Widerruf)" /></div>}
+          {rowBadge && <div className="mt-1"><WithdrawnBadge label={rowBadge} /></div>}
         </TD>
         <TD>
           <div className="flex items-center gap-1">
@@ -613,7 +616,7 @@ export default function Fulfillment() {
   const [shipOrder, setShipOrder]   = useState<{ order: ApiOrder; withdrawnItemsShipped: boolean } | null>(null)
   const [notShippedOrder, setNotShipped] = useState<ApiOrder | null>(null)
   const [problemOrder, setProblem]  = useState<ApiOrder | null>(null)
-  const [toast, setToast]           = useState<string | null>(null)
+  const [toast, setToast]           = useState<{ message: string; error: boolean } | null>(null)
   // `/brand/orders` returns the GLOBAL order status; this brand's own progress lives in
   // `order.shipments[]`. We need the brand id to read the right row off a shared order.
   const [brand, setBrand]           = useState<ApiBrandPartner | null>(null)
@@ -641,9 +644,17 @@ export default function Fulfillment() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
-  function showToast(msg: string) {
-    setToast(msg)
-    setTimeout(() => setToast(null), 3000)
+  function showToast(message: string, error = false) {
+    setToast({ message, error })
+    setTimeout(() => setToast(null), error ? 6000 : 3000)
+  }
+
+  // 409: the order changed underneath. Drop the stale dialog and show what the server says.
+  function handleConflict(message: string) {
+    setShipOrder(null)
+    setNotShipped(null)
+    showToast(message, true)
+    load(true)
   }
 
   function handleShipped(updated: ApiOrder) {
@@ -786,7 +797,7 @@ export default function Fulfillment() {
           withdrawnItemsShipped={shipOrder.withdrawnItemsShipped}
           onClose={() => setShipOrder(null)}
           onShipped={handleShipped}
-          onConflict={() => load(true)}
+          onConflict={handleConflict}
         />
       )}
       {notShippedOrder && (
@@ -795,7 +806,7 @@ export default function Fulfillment() {
           items={openWithdrawnItems(notShippedOrder, myBrandId)}
           onClose={() => setNotShipped(null)}
           onConfirmed={handleNotShipped}
-          onConflict={() => load(true)}
+          onConflict={handleConflict}
         />
       )}
       {problemOrder && (
@@ -809,18 +820,21 @@ export default function Fulfillment() {
       {/* Toast */}
       {toast && (
         <div
+          role={toast.error ? 'alert' : 'status'}
           className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-none border"
           style={{
-            background: 'rgba(26,90,60,0.07)',
-            borderColor: 'rgba(26,90,60,0.22)',
-            color: '#1A5A3C',
+            background: toast.error ? '#FBF3F5' : 'rgba(26,90,60,0.07)',
+            borderColor: toast.error ? 'rgba(139,30,63,0.25)' : 'rgba(26,90,60,0.22)',
+            color: toast.error ? '#8B1E3F' : '#1A5A3C',
             fontFamily: 'var(--font-league-spartan)',
             fontSize: 13,
             boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
           }}
         >
-          <Check className="w-3.5 h-3.5 shrink-0" />
-          {toast}
+          {toast.error
+            ? <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" />
+            : <Check className="w-3.5 h-3.5 shrink-0" />}
+          {toast.message}
         </div>
       )}
     </div>

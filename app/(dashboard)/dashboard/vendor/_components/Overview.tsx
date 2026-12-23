@@ -5,8 +5,9 @@ import { brandApi } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, ApiOrder, AdminPayout, ApiBrandPartner } from '@/types/api'
 import {
   ownSkus, ownItems, itemGross, isRevenueOrder, participatesIn,
-  grossProductAmount, refundedAmount, summarise, partnerSettlementAmount, brandOrderStatus,
+  grossProductAmount, refundedAmount, summarise, partnerSettlementAmount,
 } from '@/lib/brandRevenue'
+import { isReadyToShip, openWithdrawnItems } from '@/lib/brandWithdrawal'
 import { groupLowStock } from './lowStock'
 import {
   VPageHeader, VKPIGrid, VKPI, VCard, VAreaChart, HBar,
@@ -73,12 +74,13 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
 
     // Auch diese Zähler nur über die eigenen Bestellungen — sonst zeigt eine Marke Aufgaben an,
     // die zu einer anderen Marke derselben Bestellung gehören. Status pro Marke aus der eigenen
-    // shipments[]-Zeile (brandOrderStatus) — der globale `order.status` kippt bei Multi-Brand-
+    // shipments[]-Zeile (isReadyToShip) — der globale `order.status` kippt bei Multi-Brand-
     // Bestellungen auf PARTIALLY_SHIPPED, sobald eine andere Marke versendet, und die Kachel
     // würde die noch offene eigene Bestellung nicht mehr zählen.
     const ownOrders      = revenueOrders
-    const openOrders     = ownOrders.filter(o => brandOrderStatus(o, brandId) === 'PAID').length
-    const toShip         = ownOrders.filter(o => brandOrderStatus(o, brandId) === 'PAID').slice(0, 3)
+    const readyOrders    = ownOrders.filter(o => isReadyToShip(o, brandId))
+    const openOrders     = readyOrders.length
+    const toShip         = readyOrders.slice(0, 3)
     // Retouren gehören einer Marke, nicht der Bestellung — deshalb über returns[].brandId
     // zählen statt über den Order-Status.
     const pendingReturns = ownOrders.reduce((n, o) =>
@@ -177,12 +179,15 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
                     detail="Ohne eigene Retourenadresse gehen Rücksendungen an deine Geschäftsadresse."
                     action="Einrichten" onClick={() => onNavigate('settings')} />
             )}
-            {toShip.map(o => (
-              <Task key={o.id}
-                    title={`Bestellung ${o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`}`}
-                    detail={`${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
-                    action="Versenden" onClick={() => onNavigate('orders')} />
-            ))}
+            {toShip.map(o => {
+              const withdrawal = openWithdrawnItems(o, brandId).length > 0
+              return (
+                <Task key={o.id}
+                      title={`Bestellung ${o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`}`}
+                      detail={withdrawal ? 'Widerruf: bitte beantworten' : `${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
+                      action={withdrawal ? 'Beantworten' : 'Versenden'} onClick={() => onNavigate('orders')} />
+              )
+            })}
             {lowStock.map(row => (
               <Task key={row.id} title={row.name}
                     detail={[

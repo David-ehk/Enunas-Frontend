@@ -83,12 +83,51 @@ describe('a withdrawal in the brand portal', () => {
     expect(JSON.parse(String(posts()[0][1]?.body))).toEqual({ carrier: 'DHL', trackingNumber: 'T123' })
   })
 
-  it('shows the server message after a 409 and reloads the list', async () => {
+  it.each([
+    ['Nicht versendet', () => fireEvent.click(button('Nicht versendet bestätigen')), 'Nicht versendet bestätigen'],
+    ['Schon versendet', shipWithTracking, 'Versand bestätigen'],
+  ])('closes the "%s" dialog after a 409, shows the message as an error and reloads', async (answer, confirm, submit) => {
     const { loads } = backend(open, () => json({ message: 'Kein offener Widerruf.' }, 409))
+    render(<Fulfillment />)
+    fireEvent.click(await screen.findByRole('button', { name: answer }))
+    confirm()
+    expect((await screen.findByRole('alert')).textContent).toContain('Kein offener Widerruf.')
+    expect(screen.queryByRole('button', { name: submit })).toBeNull()
+    await vi.waitFor(() => expect(loads()).toHaveLength(2))
+  })
+
+  it('keeps the dialog open for any other error', async () => {
+    const { loads } = backend(open, () => json({ message: 'Ungültig.' }, 400))
     render(<Fulfillment />)
     fireEvent.click(await screen.findByRole('button', { name: 'Nicht versendet' }))
     fireEvent.click(button('Nicht versendet bestätigen'))
-    expect(await screen.findByText('Kein offener Widerruf.')).toBeTruthy()
-    await vi.waitFor(() => expect(loads()).toHaveLength(2))
+    expect(await screen.findByText('Ungültig.')).toBeTruthy()
+    expect(button('Nicht versendet bestätigen')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(loads()).toHaveLength(1)
+  })
+
+  it('"Schon versendet" lists every parcel item and marks the withdrawn ones', async () => {
+    backend([
+      item('1', 'Mantel', { withdrawn: true }), item('2', 'Schal'),
+      item('3', 'Hut'), item('4', 'Gürtel', { withdrawn: true }),
+    ])
+    render(<Fulfillment />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Schon versendet' }))
+    for (const name of ['Mantel', 'Schal', 'Hut', 'Gürtel']) {
+      expect(screen.getByText(new RegExp(`${name}\\s+× 1`))).toBeTruthy()
+    }
+    expect(screen.queryByText(/weitere Artikel/)).toBeNull()
+    // one badge in the row, one per withdrawn item in the dialog
+    expect(screen.getAllByText('Storniert (Widerruf)')).toHaveLength(3)
+  })
+
+  it.each([
+    ['Storniert, Erstattung läuft', {}],
+    ['Storniert, erstattet', { cancellationState: 'CANCELLED' as const }],
+  ])('shows "%s" in the collapsed row once nothing is left to ship', async (label, state) => {
+    backend([item('1', 'Mantel', { withdrawn: true, notShippedConfirmed: true, ...state })])
+    render(<Fulfillment />)
+    expect(await screen.findByText(label)).toBeTruthy()
   })
 })

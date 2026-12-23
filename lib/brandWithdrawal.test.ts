@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { ApiOrder, ApiOrderItem } from '@/types/api'
-import { openWithdrawnItems, canShipNormally, isReadyToShip, withdrawnItemLabel, goesIntoParcel } from './brandWithdrawal'
+import { openWithdrawnItems, canShipNormally, isReadyToShip, withdrawnItemLabel, goesIntoParcel, notShippedBadge } from './brandWithdrawal'
 
 const item = (extra: Partial<ApiOrderItem> = {}): ApiOrderItem => ({ id: '1', quantity: 1, ...extra })
 const open = item({ id: 'o', withdrawn: true })
@@ -52,6 +52,28 @@ describe('isReadyToShip ("Versandbereit")', () => {
 
   it('does not count an order whose remaining items are all confirmed as unshipped', () => {
     expect(isReadyToShip(order([confirmed, cancelled]), 7)).toBe(false)
+  })
+})
+
+describe('notShippedBadge (collapsed row)', () => {
+  const refunded = item({ id: 'r', withdrawn: true, notShippedConfirmed: true, cancellationState: 'CANCELLED' })
+
+  it('says the refund is running, or done', () => {
+    expect(notShippedBadge(order([confirmed, cancelled]), 7)).toBe('Storniert, Erstattung läuft')
+    expect(notShippedBadge(order([refunded]), 7)).toBe('Storniert, erstattet')
+    expect(notShippedBadge(order([refunded, confirmed]), 7)).toBe('Storniert, Erstattung läuft')
+  })
+
+  it('stays away while the brand still has something to ship', () => {
+    expect(notShippedBadge(order([confirmed, normal]), 7)).toBeNull()
+  })
+
+  it('stays once the rest of the parcel has left', () => {
+    expect(notShippedBadge(order([confirmed, normal], 'SHIPPED', 'SHIPPED'), 7)).toBe('Storniert, Erstattung läuft')
+  })
+
+  it('is null without a confirmed item', () => {
+    expect(notShippedBadge(order([cancelled]), 7)).toBeNull()
   })
 })
 
