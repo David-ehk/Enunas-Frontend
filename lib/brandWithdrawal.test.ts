@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import type { ApiOrder, ApiOrderItem } from '@/types/api'
-import { openWithdrawnItems, canShipNormally, isReadyToShip, withdrawnItemLabel, goesIntoParcel, notShippedBadge } from './brandWithdrawal'
+import {
+  openWithdrawnItems, canShipNormally, isReadyToShip, withdrawnItemLabel, goesIntoParcel, notShippedBadge, itemReturnStatus,
+} from './brandWithdrawal'
 
 const item = (extra: Partial<ApiOrderItem> = {}): ApiOrderItem => ({ id: '1', quantity: 1, ...extra })
 const open = item({ id: 'o', withdrawn: true })
@@ -96,8 +98,33 @@ describe('withdrawnItemLabel', () => {
     expect(withdrawnItemLabel(confirmed, true)).toBe('Storniert, Erstattung läuft')
   })
 
+  it('follows the return of a shipped item', () => {
+    expect(withdrawnItemLabel(open, true, 'APPROVED')).toBe('Versendet, Rücksendung erwartet')
+    expect(withdrawnItemLabel(open, true, 'RECEIVED')).toBe('Rücksendung erhalten')
+    expect(withdrawnItemLabel(open, true, 'REFUNDED')).toBe('Zurückgegeben, erstattet')
+  })
+
   it('is null when the item was not withdrawn', () => {
     expect(withdrawnItemLabel(normal, false)).toBeNull()
     expect(withdrawnItemLabel(cancelled, false)).toBeNull()
+  })
+})
+
+describe('itemReturnStatus', () => {
+  // The backend sends numeric ids, oldest return first.
+  const returns = [
+    { id: 1, status: 'REFUNDED', orderItemIds: [41] },
+    { id: 2, status: 'RECEIVED', orderItemIds: [41] },
+    { id: 3, status: 'REQUESTED', orderItemIds: [42] },
+  ]
+  const returned = { ...order([]), returns } as unknown as ApiOrder
+
+  it("reads the item's newest return", () => {
+    expect(itemReturnStatus(returned, '41')).toBe('RECEIVED')
+  })
+
+  it('is undefined without a return for the item', () => {
+    expect(itemReturnStatus(returned, '43')).toBeUndefined()
+    expect(itemReturnStatus(order([]), '41')).toBeUndefined()
   })
 })

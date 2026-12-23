@@ -8,6 +8,7 @@ import {
   grossProductAmount, refundedAmount, summarise, partnerSettlementAmount,
 } from '@/lib/brandRevenue'
 import { isReadyToShip, openWithdrawnItems } from '@/lib/brandWithdrawal'
+import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import { groupLowStock } from './lowStock'
 import {
   VPageHeader, VKPIGrid, VKPI, VCard, VAreaChart, HBar,
@@ -184,7 +185,7 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
               return (
                 <Task key={o.id}
                       title={`Bestellung ${o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`}`}
-                      detail={withdrawal ? 'Widerruf: bitte beantworten' : `${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
+                      detail={withdrawal ? withdrawalCopy.brand.answerNeeded : `${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
                       action={withdrawal ? 'Beantworten' : 'Versenden'} onClick={() => onNavigate('orders')} />
               )
             })}

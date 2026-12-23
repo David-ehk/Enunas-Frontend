@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { ApiOrder, ApiOrderItem, ApiBrandPartner } from '@/types/api'
-import { ownShipment, brandOrderStatus, brandCanShip, isReturnStatus, fulfilmentTab } from '@/lib/brandRevenue'
+import { ownShipment, brandOrderStatus, isReturnStatus, fulfilmentTab } from '@/lib/brandRevenue'
 import {
-  brandShipped, openWithdrawnItems, goesIntoParcel, canShipNormally, isReadyToShip, withdrawnItemLabel, notShippedBadge,
+  brandShipped, openWithdrawnItems, goesIntoParcel, canShipNormally, isReadyToShip, withdrawnItemLabel, notShippedBadge, itemReturnStatus,
 } from '@/lib/brandWithdrawal'
 import { FetchError } from '@/lib/api/fetcher'
-import { isItemActive } from '@/lib/orderItemCancellation'
+import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
 import { mergeOrderUpdate } from '@/lib/mergeOrderUpdate'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
@@ -141,7 +141,7 @@ function ShipModal({
                 <div key={item.id} className="flex items-center justify-between text-[13px]">
                   <span className="text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {d.label} {d.variant ? `(${d.variant})` : ''} × {item.quantity}
-                    {withdrawnItemsShipped && item.withdrawn && <span className="ml-2"><WithdrawnBadge label="Storniert (Widerruf)" /></span>}
+                    {withdrawnItemsShipped && item.withdrawn && <span className="ml-2"><WithdrawnBadge label={withdrawalCopy.brand.badge.open} /></span>}
                   </span>
                   <span className="font-medium text-[#0A0A0A]">{fmtEur(d.lineTotal ?? 0)}</span>
                 </div>
@@ -282,10 +282,10 @@ function NotShippedDialog({
       submitting={submitting}
       submitColor="#370E4D"
       onSubmit={submit}
-      onClose={onClose}
+      onClose={submitting ? () => {} : onClose}
     >
       <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-        Du bestätigst, dass diese Artikel nicht versendet wurden. Danach kannst du sie nicht mehr versenden.
+        {withdrawalCopy.brand.confirmNotShipped}
       </p>
       <ul className="space-y-1 text-[13px] text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         {items.map(item => {
@@ -383,31 +383,24 @@ function ProblemModal({
   )
 }
 
+type OrderAction = 'ship' | 'alreadyShipped' | 'notShipped' | 'problem'
+
 // ─── Order row ────────────────────────────────────────────────────────────────
 function OrderRow({
   order,
   brandId,
-  onShip,
-  onShippedAlready,
-  onNotShipped,
-  onProblem,
+  onAction,
 }: {
   order: ApiOrder
   brandId: string | null
-  onShip: (o: ApiOrder) => void
-  onShippedAlready: (o: ApiOrder) => void
-  onNotShipped: (o: ApiOrder) => void
-  onProblem: (o: ApiOrder) => void
+  onAction: (action: OrderAction, order: ApiOrder) => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const mine       = ownShipment(order, brandId)
   const status     = brandOrderStatus(order, brandId)
-  // "Can this brand act?" needs its OWN shipment row to still await dispatch AND the order to
-  // still be live — a cancelled/refunded order keeps a stale AWAITING_SHIPMENT row.
-  const isPaid     = brandCanShip(order, brandId)
   const isShipped  = status === 'SHIPPED'
   const hasOpenWithdrawal = openWithdrawnItems(order, brandId).length > 0
-  const rowBadge = hasOpenWithdrawal ? 'Storniert (Widerruf)' : notShippedBadge(order, brandId)
+  const rowBadge = hasOpenWithdrawal ? withdrawalCopy.brand.badge.open : notShippedBadge(order, brandId)
   const trackingNumber = mine?.trackingNumber ?? order.trackingNumber ?? null
   // Build the link from THIS brand's own shipment carrier — never assume DHL. Legacy orders with
   // only the order scalar and no per-brand carrier fall back to DHL, the previous behaviour.
@@ -453,14 +446,14 @@ function OrderRow({
             {hasOpenWithdrawal && (
               <div className="flex flex-col sm:flex-row gap-1">
                 <button
-                  onClick={() => onNotShipped(order)}
+                  onClick={() => onAction('notShipped', order)}
                   className={`${BTN_ROW} text-white`}
                   style={{ background: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
                 >
                   Nicht versendet
                 </button>
                 <button
-                  onClick={() => onShippedAlready(order)}
+                  onClick={() => onAction('alreadyShipped', order)}
                   className={`${BTN_ROW} border border-[#370E4D] text-[#370E4D] hover:bg-[#F5F5F0]`}
                   style={{ fontFamily: 'var(--font-league-spartan)' }}
                 >
@@ -470,7 +463,7 @@ function OrderRow({
             )}
             {canShipNormally(order, brandId) && (
               <button
-                onClick={() => onShip(order)}
+                onClick={() => onAction('ship', order)}
                 className="flex items-center gap-1.5 h-7 px-3 rounded-none text-[12px] font-medium text-white transition-all duration-150"
                 style={{ background: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
               >
@@ -488,9 +481,9 @@ function OrderRow({
                 <ExternalLink className="w-3 h-3" /> Tracking
               </a>
             )}
-            {(isPaid || isShipped) && (
+            {isReadyToShip(order, brandId) && (
               <button
-                onClick={() => onProblem(order)}
+                onClick={() => onAction('problem', order)}
                 className="h-7 w-7 rounded-none border border-[#E8E8E8] flex items-center justify-center text-[#6B6B6B] hover:border-[#7A5C1E]/25 hover:text-[#7A5C1E] hover:bg-[#7A5C1E]/8 transition-all duration-150"
                 title="Problem melden"
               >
@@ -517,9 +510,9 @@ function OrderRow({
                 <div className="space-y-2">
                   {(order.items ?? []).map(item => {
                     const shipped = brandShipped(order, brandId)
-                    const withdrawnLabel = withdrawnItemLabel(item, shipped)
+                    const withdrawnLabel = withdrawnItemLabel(item, shipped, itemReturnStatus(order, item.id))
                     // Struck through: everything that must not go into a parcel any more.
-                    const active = isItemActive(item) && !(item.withdrawn && (item.notShippedConfirmed || !shipped))
+                    const active = goesIntoParcel(item) && (shipped || !item.withdrawn)
                     const d = describeOrderItem(item)
                     return (
                       <div key={item.id} className="flex items-center gap-2.5 text-[13px]">
@@ -613,9 +606,7 @@ export default function Fulfillment() {
   const [refreshing, setRefreshing] = useState(false)
   const [filter, setFilter]         = useState('ALL')
   const [search, setSearch]         = useState('')
-  const [shipOrder, setShipOrder]   = useState<{ order: ApiOrder; withdrawnItemsShipped: boolean } | null>(null)
-  const [notShippedOrder, setNotShipped] = useState<ApiOrder | null>(null)
-  const [problemOrder, setProblem]  = useState<ApiOrder | null>(null)
+  const [dialog, setDialog]         = useState<{ action: OrderAction; order: ApiOrder } | null>(null)
   const [toast, setToast]           = useState<{ message: string; error: boolean } | null>(null)
   // `/brand/orders` returns the GLOBAL order status; this brand's own progress lives in
   // `order.shipments[]`. We need the brand id to read the right row off a shared order.
@@ -644,33 +635,38 @@ export default function Fulfillment() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
+  // One timer per message: a new message cancels the timer of the one before it.
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), toast.error ? 6000 : 3000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
   function showToast(message: string, error = false) {
     setToast({ message, error })
-    setTimeout(() => setToast(null), error ? 6000 : 3000)
+  }
+
+  // Closes only the dialog this handler was made for: an answer that arrives late must not close
+  // another one that was opened in the meantime.
+  function closeDialog() {
+    setDialog(current => current === dialog ? null : current)
   }
 
   // 409: the order changed underneath. Drop the stale dialog and show what the server says.
   function handleConflict(message: string) {
-    setShipOrder(null)
-    setNotShipped(null)
+    closeDialog()
     showToast(message, true)
     load(true)
   }
 
-  function handleShipped(updated: ApiOrder) {
+  function handleUpdated(updated: ApiOrder, message: string) {
     setOrders(prev => prev.map(o => o.id === updated.id ? mergeOrderUpdate(o, updated) : o))
-    setShipOrder(null)
-    showToast('Versand erfolgreich bestätigt!')
-  }
-
-  function handleNotShipped(updated: ApiOrder) {
-    setOrders(prev => prev.map(o => o.id === updated.id ? mergeOrderUpdate(o, updated) : o))
-    setNotShipped(null)
-    showToast('Danke, wir kümmern uns um die Erstattung.')
+    closeDialog()
+    showToast(message)
   }
 
   function handleProblemReported() {
-    setProblem(null)
+    closeDialog()
     showToast('Problem wurde gemeldet. Unser Team kümmert sich darum.')
   }
 
@@ -759,10 +755,7 @@ export default function Fulfillment() {
                   key={order.id}
                   order={order}
                   brandId={myBrandId}
-                  onShip={o => setShipOrder({ order: o, withdrawnItemsShipped: false })}
-                  onShippedAlready={o => setShipOrder({ order: o, withdrawnItemsShipped: true })}
-                  onNotShipped={setNotShipped}
-                  onProblem={setProblem}
+                  onAction={(action, o) => setDialog({ action, order: o })}
                 />
               ))}
             </tbody>
@@ -791,28 +784,28 @@ export default function Fulfillment() {
       </div>
 
       {/* Modals */}
-      {shipOrder && (
+      {(dialog?.action === 'ship' || dialog?.action === 'alreadyShipped') && (
         <ShipModal
-          order={shipOrder.order}
-          withdrawnItemsShipped={shipOrder.withdrawnItemsShipped}
-          onClose={() => setShipOrder(null)}
-          onShipped={handleShipped}
+          order={dialog.order}
+          withdrawnItemsShipped={dialog.action === 'alreadyShipped'}
+          onClose={closeDialog}
+          onShipped={updated => handleUpdated(updated, 'Versand erfolgreich bestätigt!')}
           onConflict={handleConflict}
         />
       )}
-      {notShippedOrder && (
+      {dialog?.action === 'notShipped' && (
         <NotShippedDialog
-          order={notShippedOrder}
-          items={openWithdrawnItems(notShippedOrder, myBrandId)}
-          onClose={() => setNotShipped(null)}
-          onConfirmed={handleNotShipped}
+          order={dialog.order}
+          items={openWithdrawnItems(dialog.order, myBrandId)}
+          onClose={closeDialog}
+          onConfirmed={updated => handleUpdated(updated, withdrawalCopy.brand.notShippedSaved)}
           onConflict={handleConflict}
         />
       )}
-      {problemOrder && (
+      {dialog?.action === 'problem' && (
         <ProblemModal
-          order={problemOrder}
-          onClose={() => setProblem(null)}
+          order={dialog.order}
+          onClose={closeDialog}
           onReported={handleProblemReported}
         />
       )}

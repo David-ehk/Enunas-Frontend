@@ -1,25 +1,25 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
 import Fulfillment from './Fulfillment'
 import type { ApiOrderItem } from '@/types/api'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 const item = (id: string, productName: string, extra: Partial<ApiOrderItem> = {}) =>
   ({ id, productName, quantity: 1, lineTotal: 10, ...extra })
 
-const order = (items: object[]) => ({
+const order = (items: object[], extra: object = {}) => ({
   id: '9', orderNumber: 'EN-9', status: 'PAID', createdAt: '2026-12-20T10:00:00Z', total: 20, items,
-  shipments: [{ brandId: 7, status: 'AWAITING_SHIPMENT' }],
+  shipments: [{ brandId: 7, status: 'AWAITING_SHIPMENT' }], ...extra,
 })
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 /** Serves the list and the brand; `post` answers every POST. */
-function backend(items: object[], post = () => json(order(items))) {
+function backend(items: object[], post: () => Response | Promise<Response> = () => json(order(items)), extra: object = {}) {
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') return post()
-    return url.includes('/brandpartner/me') ? json({ id: 7 }) : json([order(items)])
+    return url.includes('/brandpartner/me') ? json({ id: 7 }) : json([order(items, extra)])
   })
   vi.stubGlobal('fetch', fetch)
   const posts = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
@@ -129,5 +129,88 @@ describe('a withdrawal in the brand portal', () => {
     backend([item('1', 'Mantel', { withdrawn: true, notShippedConfirmed: true, ...state })])
     render(<Fulfillment />)
     expect(await screen.findByText(label)).toBeTruthy()
+  })
+
+  it('says that the return arrived once the brand has received it', async () => {
+    backend([item('1', 'Mantel', { withdrawn: true })], undefined, {
+      status: 'RETURN_RECEIVED', shipments: [{ brandId: 7, status: 'SHIPPED' }],
+      returns: [{ id: 1, status: 'RECEIVED', orderItemIds: [1] }],
+    })
+    render(<Fulfillment />)
+    const row = (await screen.findByText('EN-9')).closest('tr')!
+    fireEvent.click([...row.querySelectorAll('button')].at(-1)!)
+    expect(screen.getByText('Rücksendung erhalten')).toBeTruthy()
+    expect(screen.queryByText('Versendet, Rücksendung erwartet')).toBeNull()
+  })
+
+  it('keeps the "Nicht versendet" dialog open while saving, so a failure stays visible', async () => {
+    let answer!: (response: Response) => void
+    backend(open, () => new Promise<Response>(resolve => { answer = resolve }))
+    render(<Fulfillment />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Nicht versendet' }))
+    fireEvent.click(button('Nicht versendet bestätigen'))
+    fireEvent.click(button('Abbrechen'))
+    expect(screen.getByText('Wird gespeichert…')).toBeTruthy()
+
+    answer(json({ message: 'Ungültig.' }, 400))
+    expect(await screen.findByText('Ungültig.')).toBeTruthy()
+    fireEvent.click(button('Abbrechen'))
+    expect(screen.queryByText('Ungültig.')).toBeNull()
+  })
+})
+
+describe('"Problem melden"', () => {
+  const shipped = { status: 'SHIPPED', shipments: [{ brandId: 7, status: 'SHIPPED' }] }
+
+  it.each([
+    ['is offered while something can be shipped', [item('1', 'Mantel')], {}, true],
+    ['is offered while a withdrawal is unanswered', [item('1', 'Mantel', { withdrawn: true })], {}, true],
+    ['is hidden when every item was confirmed as not shipped', [item('1', 'Mantel', { withdrawn: true, notShippedConfirmed: true })], {}, false],
+    ['is hidden once the brand has shipped', [item('1', 'Mantel')], shipped, false],
+  ])('%s', async (_, items, extra, offered) => {
+    backend(items, undefined, extra)
+    render(<Fulfillment />)
+    await screen.findByText('EN-9')
+    expect(screen.queryAllByTitle('Problem melden')).toHaveLength(offered ? 1 : 0)
+  })
+})
+
+describe('messages and dialogs of two actions in a row', () => {
+  const open = [item('1', 'Mantel', { withdrawn: true })]
+
+  async function reportProblem() {
+    fireEvent.click(await screen.findByTitle('Problem melden'))
+    fireEvent.change(screen.getByPlaceholderText(/Paket wurde/), { target: { value: 'Adresse falsch' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Problem melden' }).at(-1)!) // the first one is the row icon
+  }
+
+  it('shows the second message for its full time', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const post = vi.fn(() => json({ message: 'Kein offener Widerruf.' }, 409)).mockReturnValueOnce(json(order(open)))
+    backend(open, post)
+    render(<Fulfillment />)
+    await reportProblem()
+    await screen.findByText(/Problem wurde gemeldet/)
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+
+    fireEvent.click(button('Nicht versendet'))
+    fireEvent.click(button('Nicht versendet bestätigen'))
+    await screen.findByRole('alert')
+    await act(() => vi.advanceTimersByTimeAsync(2000)) // the first message's 3 s are over
+    expect(screen.getByRole('alert').textContent).toContain('Kein offener Widerruf.')
+    await act(() => vi.advanceTimersByTimeAsync(4100))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a late answer does not close the dialog that was opened meanwhile', async () => {
+    let answer!: (response: Response) => void
+    backend(open, () => new Promise<Response>(resolve => { answer = resolve }))
+    render(<Fulfillment />)
+    await reportProblem()
+    fireEvent.click(button('Abbrechen'))
+    fireEvent.click(button('Schon versendet'))
+    answer(json(order(open)))
+    await screen.findByText(/Problem wurde gemeldet/)
+    expect(button('Versand bestätigen')).toBeTruthy()
   })
 })

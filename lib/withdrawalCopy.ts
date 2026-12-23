@@ -48,6 +48,19 @@ export const withdrawalCopy = {
     tooMany: 'Zu viele Versuche, bitte später erneut.',
     generic: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   },
+  brand: {
+    badge: {
+      open: 'Storniert (Widerruf)',
+      refundRunning: 'Storniert, Erstattung läuft',
+      refunded: 'Storniert, erstattet',
+      returnExpected: 'Versendet, Rücksendung erwartet',
+      returnReceived: 'Rücksendung erhalten',
+      returnRefunded: 'Zurückgegeben, erstattet',
+    },
+    confirmNotShipped: 'Du bestätigst, dass diese Artikel nicht versendet wurden. Danach kannst du sie nicht mehr versenden.',
+    notShippedSaved: 'Danke, wir kümmern uns um die Erstattung.',
+    answerNeeded: 'Widerruf: bitte beantworten',
+  },
   admin: {
     refunded: 'erstattet',
     // {date} is replaced with the formatted refund deadline.
