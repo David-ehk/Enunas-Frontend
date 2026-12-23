@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import Fulfillment from './Fulfillment'
 import type { ApiOrderItem } from '@/types/api'
 
@@ -244,5 +244,56 @@ describe('messages and dialogs of two actions in a row', () => {
     answer(json(order(open)))
     await screen.findByText(/Problem wurde gemeldet/)
     expect(button('Versand bestätigen')).toBeTruthy()
+  })
+})
+
+describe('a dialog replaced by the same dialog for another order', () => {
+  /** Two orders with the same items, EN-9 and EN-10. `answer` settles the pending POST. */
+  function twoOrders(items: object[]) {
+    let answer!: (response: Response) => void
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return new Promise<Response>(resolve => { answer = resolve })
+      return url.includes('/brandpartner/me')
+        ? json({ id: 7 })
+        : json([order(items), order(items, { id: '10', orderNumber: 'EN-10' })])
+    }))
+    render(<Fulfillment />)
+    return { answer: (response: Response) => answer(response) }
+  }
+
+  /** The row button of an order; behind a saving dialog it is still reachable by keyboard. */
+  const rowButton = async (orderNumber: string, name: string) =>
+    within((await screen.findByText(orderNumber)).closest('tr')!).getByRole('button', { name })
+
+  const dialogText = () => button('Abbrechen').closest('.fixed')!.textContent
+
+  it.each([
+    ['Versenden', shipWithTracking, /1Z999/, 'Versand erfolgreich bestätigt!'],
+    ['Problem melden', () => {
+      fireEvent.change(screen.getByPlaceholderText(/Paket wurde/), { target: { value: 'Adresse falsch' } })
+      fireEvent.click(screen.getAllByRole('button', { name: 'Problem melden' }).at(-1)!)
+    }, /Paket wurde/, /Problem wurde gemeldet/],
+  ])('"%s" does not carry the typed text over', async (action, fillAndSubmit, field, saved) => {
+    const { answer } = twoOrders([item('1', 'Mantel')])
+    fireEvent.click(await rowButton('EN-9', action))
+    fillAndSubmit()
+    fireEvent.click(await rowButton('EN-10', action))
+    answer(json(order([item('1', 'Mantel')])))
+    await screen.findByText(saved)
+
+    expect(dialogText()).toContain('EN-10')
+    expect(screen.getByPlaceholderText<HTMLInputElement>(field).value).toBe('')
+  })
+
+  it('"Nicht versendet" is neither locked by the other order nor shows its error', async () => {
+    const { answer } = twoOrders([item('1', 'Mantel', { withdrawn: true })])
+    fireEvent.click(await rowButton('EN-9', 'Nicht versendet'))
+    fireEvent.click(button('Nicht versendet bestätigen'))
+    fireEvent.click(await rowButton('EN-10', 'Nicht versendet'))
+    expect(dialogText()).toContain('EN-10')
+    expect(dialogText()).not.toContain('Wird gespeichert…')
+
+    await act(async () => { answer(json({ message: 'Ungültig.' }, 400)); await new Promise(r => setTimeout(r, 50)) })
+    expect(screen.queryByText('Ungültig.')).toBeNull()
   })
 })

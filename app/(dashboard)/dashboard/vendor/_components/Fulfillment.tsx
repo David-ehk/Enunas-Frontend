@@ -790,6 +790,7 @@ export default function Fulfillment() {
       {/* Modals */}
       {(dialog?.action === 'ship' || dialog?.action === 'alreadyShipped') && (
         <ShipModal
+          key={dialog.order.id}
           order={dialog.order}
           withdrawnItemsShipped={dialog.action === 'alreadyShipped'}
           onClose={closeDialog}
@@ -799,6 +800,7 @@ export default function Fulfillment() {
       )}
       {dialog?.action === 'notShipped' && (
         <NotShippedDialog
+          key={dialog.order.id}
           order={dialog.order}
           items={openWithdrawnItems(dialog.order, myBrandId)}
           onClose={closeDialog}
@@ -808,6 +810,7 @@ export default function Fulfillment() {
       )}
       {dialog?.action === 'problem' && (
         <ProblemModal
+          key={dialog.order.id}
           order={dialog.order}
           onClose={closeDialog}
           onReported={handleProblemReported}
