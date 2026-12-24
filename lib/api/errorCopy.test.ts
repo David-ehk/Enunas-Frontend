@@ -98,16 +98,19 @@ describe('brandVerifyErrorMessage', () => {
 
 describe('account messages are German whatever the backend says', () => {
   it('sign-up', () => {
-    expect(signupErrorMessage(409)).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.')
-    expect(signupErrorMessage(400)).toBe('Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.')
-    expect(signupErrorMessage(undefined)).toBe('Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.')
+    expect(signupErrorMessage(400, 'Email already registered')).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.')
+    expect(signupErrorMessage(400, 'password: Password must be at least 8 characters')).toBe('Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.')
+    expect(signupErrorMessage(undefined, undefined)).toBe('Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.')
   })
   it('password change', () => {
     expect(passwordChangeErrorMessage(400)).toBe('Das aktuelle Passwort stimmt nicht oder das neue ist nicht erlaubt.')
     expect(passwordChangeErrorMessage(500)).toBe('Das Passwort konnte nicht geändert werden. Bitte versuche es später erneut.')
   })
   it('brand application', () => {
-    expect(brandApplyErrorMessage(409)).toBe('Zu dieser E-Mail oder Marke gibt es schon eine Bewerbung.')
-    expect(brandApplyErrorMessage(400)).toBe('Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.')
+    expect(brandApplyErrorMessage(400, 'Email already registered')).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte nehmen Sie eine andere E-Mail oder loggen Sie sich ein.')
+    const nameTaken = 'Diesen Markennamen gibt es schon oder er ist nicht möglich. Bitte wählen Sie einen anderen Namen.'
+    expect(brandApplyErrorMessage(400, 'Brand name already taken: Acme')).toBe(nameTaken)
+    expect(brandApplyErrorMessage(400, 'Brand name produces an invalid or already-taken URL slug. Please choose a different brand name.')).toBe(nameTaken)
+    expect(brandApplyErrorMessage(400, 'websiteUrl: must be a valid URL')).toBe('Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.')
   })
 })

@@ -171,9 +171,12 @@ export function brandVerifyErrorMessage(status: number): string {
   }
 }
 
+// Sign-up and brand application answer 400 for a taken e-mail or name too; only the text tells them apart.
+const EMAIL_TAKEN = 'Email already registered'
+
 /** Customer sign-up (POST /auth/signup). */
-export function signupErrorMessage(status: number | undefined): string {
-  if (status === 409) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.'
+export function signupErrorMessage(status: number | undefined, serverMessage: string | undefined): string {
+  if (serverMessage === EMAIL_TAKEN) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.'
   if (status === 400) return 'Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.'
   return 'Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.'
 }
@@ -186,8 +189,10 @@ export function passwordChangeErrorMessage(status: number | undefined): string {
 }
 
 /** Brand application (POST /brandpartner/apply). That page says "Sie". */
-export function brandApplyErrorMessage(status: number): string {
-  if (status === 409) return 'Zu dieser E-Mail oder Marke gibt es schon eine Bewerbung.'
+export function brandApplyErrorMessage(status: number, serverMessage: string | undefined): string {
+  if (serverMessage === EMAIL_TAKEN) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte nehmen Sie eine andere E-Mail oder loggen Sie sich ein.'
+  // "Brand name already taken: X" and "Brand name produces an invalid or already-taken URL slug. …"
+  if (serverMessage?.startsWith('Brand name ')) return 'Diesen Markennamen gibt es schon oder er ist nicht möglich. Bitte wählen Sie einen anderen Namen.'
   if (status === 400) return 'Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.'
   return 'Die Bewerbung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.'
 }

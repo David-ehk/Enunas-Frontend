@@ -77,7 +77,8 @@ function AuthGate({ onSuccess }: { onSuccess: () => void }) {
       await refreshUser()
       onSuccess()
     } catch (err: unknown) {
-      setError(signupErrorMessage(err instanceof FetchError ? err.status : undefined))
+      const failure = err instanceof FetchError ? err : undefined
+      setError(signupErrorMessage(failure?.status, failure?.serverMessage))
     } finally {
       setSubmitting(false)
     }

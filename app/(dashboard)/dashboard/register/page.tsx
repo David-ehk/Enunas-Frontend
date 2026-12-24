@@ -88,7 +88,7 @@ export default function RegisterPage() {
     } catch (err: unknown) {
       if (err instanceof FetchError) {
         applyServerError(err)
-        setError(brandApplyErrorMessage(err.status))
+        setError(brandApplyErrorMessage(err.status, err.serverMessage))
       } else {
         setError('Unbekannter Fehler. Bitte erneut versuchen.')
       }
