@@ -75,3 +75,16 @@ it('does not show a product as unsold when the orders could not be loaded', asyn
   const row = within((await screen.findByText('Jacke Eins')).closest('tr')!)
   expect(row.getByText('nicht verfügbar')).toBeTruthy()
 })
+
+it('says that a product the admin hid also has to be reactivated when its brand is blocked', async () => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([{ id: 7, status: 'SUSPENDED' }] as unknown as AdminBrand[])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 1, name: 'Jacke Eins', brandName: 'Acme', brandId: 7, status: 'SUSPENDED', createdAt: '2026-12-01T10:00:00' },
+    { id: 2, name: 'Hose Zwei', brandName: 'Acme', brandId: 7, status: 'ACTIVE', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  render(<Products orders={[]} />)
+  const hint = 'Danach auch das Produkt reaktivieren.'
+  expect(await within((await screen.findByText('Jacke Eins')).closest('tr')!).findByText(hint)).toBeTruthy()
+  expect(within(screen.getByText('Hose Zwei').closest('tr')!).queryByText(hint)).toBeNull()
+})

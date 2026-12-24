@@ -24,7 +24,12 @@ export default function ProductStatusCell({ product, brandStatuses }: { product:
   return (
     <TD>
       <StatusBadge status={product.status} />
-      {blocked && <p className="mt-1 max-w-[180px] text-[12px] leading-snug text-[#7A5C1E]">{`${blocked}, erst nach Freigabe der Marke sichtbar`}</p>}
+      {blocked && (
+        <div className="mt-1 max-w-[180px] text-[12px] leading-snug text-[#7A5C1E]">
+          <p>{`${blocked}, erst nach Freigabe der Marke sichtbar`}</p>
+          {tab === 'SUSPENDED' && <p>Danach auch das Produkt reaktivieren.</p>}
+        </div>
+      )}
     </TD>
   )
 }
