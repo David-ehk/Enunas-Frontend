@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { validateImageFile, uploadFileToS3, UploadValidationError } from '@/lib/api/upload'
-import { shrinkImage } from '@/lib/shrinkImage'
+import { shrinkImage, type ShrinkTarget } from '@/lib/shrinkImage'
 import type { MediaUploadUrlResponse } from '@/lib/api/modules/brandApi'
 
 interface ImageDropzoneProps {
@@ -15,8 +15,8 @@ interface ImageDropzoneProps {
   hint?: string
   currentUrl?: string | null
   maxSizeMB: number
-  /** Shrinks the picked image to this longest edge (px) before the upload. Absent: uploaded as it is. */
-  shrinkToEdge?: number
+  /** Shrinks the picked image to this before the upload. Absent: uploaded as it is. */
+  shrinkTo?: ShrinkTarget
   // Tailwind aspect-ratio class for the drop area, e.g. 'aspect-square', 'aspect-[21/9]'.
   aspect?: string
   getUploadUrl: (contentType: string, contentLength: number) => Promise<MediaUploadUrlResponse>
@@ -28,7 +28,7 @@ interface ImageDropzoneProps {
 }
 
 export default function ImageDropzone({
-  label, hideLabel = false, hint, currentUrl, maxSizeMB, shrinkToEdge, aspect = 'aspect-square', getUploadUrl, onUploaded, disabled = false,
+  label, hideLabel = false, hint, currentUrl, maxSizeMB, shrinkTo, aspect = 'aspect-square', getUploadUrl, onUploaded, disabled = false,
 }: ImageDropzoneProps) {
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -47,7 +47,7 @@ export default function ImageDropzone({
     }
     setUploading(true)
     try {
-      const image = shrinkToEdge ? await shrinkImage(file, shrinkToEdge) : file
+      const image = shrinkTo ? await shrinkImage(file, shrinkTo) : file
       const presign = await getUploadUrl(image.type, image.size)
       await uploadFileToS3(image, presign)
       await onUploaded(presign.key)

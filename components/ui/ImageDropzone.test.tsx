@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import ImageDropzone from './ImageDropzone'
-import { shrinkImage } from '@/lib/shrinkImage'
+import { shrinkImage, type ShrinkTarget } from '@/lib/shrinkImage'
 import { uploadFileToS3 } from '@/lib/api/upload'
 
 vi.mock('@/lib/shrinkImage', () => ({ shrinkImage: vi.fn() }))
@@ -13,7 +13,9 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const photo = new File(['a big photo'], 'foto.png', { type: 'image/png' })
 
-function drop(props: { shrinkToEdge?: number }) {
+const target: ShrinkTarget = { longestEdge: 800, maxOriginalBytes: 5 }
+
+function drop(props: { shrinkTo?: ShrinkTarget }) {
   const getUploadUrl = vi.fn().mockResolvedValue({ key: 'k', uploadUrl: 'u', requiredHeaders: {} })
   const { container } = render(
     <ImageDropzone label="Logo" maxSizeMB={5} getUploadUrl={getUploadUrl} onUploaded={async () => {}} {...props} />,
@@ -26,9 +28,9 @@ describe('ImageDropzone', () => {
   it('uploads the shrunk image, with its own type and size', async () => {
     const small = new Blob(['small'], { type: 'image/webp' })
     vi.mocked(shrinkImage).mockResolvedValue(small)
-    const getUploadUrl = drop({ shrinkToEdge: 800 })
+    const getUploadUrl = drop({ shrinkTo: target })
     await waitFor(() => expect(uploadFileToS3).toHaveBeenCalledWith(small, expect.anything()))
-    expect(shrinkImage).toHaveBeenCalledWith(photo, 800)
+    expect(shrinkImage).toHaveBeenCalledWith(photo, target)
     expect(getUploadUrl).toHaveBeenCalledWith('image/webp', 5)
   })
 

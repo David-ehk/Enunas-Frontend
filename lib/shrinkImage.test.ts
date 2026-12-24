@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { shrinkImage, fitWithin, hasTransparency, MAX_SHRUNK_BYTES, type ReadableImage } from './shrinkImage'
+import { shrinkImage, BRAND_LOGO, BRAND_HERO, fitWithin, hasTransparency, MAX_SHRUNK_BYTES, type ReadableImage } from './shrinkImage'
 
 const KB = 1024
 const blob = (bytes: number, type: string) => Object.defineProperty(new Blob([], { type }), 'size', { value: bytes })
@@ -38,7 +38,7 @@ describe('hasTransparency', () => {
 describe('shrinkImage', () => {
   it('scales a big photo to the longest edge', async () => {
     const photo = image(4000, 3000)
-    const out = await shrinkImage(file(5000 * KB), 2560, async () => photo)
+    const out = await shrinkImage(file(5000 * KB), BRAND_HERO, async () => photo)
     expect(out.type).toBe('image/jpeg')
     expect(out.size).toBeLessThanOrEqual(MAX_SHRUNK_BYTES)
     expect(photo.encode.mock.calls[0][0]).toEqual({ width: 2560, height: 1920 })
@@ -47,18 +47,18 @@ describe('shrinkImage', () => {
   it('uploads a file that is already small enough untouched', async () => {
     const small = image(700, 700)
     const original = file(80 * KB, 'image/png')
-    expect(await shrinkImage(original, 800, async () => small)).toBe(original)
+    expect(await shrinkImage(original, BRAND_LOGO, async () => small)).toBe(original)
     expect(small.encode).not.toHaveBeenCalled()
   })
 
   it('uploads the original when the shrunk file would be bigger', async () => {
     const original = file(40 * KB)
-    expect(await shrinkImage(original, 800, async () => image(1000, 1000))).toBe(original)
+    expect(await shrinkImage(original, BRAND_LOGO, async () => image(1000, 1000))).toBe(original)
   })
 
   it('lowers the quality before the size', async () => {
     const photo = image(2560, 1920, { bytesPerPixel: 0.28 })
-    const out = await shrinkImage(file(5000 * KB), 2560, async () => photo)
+    const out = await shrinkImage(file(5000 * KB), BRAND_HERO, async () => photo)
     expect(out.size).toBeLessThanOrEqual(MAX_SHRUNK_BYTES)
     expect(photo.encode.mock.calls.length).toBeGreaterThan(1)
     expect(new Set(photo.encode.mock.calls.map(([size]) => size.width))).toEqual(new Set([2560]))
@@ -66,28 +66,37 @@ describe('shrinkImage', () => {
 
   it('lowers the size when quality alone is not enough', async () => {
     const photo = image(2560, 1920, { bytesPerPixel: 1 })
-    const out = await shrinkImage(file(9000 * KB), 2560, async () => photo)
+    const out = await shrinkImage(file(9000 * KB), BRAND_HERO, async () => photo)
     expect(out.size).toBeLessThanOrEqual(MAX_SHRUNK_BYTES)
     expect(photo.encode.mock.lastCall![0].width).toBeLessThan(2560)
   })
 
   it('writes WebP for a PNG where the browser can', async () => {
-    const out = await shrinkImage(file(3000 * KB, 'image/png'), 800, async () => image(2000, 2000, { transparent: true }))
+    const out = await shrinkImage(file(3000 * KB, 'image/png'), BRAND_LOGO, async () => image(2000, 2000, { transparent: true }))
     expect(out.type).toBe('image/webp')
   })
 
   it('keeps transparency in a browser that cannot write WebP, by staying with PNG', async () => {
-    const out = await shrinkImage(file(3000 * KB, 'image/webp'), 800, async () => image(2000, 2000, { writesWebp: false, transparent: true }))
+    const out = await shrinkImage(file(3000 * KB, 'image/webp'), BRAND_LOGO, async () => image(2000, 2000, { writesWebp: false, transparent: true }))
     expect(out.type).toBe('image/png')
   })
 
   it('writes JPEG there when nothing is transparent', async () => {
-    const out = await shrinkImage(file(3000 * KB, 'image/png'), 800, async () => image(2000, 2000, { writesWebp: false }))
+    const out = await shrinkImage(file(3000 * KB, 'image/png'), BRAND_LOGO, async () => image(2000, 2000, { writesWebp: false }))
     expect(out.type).toBe('image/jpeg')
   })
 
-  it('says clearly in German when the image cannot be read', async () => {
-    await expect(shrinkImage(file(3000 * KB), 800, async () => { throw new Error('decode') }))
+  it('uploads an image this browser cannot read as it is, when the backend takes that size', async () => {
+    const unreadable = async () => { throw new Error('decode') }
+    const logo = file(5 * 1024 * KB)
+    const hero = file(10 * 1024 * KB)
+    expect(await shrinkImage(logo, BRAND_LOGO, unreadable)).toBe(logo)
+    expect(await shrinkImage(hero, BRAND_HERO, unreadable)).toBe(hero)
+    await expect(shrinkImage(hero, BRAND_LOGO, unreadable)).rejects.toThrow('Dieses Bild können wir nicht lesen.')
+  })
+
+  it('says clearly in German when the image cannot be read and is too big as it is', async () => {
+    await expect(shrinkImage(file(6000 * KB), BRAND_LOGO, async () => { throw new Error('decode') }))
       .rejects.toThrow('Dieses Bild können wir nicht lesen. Speichere es neu als JPG oder PNG und versuch es noch einmal.')
   })
 })

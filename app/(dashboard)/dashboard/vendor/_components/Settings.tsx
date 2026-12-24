@@ -8,7 +8,7 @@ import type { ApiBrandPartner } from '@/types/api'
 import { StatusBadge, SectionCard, fmt } from '../../admin/_components/shared'
 import { VPageHeader } from './vshared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
-import { BRAND_HERO_EDGE, BRAND_LOGO_EDGE, MAX_PICKED_IMAGE_MB } from '@/lib/shrinkImage'
+import { BRAND_HERO, BRAND_LOGO, MAX_PICKED_IMAGE_MB } from '@/lib/shrinkImage'
 import { Check, Info } from 'lucide-react'
 import { SafetyFields } from '../../_shared/SafetyFields'
 import { safetyFromBrand, companyAsManufacturer, safetyFieldLabel } from '@/lib/productSafetyForm'
@@ -425,7 +425,7 @@ export default function SettingsTab({
               hint="JPG, PNG, WebP · wird automatisch verkleinert"
               currentUrl={brand?.logoUrl}
               maxSizeMB={MAX_PICKED_IMAGE_MB}
-              shrinkToEdge={BRAND_LOGO_EDGE}
+              shrinkTo={BRAND_LOGO}
               aspect="aspect-square"
               getUploadUrl={(contentType, contentLength) => brandApi.media.getUploadUrl('BRAND_LOGO', contentType, contentLength)}
               onUploaded={uploadLogo}
@@ -435,7 +435,7 @@ export default function SettingsTab({
               hint="JPG, PNG, WebP · wird automatisch verkleinert"
               currentUrl={brand?.heroImageUrl}
               maxSizeMB={MAX_PICKED_IMAGE_MB}
-              shrinkToEdge={BRAND_HERO_EDGE}
+              shrinkTo={BRAND_HERO}
               aspect="aspect-[16/10]"
               getUploadUrl={(contentType, contentLength) => brandApi.media.getUploadUrl('BRAND_HERO', contentType, contentLength)}
               onUploaded={uploadHero}

@@ -1,7 +1,14 @@
 import { UploadValidationError } from '@/lib/api/upload'
 
-export const BRAND_LOGO_EDGE = 800
-export const BRAND_HERO_EDGE = 2560
+export interface ShrinkTarget {
+  /** Pixels. */
+  longestEdge: number
+  /** What the backend takes, for an image this browser cannot shrink. */
+  maxOriginalBytes: number
+}
+
+export const BRAND_LOGO: ShrinkTarget = { longestEdge: 800, maxOriginalBytes: 5 * 1024 * 1024 }
+export const BRAND_HERO: ShrinkTarget = { longestEdge: 2560, maxOriginalBytes: 10 * 1024 * 1024 }
 export const MAX_SHRUNK_BYTES = 1024 * 1024
 /** What a brand may pick for logo and hero: any normal photo, it is shrunk before the upload. */
 export const MAX_PICKED_IMAGE_MB = 30
@@ -37,10 +44,13 @@ async function outputTypeFor(inputType: string, image: ReadableImage): Promise<O
   return image.isTransparent() ? 'image/png' : 'image/jpeg'
 }
 
-/** The image with its longest edge at most `longestEdge` and at most 1 MB; the file itself if it already is. */
+/**
+ * The image with its longest edge at most `longestEdge` and at most 1 MB. The file itself if it already is,
+ * or if it cannot be shrunk here but the backend takes it.
+ */
 export async function shrinkImage(
   file: File,
-  longestEdge: number,
+  { longestEdge, maxOriginalBytes }: ShrinkTarget,
   read: (file: File) => Promise<ReadableImage> = readInBrowser,
 ): Promise<Blob> {
   try {
@@ -57,7 +67,8 @@ export async function shrinkImage(
         return shrunk.size < file.size ? shrunk : file
       }
     }
-  } catch { /* reported below, like an image that never gets small enough */ }
+  } catch { /* handled below, like an image that never gets small enough */ }
+  if (file.size <= maxOriginalBytes) return file
   throw new UploadValidationError('Dieses Bild können wir nicht lesen. Speichere es neu als JPG oder PNG und versuch es noch einmal.')
 }
 
@@ -87,7 +98,7 @@ async function readInBrowser(file: File): Promise<ReadableImage> {
     width: img.naturalWidth,
     height: img.naturalHeight,
     isTransparent() {
-      const { width, height } = fitWithin({ width: img.naturalWidth, height: img.naturalHeight }, BRAND_LOGO_EDGE)
+      const { width, height } = fitWithin({ width: img.naturalWidth, height: img.naturalHeight }, BRAND_LOGO.longestEdge)
       return hasTransparency(draw({ width, height }).ctx.getImageData(0, 0, width, height).data)
     },
     encode: (size, type, quality) => new Promise((resolve, reject) => {
