@@ -20,11 +20,11 @@ import {
   takePendingCheckout,
   wasCartEmptied,
 } from '@/lib/paymentOutcome'
+import { unconfirmedView } from './unconfirmedView'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { shippingAddressLines } from '@/lib/orderAddress'
 import { itemGross } from '@/lib/brandRevenue'
 import { formatEuro } from '@/lib/format'
-import { SERVICE_FACTS } from '@/app/constants'
 import { checkPendingPayment } from '@/lib/paymentCheck'
 import { accountOrderHref } from '@/lib/account'
 
@@ -287,23 +287,10 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     const stillChecking = outcome === null || (outcome === 'processing' && !pollExhausted)
     // With an emptied cart there is nothing to go back to.
     const cartEmptied = chargedPending || wasCartEmptied(offerOrderNumber)
-    const heading =
-      stillChecking ? 'Zahlung wird geprüft…'
-      : chargedPending ? 'Bestellung eingegangen.'
-      : outcome === 'awaiting-transfer' ? 'Wir warten auf deine Überweisung.'
-      : outcome === 'failed' ? 'Zahlung nicht abgeschlossen.'
-      : outcome === 'refunded' ? 'Bestellung storniert'
-      : outcome === 'processing' ? 'Zahlung noch nicht bestätigt.'
-      : 'Status nicht verfügbar.'
-    const body =
-      stillChecking ? 'Einen Moment bitte — wir warten auf die Bestätigung deiner Zahlung.'
-      : chargedPending ? 'Wir bestätigen noch deine Zahlung und schicken dir eine E-Mail, sobald sie eingegangen ist. Bitte bezahle nicht erneut.'
-      : outcome === 'awaiting-transfer' ? `Deine Bestellung ist eingegangen. Bitte überweise ${mainOrder?.total != null ? formatEuro(mainOrder.total) : 'den Betrag'} innerhalb von ${SERVICE_FACTS.transferDays} Tagen mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommst du eine E-Mail, und die Marke bereitet deine Bestellung vor. Bitte bestelle nicht noch einmal.`
-      : outcome === 'failed' && cartEmptied ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht.'
-      : outcome === 'failed' ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht, und deine Artikel liegen weiterhin im Warenkorb.'
-      : outcome === 'refunded' ? 'Deine Bestellung wurde storniert. Die Zahlung ist eingegangen, die Bestellung konnte aber nicht erfüllt werden. Der vollständige Betrag wird auf deine ursprüngliche Zahlungsmethode erstattet (5–10 Werktage).'
-      : outcome === 'processing' ? `Hast du Banküberweisung gewählt, ist deine Bestellung eingegangen. Überweise den Betrag dann bitte innerhalb von ${SERVICE_FACTS.transferDays} Tagen mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden, und bestelle nicht noch einmal. Falls du die Zahlung abgebrochen hast, stornieren wir die Bestellung, sobald der Zahlungsanbieter die Zahlung beendet. Dann wird nichts abgebucht und du musst nichts weiter tun.`
-      : 'Wir konnten den Status deiner Bestellung gerade nicht laden. Unter „Meine Bestellungen” siehst du, ob die Zahlung eingegangen ist.'
+    const view = unconfirmedView(stillChecking ? 'checking' : chargedPending ? 'charged' : outcome, {
+      total: mainOrder?.total,
+      cartEmptied,
+    })
 
     return (
       <>
@@ -321,23 +308,23 @@ export default function ConfirmationClient({ orderNumber }: Props) {
                 className="font-cormorant text-4xl lg:text-5xl font-light text-enunas-black"
                 style={{ letterSpacing: '0.02em', lineHeight: 1.05 }}
               >
-                {heading}
+                {view.heading}
               </h1>
               <p className="font-league-spartan text-sm text-enunas-gray-medium mt-5 leading-relaxed">
-                {body}
+                {view.body}
               </p>
             </div>
 
             {!stillChecking && (
               <div className="flex flex-col items-center gap-5 pt-4 pb-4">
-                {outcome === 'unknown' || outcome === 'awaiting-transfer' || chargedPending ? (
+                {view.next === 'orders' ? (
                   <PrimaryLink href={accountOrderHref(offerOrderNumber)}>Meine Bestellungen</PrimaryLink>
                 ) : cartEmptied ? (
                   <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
                 ) : (
                   <PrimaryLink href="/cart">Zum Warenkorb</PrimaryLink>
                 )}
-                {outcome === 'processing' || outcome === 'awaiting-transfer' || outcome === 'unknown' ? (
+                {view.canRecheck ? (
                   <button
                     type="button"
                     onClick={() => {

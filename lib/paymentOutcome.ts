@@ -15,13 +15,19 @@
  */
 export type PaymentOutcome = 'confirmed' | 'processing' | 'awaiting-transfer' | 'failed' | 'refunded' | 'unknown'
 
+/** True while a placed order only waits for the customer's bank transfer. */
+export function awaitsTransfer(order: { status?: string | null; awaitingBankTransfer?: boolean | null }): boolean {
+  return order.status === 'PENDING' && order.awaitingBankTransfer === true
+}
+
 export function paymentOutcome(
   status: string | null | undefined,
   paidAt?: string | null,
   awaitingBankTransfer?: boolean | null,
 ): PaymentOutcome {
   if (!status) return 'unknown'
-  if (status === 'PENDING') return awaitingBankTransfer === true ? 'awaiting-transfer' : 'processing'
+  if (awaitsTransfer({ status, awaitingBankTransfer })) return 'awaiting-transfer'
+  if (status === 'PENDING') return 'processing'
   if (status === 'CANCELLED') {
     if (paidAt) return 'refunded'
     return 'failed'

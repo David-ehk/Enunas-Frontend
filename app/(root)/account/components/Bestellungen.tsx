@@ -23,6 +23,7 @@ import { isPostageReimbursable } from '@/lib/returnShipment'
 import { canWithdrawOrder } from '@/lib/canWithdrawOrder'
 import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import SortDropdown from '@/app/(root)/bekleidung/components/SortDropdown'
+import { awaitsTransfer } from '@/lib/paymentOutcome'
 import {
   ORDER_FILTERS, ORDER_SORTS, ORDERS_PER_PAGE, applyOrderView, orderFilterCounts, pageOf,
   type OrderFilterId, type OrderSortId,
@@ -109,7 +110,7 @@ function OrderRow({
   const [returnLoading, setReturnLoading] = useState(false)
   const [returnError, setReturnError] = useState<string | null>(null)
 
-  const awaitingTransfer = order.status === 'PENDING' && order.awaitingBankTransfer === true
+  const awaitingTransfer = awaitsTransfer(order)
   const statusMeta = awaitingTransfer ? AWAITING_TRANSFER_META : getStatusMeta(String(order.status))
   const total = order.total ?? order.totalAmount
 
@@ -201,7 +202,7 @@ function OrderRow({
           {order.status === 'PENDING' && (
             <p className="mb-4 pb-3 border-b border-enunas-gray-light font-league-spartan text-xs text-enunas-gray-medium leading-relaxed">
               {awaitingTransfer
-                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach deiner Bestellung mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommt die Marke deine Bestellung.`
+                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommt die Marke deine Bestellung.`
                 : 'Diese Bestellung wartet noch auf den Zahlungsabschluss. Kommt die Zahlung nicht zustande, stornieren wir die Bestellung automatisch und du musst nichts weiter tun.'}
             </p>
           )}
