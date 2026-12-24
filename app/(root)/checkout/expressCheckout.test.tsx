@@ -131,3 +131,24 @@ describe('discount code in the top summary', () => {
     expect(fields.map(f => f.value)).toEqual(['WINTER', 'WINTER'])
   })
 })
+
+describe('a rejected discount code', () => {
+  const enter = (code: string) => {
+    fireEvent.change(screen.getAllByPlaceholderText('Gutscheincode')[0], { target: { value: code } })
+    fireEvent.submit(screen.getAllByPlaceholderText('Gutscheincode')[0].closest('form')!)
+  }
+
+  it('is not sent with the order, and the message stays', async () => {
+    api.preview.mockImplementation(async (r: { discountCode?: string }) => {
+      if (JSON.stringify(r).includes('FALSCH')) throw new FetchError(400, 'bad code')
+      return { items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: 5, total: 85, currency: 'EUR' }
+    })
+    render(<CheckoutPage />)
+    enter('FALSCH')
+    expect((await screen.findAllByText('Dieser Gutscheincode ist ungültig oder abgelaufen.', {}, { timeout: 3000 })).length).toBeGreaterThan(0)
+    fireEvent.click(buy())
+    await waitFor(() => expect(api.create).toHaveBeenCalled())
+    expect(JSON.stringify(api.create.mock.calls[0][0])).not.toContain('FALSCH')
+    expect(screen.getAllByText('Dieser Gutscheincode ist ungültig oder abgelaufen.').length).toBeGreaterThan(0)
+  })
+})

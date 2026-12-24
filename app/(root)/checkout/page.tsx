@@ -137,6 +137,8 @@ export default function CheckoutPage() {
             type: 'info',
             text: couponErrorMessage(err instanceof FetchError ? err.status : undefined),
           })
+          // A refused code must not go into the order, it would be refused there again.
+          if (err instanceof FetchError && err.status >= 400 && err.status < 500) setPromoCode('')
         }
       } finally {
         if (!cancelled) setPreviewLoading(false)
