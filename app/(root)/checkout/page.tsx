@@ -570,10 +570,10 @@ export default function CheckoutPage() {
       <OrderNotice price={orderPrice} onRetryPrice={retryPrice} />
       {deliveryFailed && (
         <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
-          Wir konnten die Lieferzeit nicht laden. Bestellen kannst du, sobald sie hier steht.{' '}
-          <RetryLink label="Lieferzeit erneut laden" onClick={brandProfiles.retry} />{' '}
+          Wir konnten die Lieferzeit nicht laden. Bestellen kannst du, sobald sie bei jedem Artikel steht.
           Klappt es nicht, schreib uns an{' '}
-          <a href="mailto:info@enunas.com" className="underline hover:no-underline">info@enunas.com</a>.
+          <a href="mailto:info@enunas.com" className="underline hover:no-underline">info@enunas.com</a>.{' '}
+          <RetryLink label="Lieferzeit erneut laden" onClick={brandProfiles.retry} />
         </p>
       )}
       {waitingFor && <p role="status" className="font-league-spartan text-xs text-enunas-gray-dark">{waitingFor}</p>}
