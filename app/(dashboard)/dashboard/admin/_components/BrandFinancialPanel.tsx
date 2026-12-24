@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { AdminApiProduct, AdminBrand, AdminPayout, ApiOrder } from '@/types/api'
-import { ItemCancellationBadge, StatusBadge, TH, TD, TableRow, fmt, fmtEur } from './shared'
+import { EmptyState, ItemCancellationBadge, SectionCard, StatusBadge, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { X, TrendingUp, ShoppingBag, Package, Banknote } from 'lucide-react'
 import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import { grossProductAmount, ownItems, ownSkus, participatesIn } from '@/lib/brandRevenue'
@@ -74,6 +74,11 @@ export default function BrandFinancialPanel({
   const noOrdersText = !orders ? 'Bestellungen konnten nicht geladen werden.'
     : ordersCapped ? `Keine Bestellung unter den neuesten ${ADMIN_ORDERS_PAGE}.`
     : 'Noch keine Bestellungen.'
+  const ordersNote = `Bestellungen in jedem Status. Warenwert vor Rabattcodes, Stornos und Erstattungen.${
+    ordersCapped ? ` Nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen des Shops sind berücksichtigt.` : ''}`
+  const productsNote = sales
+    ? 'Verkauft und Umsatz: bezahlte Bestellungen ohne stornierte Artikel. Inkl. USt, ohne Versand, vor Rabattcodes und Erstattungen. Testbestellungen zählen mit.'
+    : 'Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen und Produkte geladen sind.'
 
   const soldOf = (p: AdminApiProduct) => sales && (sales.get(String(p.id)) ?? { count: 0, revenue: 0 })
   const soldItems = sales && products.reduce((sum, p) => sum + (sales.get(String(p.id))?.count ?? 0), 0)
@@ -154,171 +159,117 @@ export default function BrandFinancialPanel({
           </div>
 
           {/* ── Produkte ── */}
-          <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-            <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-              <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                Produkte
-                <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                  {products.length}
-                </span>
-              </h3>
-              <p className="mt-1.5 text-[12px] leading-snug text-[#6B6B6B]">
-                {sales
-                  ? 'Verkauft und Umsatz: bezahlte Bestellungen ohne stornierte Artikel. Inkl. USt, ohne Versand, vor Rabattcodes und Erstattungen. Testbestellungen zählen mit.'
-                  : 'Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen und Produkte geladen sind.'}
-              </p>
-            </div>
-            {products.length === 0 ? (
-              <div className="py-12 text-center">
-                <p className="text-[13px] text-[#6B6B6B]">Keine Produkte vorhanden.</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      <TH>Produkt</TH>
-                      <TH>Status</TH>
-                      <TH>Verkauft</TH>
-                      <TH>Umsatz</TH>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map(p => {
-                      const sold = soldOf(p)
-                      return (
-                        <TableRow key={p.id}>
-                          <TD>
-                            <div className="flex flex-col gap-0.5">
-                              <span className="font-medium text-[#0A0A0A] text-[13px]">{p.name}</span>
-                              <span className="text-[12px] text-[#767676] font-mono">{p.sku}</span>
-                            </div>
-                          </TD>
-                          <TD><StatusBadge status={p.status} /></TD>
-                          <TD>{sold ? sold.count : NOT_AVAILABLE}</TD>
-                          <TD className="font-medium text-[#0A0A0A]">{sold ? fmtEur(sold.revenue) : NOT_AVAILABLE}</TD>
-                        </TableRow>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
+          <SectionCard title="Produkte" count={products.length} note={productsNote}>
+            {products.length === 0 ? <EmptyState message="Keine Produkte vorhanden." /> : (
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <TH>Produkt</TH>
+                    <TH>Status</TH>
+                    <TH>Verkauft</TH>
+                    <TH>Umsatz</TH>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map(p => {
+                    const sold = soldOf(p)
+                    return (
+                      <TableRow key={p.id}>
+                        <TD>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-medium text-[#0A0A0A] text-[13px]">{p.name}</span>
+                            <span className="text-[12px] text-[#767676] font-mono">{p.sku}</span>
+                          </div>
+                        </TD>
+                        <TD><StatusBadge status={p.status} /></TD>
+                        <TD>{sold ? sold.count : NOT_AVAILABLE}</TD>
+                        <TD className="font-medium text-[#0A0A0A]">{sold ? fmtEur(sold.revenue) : NOT_AVAILABLE}</TD>
+                      </TableRow>
+                    )
+                  })}
+                </tbody>
+              </table>
             )}
-          </div>
+          </SectionCard>
 
           {/* ── Bestellverlauf ── */}
-          <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-            <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-              <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                Bestellverlauf
-                <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                  {brandOrders.length}
-                </span>
-              </h3>
-              <p className="mt-1.5 text-[12px] leading-snug text-[#6B6B6B]">
-                Bestellungen in jedem Status. Warenwert vor Rabattcodes, Stornos und Erstattungen.
-                {ordersCapped && ` Nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen des Shops sind berücksichtigt.`}
-              </p>
-            </div>
-            {brandOrders.length === 0 ? (
-              <div className="py-12 text-center">
-                <p className="text-[13px] text-[#6B6B6B]">{noOrdersText}</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      <TH>Bestell-ID</TH>
-                      <TH>Datum</TH>
-                      <TH>Status</TH>
-                      <TH>Artikel dieser Marke</TH>
-                      <TH>Warenwert (Marke)</TH>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {brandOrders.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(order => {
-                      const relevantItems = ownItems(order, skus)
-                      const itemCount = relevantItems.reduce((sum, i) => sum + i.quantity, 0)
-                      return (
-                        <TableRow key={order.id}>
-                          <TD>
-                            <span className="font-mono text-[12px] text-[#6B6B6B]">
-                              {order.orderNumber ?? `#${String(order.id).slice(-8).toUpperCase()}`}
-                            </span>
-                          </TD>
-                          <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
-                          <TD><StatusBadge status={order.status} /></TD>
-                          <TD>
-                            <div className="flex flex-col gap-0.5">
-                              {relevantItems.map((item, idx) => (
-                                <span key={idx} className="text-[12px] text-[#2D2D2D]">
-                                  {describeOrderItem(item).label} ×{item.quantity}
-                                  {item.variantSize && <span className="text-[#6B6B6B]"> · {item.variantSize}</span>}
-                                  {' '}<ItemCancellationBadge item={item} />
-                                </span>
-                              ))}
-                              <span className="text-[12px] text-[#767676]">{itemCount > 0 ? `${itemCount} Artikel` : NOT_AVAILABLE}</span>
-                            </div>
-                          </TD>
-                          <TD className="font-medium text-[#0A0A0A]">{itemCount > 0 ? fmtEur(grossProductAmount(order, skus)) : NOT_AVAILABLE}</TD>
-                        </TableRow>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* ── Auszahlungen ── */}
-          <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-            <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-              <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                Auszahlungen
-                <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                  {brandPayouts.length}
-                </span>
-              </h3>
-            </div>
-            {brandPayouts.length === 0 ? (
-              <div className="py-12 text-center">
-                <p className="text-[13px] text-[#6B6B6B]">{payouts ? 'Keine Auszahlungen vorhanden.' : 'Auszahlungen konnten nicht geladen werden.'}</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      <TH>ID</TH>
-                      <TH>Datum</TH>
-                      <TH>Status</TH>
-                      <TH>Betrag</TH>
-                      <TH>Bezahlt am</TH>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {brandPayouts.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(payout => (
-                      <TableRow key={payout.id}>
+          <SectionCard title="Bestellverlauf" count={brandOrders.length} note={ordersNote}>
+            {brandOrders.length === 0 ? <EmptyState message={noOrdersText} /> : (
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <TH>Bestell-ID</TH>
+                    <TH>Datum</TH>
+                    <TH>Status</TH>
+                    <TH>Artikel dieser Marke</TH>
+                    <TH>Warenwert (Marke)</TH>
+                  </tr>
+                </thead>
+                <tbody>
+                  {brandOrders.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(order => {
+                    const relevantItems = ownItems(order, skus)
+                    const itemCount = relevantItems.reduce((sum, i) => sum + i.quantity, 0)
+                    return (
+                      <TableRow key={order.id}>
                         <TD>
                           <span className="font-mono text-[12px] text-[#6B6B6B]">
-                            #{String(payout.id).slice(-8).toUpperCase()}
+                            {order.orderNumber ?? `#${String(order.id).slice(-8).toUpperCase()}`}
                           </span>
                         </TD>
-                        <TD className="text-[#6B6B6B]">{fmt(payout.createdAt)}</TD>
-                        <TD><StatusBadge status={payout.status} /></TD>
-                        <TD className="font-semibold text-[#0A0A0A]">{fmtEur(payout.amount)}</TD>
-                        <TD className="text-[#6B6B6B]">{payout.paidAt ? fmt(payout.paidAt) : '—'}</TD>
+                        <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
+                        <TD><StatusBadge status={order.status} /></TD>
+                        <TD>
+                          <div className="flex flex-col gap-0.5">
+                            {relevantItems.map((item, idx) => (
+                              <span key={idx} className="text-[12px] text-[#2D2D2D]">
+                                {describeOrderItem(item).label} ×{item.quantity}
+                                {item.variantSize && <span className="text-[#6B6B6B]"> · {item.variantSize}</span>}
+                                {' '}<ItemCancellationBadge item={item} />
+                              </span>
+                            ))}
+                            <span className="text-[12px] text-[#767676]">{itemCount > 0 ? `${itemCount} Artikel` : NOT_AVAILABLE}</span>
+                          </div>
+                        </TD>
+                        <TD className="font-medium text-[#0A0A0A]">{itemCount > 0 ? fmtEur(grossProductAmount(order, skus)) : NOT_AVAILABLE}</TD>
                       </TableRow>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    )
+                  })}
+                </tbody>
+              </table>
             )}
-          </div>
+          </SectionCard>
+
+          {/* ── Auszahlungen ── */}
+          <SectionCard title="Auszahlungen" count={brandPayouts.length}>
+            {brandPayouts.length === 0 ? <EmptyState message={payouts ? 'Keine Auszahlungen vorhanden.' : 'Auszahlungen konnten nicht geladen werden.'} /> : (
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <TH>ID</TH>
+                    <TH>Datum</TH>
+                    <TH>Status</TH>
+                    <TH>Betrag</TH>
+                    <TH>Bezahlt am</TH>
+                  </tr>
+                </thead>
+                <tbody>
+                  {brandPayouts.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(payout => (
+                    <TableRow key={payout.id}>
+                      <TD>
+                        <span className="font-mono text-[12px] text-[#6B6B6B]">
+                          #{String(payout.id).slice(-8).toUpperCase()}
+                        </span>
+                      </TD>
+                      <TD className="text-[#6B6B6B]">{fmt(payout.createdAt)}</TD>
+                      <TD><StatusBadge status={payout.status} /></TD>
+                      <TD className="font-semibold text-[#0A0A0A]">{fmtEur(payout.amount)}</TD>
+                      <TD className="text-[#6B6B6B]">{payout.paidAt ? fmt(payout.paidAt) : '—'}</TD>
+                    </TableRow>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </SectionCard>
 
           {/* ── Bankverbindung ── */}
           {(brand.iban || brand.bankAccountHolder) && (
