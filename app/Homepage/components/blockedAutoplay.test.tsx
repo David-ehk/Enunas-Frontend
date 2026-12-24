@@ -8,10 +8,11 @@ import Hero from './Hero'
 import FounderQuote from './FounderQuote'
 import Subscribe from './Subscribe'
 
+/** The number counts the files the backup shows besides its own image: portrait cut and poster. */
 const SECTIONS = [
-  ['Hero', Hero],
-  ['FounderQuote', FounderQuote],
-  ['Subscribe', Subscribe],
+  ['Hero', Hero, 2],
+  ['FounderQuote', FounderQuote, 1],
+  ['Subscribe', Subscribe, 0],
 ] as const
 
 function phone(play: () => Promise<void>) {
@@ -24,8 +25,10 @@ async function renderOnScreen(Component: React.ComponentType) {
   return container
 }
 
-describe.each(SECTIONS)('%s on a phone', (_name, Component) => {
+describe.each(SECTIONS)('%s on a phone', (_name, Component, alsoShown) => {
   beforeEach(() => {
+    // Missing in jsdom.
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
     // Every observed element is on screen straight away.
     vi.stubGlobal('IntersectionObserver', class {
       constructor(private callback: IntersectionObserverCallback) {}
@@ -46,9 +49,16 @@ describe.each(SECTIONS)('%s on a phone', (_name, Component) => {
     const container = await renderOnScreen(Component)
 
     expect(container.querySelector('video')).toBeNull()
-    const image = container.querySelector('img[src$=".webp"]')!
+    const image = container.querySelector<HTMLImageElement>('img[src$=".webp"]')!
     expect(image).not.toBeNull()
     expect(existsSync(join(process.cwd(), 'public', image.getAttribute('src')!))).toBe(true)
+
+    const others = [
+      ...Array.from(container.querySelectorAll('source'), source => source.getAttribute('srcset')!),
+      ...Array.from(image.style.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g), match => match[1]),
+    ]
+    expect(others).toHaveLength(alsoShown)
+    for (const file of others) expect(existsSync(join(process.cwd(), 'public', file)), file).toBe(true)
   })
 
   it.each([
