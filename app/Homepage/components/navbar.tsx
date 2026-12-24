@@ -2,6 +2,7 @@
 
 import { formatEuro } from '@/lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useSearchTrigger } from '@/hooks/use-search-trigger'
 import { useRouter } from 'next/navigation'
 import Sidebar from './Sidebar'
 import Searchbar, { type SearchResult } from './Searchbar'
@@ -71,7 +72,7 @@ const TOUCH_HIT = "relative pointer-coarse:after:content-[''] pointer-coarse:aft
 const Navbar = ({ solid = false }: { solid?: boolean }) => {
   const [scrolled, setScrolled]           = useState(false)
   const [sidebarOpen, setSidebarOpen]     = useState(false)
-  const searchTriggers = useRef<(HTMLButtonElement | null)[]>([])
+  const { ref: searchTriggerRef, focus: focusSearchTrigger } = useSearchTrigger()
   const [searchOpen, setSearch]           = useState(false)
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
@@ -191,12 +192,11 @@ const Navbar = ({ solid = false }: { solid?: boolean }) => {
 
   const handleSearchClose = useCallback(() => {
     setSearch(false)
-    // Back to the button that opened it (the phone and the desktop one never show together).
-    searchTriggers.current.find(b => b?.offsetParent)?.focus()
+    focusSearchTrigger()
     setSearchResults(null)
     setSearchLoading(false)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-  }, [])
+  }, [focusSearchTrigger])
 
   return (
     <header className={`sm:px-10 px-4 py-2 fixed z-50 w-full transition-all duration-300 ${
@@ -235,7 +235,7 @@ const Navbar = ({ solid = false }: { solid?: boolean }) => {
           {/* Mobile search trigger */}
           <div className="sm:hidden">
             <button
-              ref={el => { searchTriggers.current[0] = el }}
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className={`flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-black hover:text-[#370E4D] transition duration-200 ${TOUCH_HIT}`}
@@ -254,7 +254,7 @@ const Navbar = ({ solid = false }: { solid?: boolean }) => {
         <div className="flex items-center gap-3 pointer-coarse:gap-2 md:gap-8 w-1/4 justify-end">
           <div className="hidden sm:block">
             <button
-              ref={el => { searchTriggers.current[1] = el }}
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-black hover:text-[#370E4D] transition duration-200"
