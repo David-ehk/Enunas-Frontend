@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
+import { brandVerifyErrorMessage } from '@/lib/api/errorCopy'
 
 const CODE_LENGTH = 6
 
@@ -94,7 +95,7 @@ function VerifyForm() {
       setPhase('success')
     } catch (err: unknown) {
       if (err instanceof FetchError) {
-        setError(err.message || 'Bestätigung fehlgeschlagen. Bitte prüfen Sie den Code.')
+        setError(brandVerifyErrorMessage(err.status))
       } else {
         setError('Unbekannter Fehler. Bitte erneut versuchen.')
       }
@@ -116,7 +117,9 @@ function VerifyForm() {
       setNotice('Ein neuer Code wurde an Ihre E-Mail-Adresse gesendet.')
     } catch (err: unknown) {
       if (err instanceof FetchError) {
-        setError(err.message || 'Code konnte nicht erneut gesendet werden.')
+        setError(err.status === 409
+          ? 'Ihre E-Mail ist schon bestätigt. Sie können sich einloggen.'
+          : 'Der Code konnte nicht erneut gesendet werden. Bitte prüfen Sie die E-Mail-Adresse.')
       } else {
         setError('Unbekannter Fehler. Bitte erneut versuchen.')
       }

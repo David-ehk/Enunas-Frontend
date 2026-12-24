@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { germanErrorMessage, errorRemedies, couponErrorMessage, returnRequestErrorMessage } from './errorCopy'
+import { germanErrorMessage, errorRemedies, couponErrorMessage, returnRequestErrorMessage, brandVerifyErrorMessage } from './errorCopy'
 
 describe('germanErrorMessage', () => {
   it('translates infra statuses instead of echoing the English backend string', () => {
@@ -85,5 +85,13 @@ describe('returnRequestErrorMessage', () => {
 
   it('falls back to a generic message', () => {
     expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht beantragt werden. Bitte versuche es später erneut.')
+  })
+})
+
+describe('brandVerifyErrorMessage', () => {
+  it('explains a rejected code in German', () => {
+    expect(brandVerifyErrorMessage(400)).toBe('Dieser Code ist nicht richtig. Bitte prüfen Sie die E-Mail und geben Sie ihn noch einmal ein.')
+    expect(brandVerifyErrorMessage(409)).toBe('Dieser Code ist abgelaufen oder Ihre E-Mail ist schon bestätigt. Fordern Sie einen neuen Code an oder loggen Sie sich ein.')
+    expect(brandVerifyErrorMessage(503)).toBe('Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.')
   })
 })

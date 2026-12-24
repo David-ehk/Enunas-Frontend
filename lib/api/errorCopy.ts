@@ -160,3 +160,13 @@ export function returnRequestErrorMessage(status: number): string {
     default:  return 'Retoure konnte nicht beantragt werden. Bitte versuche es später erneut.'
   }
 }
+
+/** Brand application, e-mail code (POST /brandpartner/verify). That page says "Sie". */
+export function brandVerifyErrorMessage(status: number): string {
+  switch (status) {
+    case 400:
+    case 404: return 'Dieser Code ist nicht richtig. Bitte prüfen Sie die E-Mail und geben Sie ihn noch einmal ein.'
+    case 409: return 'Dieser Code ist abgelaufen oder Ihre E-Mail ist schon bestätigt. Fordern Sie einen neuen Code an oder loggen Sie sich ein.'
+    default:  return 'Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.'
+  }
+}
