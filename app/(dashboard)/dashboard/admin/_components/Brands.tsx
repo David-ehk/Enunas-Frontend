@@ -10,8 +10,12 @@ import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile
 import { FLabel, FInput } from './brandFormFields'
 import BrandStammdatenEditor from './BrandStammdatenEditor'
 import BrandIdentityRows from './BrandIdentityRows'
-import { amountText } from './PlatformFigures'
-import { useBrandSales } from './usePlatformFigures'
+import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
+import { grossProductAmount, ownItems, ownSkus, participatesIn } from '@/lib/brandRevenue'
+import { describeOrderItem } from '@/lib/orderItemDisplay'
+import { NO_SALES, type BrandTotals } from '@/lib/platformRevenue'
+import { amountText, NOT_AVAILABLE } from './PlatformFigures'
+import { useBrandTotals, type Loadable } from './usePlatformFigures'
 import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
@@ -94,6 +98,7 @@ function FinStat({
 /* ── Brand Financial Slide-Over Panel ── */
 function BrandFinancialPanel({
   brand,
+  totals,
   products,
   orders,
   payouts,
@@ -101,33 +106,23 @@ function BrandFinancialPanel({
   onClose,
 }: {
   brand: AdminBrand
+  /** Sales and paid orders per brand id, the same figures as in the list. */
+  totals: Loadable<Map<string, BrandTotals>>
   products: AdminApiProduct[]
-  orders: ApiOrder[]
-  payouts: AdminPayout[]
+  /** null when they could not be loaded, like `payouts`. */
+  orders: ApiOrder[] | null
+  payouts: AdminPayout[] | null
   loading: boolean
   onClose: () => void
 }) {
-  const brandProductIds = new Set(products.map(p => p.id))
+  const skus = ownSkus(products)
+  const brandOrders = (orders ?? []).filter(o => ownItems(o, skus).length > 0 || participatesIn(o, brand.id))
+  const noOrdersText = !orders ? 'Bestellungen konnten nicht geladen werden.'
+    : orders.length >= ADMIN_ORDERS_PAGE ? `Keine Bestellung unter den neuesten ${ADMIN_ORDERS_PAGE}.`
+    : 'Noch keine Bestellungen.'
+  const sold = totals.kind === 'ready' ? totals.data.get(String(brand.id)) ?? NO_SALES : null
 
-  const brandOrders = orders.filter(order =>
-    order.items.some(item => item.productId != null && brandProductIds.has(item.productId))
-  )
-
-  const allBrandItems = brandOrders.flatMap(order =>
-    order.items.filter(item => item.productId != null && brandProductIds.has(item.productId))
-  )
-
-  const totalRevenue = allBrandItems.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-  const totalItemsSold = allBrandItems.reduce((sum, i) => sum + i.quantity, 0)
-
-  const productStats = products.map(p => {
-    const items = allBrandItems.filter(i => i.productId === p.id)
-    const sold = items.reduce((sum, i) => sum + i.quantity, 0)
-    const revenue = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-    return { ...p, sold, revenue }
-  }).sort((a, b) => b.revenue - a.revenue)
-
-  const brandPayouts = payouts.filter(p => String(p.brandPartnerId) === String(brand.id))
+  const brandPayouts = (payouts ?? []).filter(p => String(p.brandPartnerId) === String(brand.id))
   const pendingPayoutTotal = brandPayouts
     .filter(p => p.status === 'PENDING' || p.status === 'APPROVED')
     .reduce((sum, p) => sum + p.amount, 0)
@@ -182,36 +177,36 @@ function BrandFinancialPanel({
                 <FinStat
                   icon={<TrendingUp className="w-3 h-3" />}
                   label="Gesamtumsatz"
-                  value={fmtEur(totalRevenue)}
-                  sub={`${brandOrders.length} Bestellung${brandOrders.length !== 1 ? 'en' : ''}`}
+                  value={amountText(totals, () => sold?.sales)}
+                  sub="Inkl. Versand, nach Erstattungen"
                   accent
                 />
                 <FinStat
                   icon={<ShoppingBag className="w-3 h-3" />}
                   label="Verkaufte Artikel"
-                  value={String(totalItemsSold)}
+                  value={NOT_AVAILABLE}
                   sub={`${products.length} Produkt${products.length !== 1 ? 'e' : ''} im Katalog`}
                 />
                 <FinStat
                   icon={<Package className="w-3 h-3" />}
                   label="Bestellungen"
-                  value={String(brandOrders.length)}
-                  sub={`Ø ${brandOrders.length > 0 ? fmtEur(totalRevenue / brandOrders.length) : '€ 0'} / Bestellung`}
+                  value={sold ? String(sold.orders) : amountText(totals, () => undefined)}
+                  sub={sold && sold.orders > 0 ? `Ø ${fmtEur(sold.sales / sold.orders)} / Bestellung` : undefined}
                 />
                 <FinStat
                   icon={<Banknote className="w-3 h-3" />}
                   label="Ausstehend"
-                  value={fmtEur(pendingPayoutTotal)}
-                  sub={`${brandPayouts.length} Auszahlung${brandPayouts.length !== 1 ? 'en' : ''} gesamt`}
+                  value={payouts ? fmtEur(pendingPayoutTotal) : NOT_AVAILABLE}
+                  sub={payouts ? `${brandPayouts.length} Auszahlung${brandPayouts.length !== 1 ? 'en' : ''} gesamt` : undefined}
                 />
               </div>
 
-              {/* ── Produktperformance ── */}
+              {/* ── Produkte ── */}
               <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
                 <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
                   <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
                     style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                    Produktperformance
+                    Produkte
                     <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
                       {products.length}
                     </span>
@@ -228,14 +223,10 @@ function BrandFinancialPanel({
                         <tr>
                           <TH>Produkt</TH>
                           <TH>Status</TH>
-                          <TH>Preis</TH>
-                          <TH>Verkauft</TH>
-                          <TH>Umsatz</TH>
-                          <TH>Anteil</TH>
                         </tr>
                       </thead>
                       <tbody>
-                        {productStats.map(p => (
+                        {products.map(p => (
                           <TableRow key={p.id}>
                             <TD>
                               <div className="flex flex-col gap-0.5">
@@ -244,30 +235,6 @@ function BrandFinancialPanel({
                               </div>
                             </TD>
                             <TD><StatusBadge status={p.status} /></TD>
-                            <TD className="text-[#6B6B6B]">{fmtEur(p.price)}</TD>
-                            <TD>
-                              <span className={`font-semibold text-[14px] ${p.sold > 0 ? 'text-[#0A0A0A]' : 'text-[#767676]'}`}>
-                                {p.sold}
-                              </span>
-                            </TD>
-                            <TD className="font-medium text-[#0A0A0A]">{fmtEur(p.revenue)}</TD>
-                            <TD>
-                              {totalRevenue > 0 ? (
-                                <div className="flex items-center gap-2">
-                                  <div className="w-16 h-1.5 bg-[#F0F0EB] rounded-full overflow-hidden">
-                                    <div
-                                      className="h-full rounded-full bg-[#370E4D] transition-all duration-500"
-                                      style={{ width: `${Math.round((p.revenue / totalRevenue) * 100)}%` }}
-                                    />
-                                  </div>
-                                  <span className="text-[12px] text-[#6B6B6B] tabular-nums">
-                                    {Math.round((p.revenue / totalRevenue) * 100)}%
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="text-[12px] text-[#767676]">—</span>
-                              )}
-                            </TD>
                           </TableRow>
                         ))}
                       </tbody>
@@ -289,7 +256,7 @@ function BrandFinancialPanel({
                 </div>
                 {brandOrders.length === 0 ? (
                   <div className="py-12 text-center">
-                    <p className="text-[13px] text-[#6B6B6B]">Noch keine Bestellungen.</p>
+                    <p className="text-[13px] text-[#6B6B6B]">{noOrdersText}</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -300,13 +267,12 @@ function BrandFinancialPanel({
                           <TH>Datum</TH>
                           <TH>Status</TH>
                           <TH>Artikel dieser Marke</TH>
-                          <TH>Betrag (Marke)</TH>
+                          <TH>Warenwert (Marke)</TH>
                         </tr>
                       </thead>
                       <tbody>
                         {brandOrders.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(order => {
-                          const relevantItems = order.items.filter(i => i.productId != null && brandProductIds.has(i.productId))
-                          const brandAmount = relevantItems.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
+                          const relevantItems = ownItems(order, skus)
                           const itemCount = relevantItems.reduce((sum, i) => sum + i.quantity, 0)
                           return (
                             <TableRow key={order.id}>
@@ -321,14 +287,14 @@ function BrandFinancialPanel({
                                 <div className="flex flex-col gap-0.5">
                                   {relevantItems.map((item, idx) => (
                                     <span key={idx} className="text-[12px] text-[#2D2D2D]">
-                                      {item.name} ×{item.quantity}
-                                      {item.size && <span className="text-[#6B6B6B]"> · {item.size}</span>}
+                                      {describeOrderItem(item).label} ×{item.quantity}
+                                      {item.variantSize && <span className="text-[#6B6B6B]"> · {item.variantSize}</span>}
                                     </span>
                                   ))}
-                                  <span className="text-[12px] text-[#767676]">{itemCount} Artikel</span>
+                                  <span className="text-[12px] text-[#767676]">{itemCount > 0 ? `${itemCount} Artikel` : NOT_AVAILABLE}</span>
                                 </div>
                               </TD>
-                              <TD className="font-medium text-[#0A0A0A]">{fmtEur(brandAmount)}</TD>
+                              <TD className="font-medium text-[#0A0A0A]">{itemCount > 0 ? fmtEur(grossProductAmount(order, skus)) : NOT_AVAILABLE}</TD>
                             </TableRow>
                           )
                         })}
@@ -351,7 +317,7 @@ function BrandFinancialPanel({
                 </div>
                 {brandPayouts.length === 0 ? (
                   <div className="py-12 text-center">
-                    <p className="text-[13px] text-[#6B6B6B]">Keine Auszahlungen vorhanden.</p>
+                    <p className="text-[13px] text-[#6B6B6B]">{payouts ? 'Keine Auszahlungen vorhanden.' : 'Auszahlungen konnten nicht geladen werden.'}</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -453,7 +419,7 @@ export default function Brands() {
   const [ordersCache, setOrdersCache]     = useState<ApiOrder[] | null>(null)
   const [payoutsCache, setPayoutsCache]   = useState<AdminPayout[] | null>(null)
   const [panelLoading, setPanelLoading]   = useState(false)
-  const brandSales = useBrandSales()
+  const brandTotals = useBrandTotals()
 
   useEffect(() => {
     Promise.all([
@@ -579,8 +545,8 @@ export default function Brands() {
       setPanelLoading(true)
       try {
         const [o, p] = await Promise.all([
-          adminApi.orders.getAll().catch(() => [] as ApiOrder[]),
-          adminApi.payouts.getAll().catch(() => [] as AdminPayout[]),
+          adminApi.orders.getAll().catch(() => null),
+          adminApi.payouts.getAll().catch(() => null),
         ])
         setOrdersCache(o)
         setPayoutsCache(p)
@@ -684,7 +650,7 @@ export default function Brands() {
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
                       <TD><StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
                       <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
-                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandSales, sales => sales.get(String(brand.id)) ?? 0)}</TD>
+                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => (totals.get(String(brand.id)) ?? NO_SALES).sales)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
                       <TD>
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -976,9 +942,10 @@ export default function Brands() {
       {selectedBrand && (
         <BrandFinancialPanel
           brand={selectedBrand}
+          totals={brandTotals}
           products={productsByBrand(selectedBrand.brandName)}
-          orders={ordersCache ?? []}
-          payouts={payoutsCache ?? []}
+          orders={ordersCache}
+          payouts={payoutsCache}
           loading={panelLoading}
           onClose={() => setSelectedBrand(null)}
         />

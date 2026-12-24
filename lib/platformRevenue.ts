@@ -2,7 +2,7 @@ import type { ApiOrder } from '@/types/api'
 import { backendTime } from './backendTime'
 import { isRevenueOrder, itemGross, toCents } from './brandRevenue'
 import { ADMIN_ORDERS_PAGE } from './api/modules/adminApi'
-import { berlinDate, lastMonths, type OverviewMonth, type Totals } from './business'
+import { berlinDate, lastMonths, type BrandMonth, type OverviewMonth, type Totals } from './business'
 
 /**
  * What is left of a paid order's total (incl. VAT and shipping) after refunded returns and cancelled items.
@@ -68,14 +68,19 @@ export function ledgerRanges(start: Totals['start'], through: string): { from: s
   return ranges
 }
 
-/** Sales per brand id over the given months. A brand without sales is missing. */
-export function salesByBrand(months: OverviewMonth[]): Map<string, number> {
-  const sales = new Map<string, number>()
+export type BrandTotals = Pick<BrandMonth, 'sales' | 'orders'>
+
+export const NO_SALES: BrandTotals = { sales: 0, orders: 0 }
+
+/** Sales and paid orders per brand id over the given months. A brand without sales is missing. */
+export function totalsByBrand(months: OverviewMonth[]): Map<string, BrandTotals> {
+  const totals = new Map<string, BrandTotals>()
   for (const b of months.flatMap(m => m.brands)) {
     const id = String(b.brandId)
-    sales.set(id, toCents((sales.get(id) ?? 0) + b.sales))
+    const sum = totals.get(id) ?? NO_SALES
+    totals.set(id, { sales: toCents(sum.sales + b.sales), orders: sum.orders + b.orders })
   }
-  return sales
+  return totals
 }
 
 /** The ledger's months of the current year added up. Starts again at 0 on 1 January, Berlin time. */
