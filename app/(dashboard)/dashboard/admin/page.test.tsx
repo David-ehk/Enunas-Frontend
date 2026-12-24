@@ -89,7 +89,7 @@ describe('the orders behind the figures of the tabs', () => {
     const request = ordersRequest().mockResolvedValue(before)
     render(<AdminPage />)
     await screen.findByText('Übersicht der Plattform')
-    let answerOld = (_: ApiOrder[]) => {}
+    let answerOld: (orders: ApiOrder[]) => void = () => {}
     request.mockReturnValueOnce(new Promise(resolve => { answerOld = resolve }))
     openTab('Marken')
     request.mockResolvedValue(afterCancel)

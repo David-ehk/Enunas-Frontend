@@ -11,7 +11,6 @@ import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile
 import { FLabel, FInput } from './brandFormFields'
 import BrandStammdatenEditor from './BrandStammdatenEditor'
 import BrandIdentityRows from './BrandIdentityRows'
-import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import { brandProductSales } from '@/lib/adminProductColumns'
 import { totalsOfBrand } from '@/lib/platformRevenue'
 import { amountText, NOT_AVAILABLE } from './loadable'
@@ -94,9 +93,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
 
   // Financial panel
   const [selectedBrand, setSelectedBrand] = useState<AdminBrand | null>(null)
-  const productSales = selectedBrand && orders && orders.length < ADMIN_ORDERS_PAGE
-    ? brandProductSales(orders, products, selectedBrand.id)
-    : null
+  const productSales = selectedBrand && orders && brandProductSales(orders, products, selectedBrand.id)
   const brandTotals = useBrandTotals()
 
   useEffect(() => {

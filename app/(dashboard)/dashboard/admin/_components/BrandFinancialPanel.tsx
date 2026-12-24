@@ -9,7 +9,7 @@ import { grossProductAmount, ownItems, ownSkus, participatesIn } from '@/lib/bra
 import { isBrandApproved } from '@/lib/brandStatus'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
 import type { ProductSales } from '@/lib/adminProductColumns'
-import { totalsOfBrand, type BrandTotals } from '@/lib/platformRevenue'
+import { ordersPageFull, totalsOfBrand, type BrandTotals } from '@/lib/platformRevenue'
 import { amountText, loadableText, NOT_AVAILABLE, type Loadable } from './loadable'
 
 function FinStat({
@@ -71,7 +71,7 @@ export default function BrandFinancialPanel({
 }) {
   const skus = ownSkus(products)
   const brandOrders = (orders ?? []).filter(o => ownItems(o, skus).length > 0 || participatesIn(o, brand.id))
-  const ordersCapped = orders !== null && orders.length >= ADMIN_ORDERS_PAGE
+  const ordersCapped = orders !== null && ordersPageFull(orders)
   const noOrdersText = !orders ? 'Bestellungen konnten nicht geladen werden.'
     : ordersCapped ? `Keine Bestellung unter den neuesten ${ADMIN_ORDERS_PAGE}.`
     : 'Noch keine Bestellungen.'
@@ -79,7 +79,7 @@ export default function BrandFinancialPanel({
     ordersCapped ? ` Nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen des Shops sind berücksichtigt.` : ''}`
   const productsNote = sales
     ? 'Verkauft und Umsatz: bezahlte Bestellungen ohne stornierte Artikel. Inkl. USt, ohne Versand, vor Rabattcodes und Erstattungen. Testbestellungen zählen mit.'
-    : 'Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen und Produkte geladen sind.'
+    : 'Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen geladen sind oder sich nicht alle verkauften Artikel zuordnen lassen.'
 
   const soldOf = (p: AdminApiProduct) => sales && (sales.get(String(p.id)) ?? { count: 0, revenue: 0 })
   const soldItems = sales && products.reduce((sum, p) => sum + (sales.get(String(p.id))?.count ?? 0), 0)

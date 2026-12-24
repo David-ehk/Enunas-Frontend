@@ -66,4 +66,10 @@ describe('brandProductSales', () => {
     expect(brandProductSales([sold(['AAA'], [7]), sold(['GONE'], [7])], products, 7)).toBeNull()
     expect(brandProductSales([sold(['GONE'], [])], products, 7)).toBeNull()
   })
+
+  it('is null when the page of orders is full, because older sales may be missing', () => {
+    const orders = Array.from({ length: 100 }, () => sold(['AAA'], [7]))
+    expect(brandProductSales(orders, products, 7)).toBeNull()
+    expect(brandProductSales(orders.slice(1), products, 7)?.get('30')?.count).toBe(99)
+  })
 })

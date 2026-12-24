@@ -197,4 +197,9 @@ describe('the lists of the finance panel', () => {
     expect(await heading('Bestellverlauf')).toBe('Bestellverlauf0')
     expect(await heading('Auszahlungen')).toBe('Auszahlungen0')
   })
+
+  it('name a sold product that no longer exists as a reason for missing sales', async () => {
+    await openPanel([{ id: 1, status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [{ id: 1, variantSku: 'GONE', quantity: 1, lineTotal: 10 }] }] as unknown as ApiOrder[])
+    expect(await screen.findByText('Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen geladen sind oder sich nicht alle verkauften Artikel zuordnen lassen.')).toBeTruthy()
+  })
 })

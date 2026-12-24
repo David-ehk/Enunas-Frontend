@@ -55,10 +55,13 @@ export function lastBerlinDays(n: number, now: Date = new Date()): string[] {
   return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10))
 }
 
-/** The newest orders come as one page. True when it is full and still ends on or after `firstDay`. */
+/** The newest orders come as one page. When it is full, there may be older ones. */
+export const ordersPageFull = (orders: ApiOrder[]) => orders.length >= ADMIN_ORDERS_PAGE
+
+/** True when the page of orders is full and still ends on or after `firstDay`. */
 export function mayMissOrders(orders: ApiOrder[], firstDay: string): boolean {
   const oldest = orders.at(-1)
-  return oldest !== undefined && orders.length >= ADMIN_ORDERS_PAGE && berlinDayOf(oldest.createdAt) >= firstDay
+  return oldest !== undefined && ordersPageFull(orders) && berlinDayOf(oldest.createdAt) >= firstDay
 }
 
 /** The months to ask for: the year so far, and always the previous month for the comparison. */

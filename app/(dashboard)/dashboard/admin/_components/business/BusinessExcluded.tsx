@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Plus, Undo2 } from 'lucide-react'
 import { businessApi, businessErrorMessage } from '@/lib/api/modules/businessApi'
 import { parseUtc } from '@/lib/api/modules/paymentAlertsApi'
+import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
+import { ordersPageFull } from '@/lib/platformRevenue'
 import { reasonError, fmtMoney } from '@/lib/business'
 import type { ExcludedOrder } from '@/lib/business'
 import type { ApiOrder } from '@/types/api'
@@ -104,7 +106,7 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
         <Drawer title="Test- oder interne Bestellung ausschließen" onClose={close}>
           <div className="space-y-4">
             <Notice tone="warn">Nur Test- oder interne Bestellungen. Die Abrechnung zählt sie weiter.</Notice>
-            <Field label="Bestellung suchen" hint={orders.length >= 100 ? 'Durchsucht die letzten 100 Bestellungen.' : undefined}>
+            <Field label="Bestellung suchen" hint={ordersPageFull(orders) ? `Durchsucht die letzten ${ADMIN_ORDERS_PAGE} Bestellungen.` : undefined}>
               <input className={inputCls} value={query} onChange={e => setQuery(e.target.value)} placeholder="Bestellnummer oder E-Mail" autoFocus />
             </Field>
             <ul className="max-h-[320px] overflow-y-auto rounded-xl border border-[#E8E8E8] divide-y divide-[#F5F5F0]">

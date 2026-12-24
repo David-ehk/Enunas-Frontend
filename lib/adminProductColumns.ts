@@ -1,5 +1,6 @@
 import type { AdminApiProduct, ApiListing, ApiOrder } from '@/types/api'
 import { isRevenueOrder, itemGross, participatesIn, toCents } from './brandRevenue'
+import { ordersPageFull } from './platformRevenue'
 
 /** GET /admin/products has no product-level `sku`; SKUs live on the variants, one per colour. */
 export function adminProductSkus(product: AdminApiProduct): string[] {
@@ -57,10 +58,11 @@ export function adminProductSales(orders: ApiOrder[], products: AdminApiProduct[
 }
 
 /**
- * adminProductSales for the products of one brand. Null when a sold line that may be the brand's
- * matches none of the loaded products, because the figures would then be too low.
+ * adminProductSales for the products of one brand. Null when the figures would be too low: older orders may be
+ * missing, or a sold line that may be the brand's matches none of the loaded products.
  */
 export function brandProductSales(orders: ApiOrder[], products: AdminApiProduct[], brandId: string | number): ProductSales | null {
+  if (ordersPageFull(orders)) return null
   const known = new Set(products.flatMap(adminProductSkus))
   const mayBeOfBrand = (o: ApiOrder) => !o.shippingSnapshots?.length || participatesIn(o, brandId)
   const unmatched = orders.some(o => isRevenueOrder(o) && mayBeOfBrand(o)
