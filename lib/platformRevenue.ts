@@ -1,4 +1,5 @@
 import type { ApiOrder } from '@/types/api'
+import { backendTime } from './backendTime'
 import { isRevenueOrder, itemGross, toCents } from './brandRevenue'
 import { ADMIN_ORDERS_PAGE } from './api/modules/adminApi'
 import { berlinDate, lastMonths, type OverviewMonth } from './business'
@@ -28,9 +29,9 @@ export function countedSales(orders: ApiOrder[], excludedIds: ReadonlySet<string
 
 export const sumSales = (orders: ApiOrder[]) => toCents(orders.reduce((sum, o) => sum + saleAmount(o), 0))
 
-/** The Berlin day of a backend timestamp, which is UTC even when it carries no zone. */
+/** The Berlin day of a backend timestamp. */
 export function berlinDayOf(iso: string): string {
-  return berlinDate(new Date(/Z$|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`))
+  return berlinDate(backendTime(iso))
 }
 
 /** The last `n` days in Berlin, today included. Counts calendar days: with the clock change one lasts 23 or 25 hours. */

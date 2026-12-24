@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { FetchError } from '@/lib/api'
 import { parsePercentInput, percentInputText } from '@/lib/percentInput'
+import { backendTime } from '@/lib/backendTime'
 import type {
   DiscountResponse,
   CreateDiscountRequest,
@@ -25,7 +26,7 @@ type Props = {
 function toInputDateTime(iso: string | null | undefined): string {
   if (!iso) return ''
   try {
-    const d = new Date(iso)
+    const d = backendTime(iso)
     const pad = (n: number) => String(n).padStart(2, '0')
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
   } catch {

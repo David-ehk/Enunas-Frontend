@@ -40,3 +40,11 @@ describe('discount percent', () => {
     await waitFor(() => expect(send).toHaveBeenCalledWith(3, expect.objectContaining({ percent: 0.07 })))
   })
 })
+
+it('keeps start and end when only something else is saved, the backend sends UTC without a zone', async () => {
+  const { send, submit } = open({ ...stored, validFrom: '2026-07-01T08:00:00', validUntil: '2026-12-31T22:59:00' })
+  submit()
+  await waitFor(() => expect(send).toHaveBeenCalledWith(3, expect.objectContaining({
+    validFrom: '2026-07-01T08:00:00.000Z', validUntil: '2026-12-31T22:59:00.000Z',
+  })))
+})
