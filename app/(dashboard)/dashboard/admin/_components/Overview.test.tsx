@@ -1,0 +1,73 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import Overview from './Overview'
+import { adminApi } from '@/lib/api'
+import { businessApi } from '@/lib/api/modules/businessApi'
+import { berlinMonth, lastMonths, type Overview as BusinessOverview, type Totals } from '@/lib/business'
+import type { AdminBrand, ApiOrder } from '@/types/api'
+
+const thisMonth = berlinMonth()
+const previousMonth = lastMonths(thisMonth, 2).from
+const month = (m: string, commission: number, brands: object[] = []) => ({ month: m, commission, sales: commission * 10, brands })
+const now = new Date().toISOString()
+const order = (id: string, status: string, total: number) => ({ id, status, total, createdAt: now, items: [] }) as unknown as ApiOrder
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.spyOn(businessApi, 'listExcluded').mockResolvedValue([])
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+function show(brands: AdminBrand[] = []) {
+  const onNavigate = vi.fn()
+  render(<Overview orders={[order('1', 'PAID', 100), order('2', 'PENDING', 900), order('3', 'CANCELLED', 700)]}
+    brands={brands} products={[]} customers={[]} alerts={0} onNavigate={onNavigate} />)
+  return onNavigate
+}
+const cell = (label: string | RegExp) => screen.getByText(label).parentElement!
+
+describe('commission of Enunas', () => {
+  it('shows this month, the previous month and the total from the backend, and leads to the details', async () => {
+    vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [month(previousMonth, 80), month(thisMonth, 120.5)] } as unknown as BusinessOverview)
+    vi.spyOn(businessApi, 'totals').mockResolvedValue({ commission: 1234.5, sales: 9999, start: '2026-10', through: thisMonth } as unknown as Totals)
+    const onNavigate = show()
+    expect(await screen.findByText('€ 120,50')).toBeTruthy()
+    expect(screen.getByText(/Vormonat: € 80,00/)).toBeTruthy()
+    expect(within(cell('Provision (netto) gesamt')).getByText('€ 1.234,50')).toBeTruthy()
+    expect(within(cell('Gesamtumsatz')).getByText('€ 9.999,00')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Geschäftszahlen/ }))
+    expect(onNavigate).toHaveBeenCalledWith('business')
+  })
+
+  it('says "nicht verfügbar" when the request fails, never 0,00 €', async () => {
+    vi.spyOn(businessApi, 'overview').mockRejectedValue(new Error('500'))
+    vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+    show()
+    expect((await screen.findAllByText('nicht verfügbar')).length).toBeGreaterThanOrEqual(3)
+    expect(within(cell('Provision (netto) gesamt')).queryByText(/€/)).toBeNull()
+  })
+})
+
+describe('sales figures', () => {
+  it('are based on the newest orders, the backend sends the oldest first by default', async () => {
+    const fetchMock = vi.fn(async () => new Response('[]'))
+    vi.stubGlobal('fetch', fetchMock)
+    await adminApi.orders.getAll()
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/admin/orders?page=0&size=100&sort=createdAt,desc'), expect.anything())
+  })
+
+  it('count only orders that were really paid', () => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+    show()
+    expect(within(cell('Heute')).getByText('€ 100,00')).toBeTruthy()
+    expect(within(cell('Heute')).getByText('1 Bestellung')).toBeTruthy()
+  })
+
+  it('takes the sales per brand from the backend', async () => {
+    vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [month(thisMonth, 1, [{ brandId: 7, brandName: 'Acme', sales: 321 }])] } as unknown as BusinessOverview)
+    vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+    show([{ id: '7', brandName: 'Acme', status: 'ACTIVE' } as AdminBrand])
+    expect(await screen.findByText('€ 321,00')).toBeTruthy()
+  })
+})

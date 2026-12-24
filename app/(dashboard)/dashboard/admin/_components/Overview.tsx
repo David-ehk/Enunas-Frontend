@@ -9,6 +9,10 @@ import { PageHeader, KPIGrid, KPICell, HealthBar, SectionCard, fmtEur, StatusBad
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
+import { berlinMonth } from '@/lib/business'
+import { countedSales, saleAmount, sumSales } from '@/lib/platformRevenue'
+import CommissionSection from './CommissionSection'
+import { usePlatformFigures } from './usePlatformFigures'
 
 interface Props {
   orders: ApiOrder[]
@@ -17,7 +21,7 @@ interface Props {
   customers: AdminCustomer[]
   /** Open payment alerts. */
   alerts: number
-  onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts') => void
+  onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts' | 'business') => void
 }
 
 // Presentational helpers — hoisted to module scope so they aren't recreated on every
@@ -63,10 +67,8 @@ function last30() {
 }
 function isToday(iso: string) { return dayKey(iso) === new Date().toISOString().slice(0, 10) }
 function inLast(iso: string, days: number) { return new Date(iso) >= new Date(Date.now() - days * 86400000) }
-function isThisMonth(iso: string) {
-  const d = new Date(iso), now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-}
+const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
+const NONE_EXCLUDED: ReadonlySet<string> = new Set()
 
 function relativeTime(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()
@@ -118,29 +120,34 @@ export default function Overview({ orders, brands, products, customers, alerts, 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
 
+  const { months, totals, excludedIds } = usePlatformFigures()
+  const excluded = excludedIds.kind === 'ready' ? excludedIds.data : NONE_EXCLUDED
+  const sales = useMemo(() => countedSales(orders, excluded), [orders, excluded])
+
   // ── Trend chart data ──
   const trendData = useMemo(() => days.map(date => {
-    const dayOrders = orders.filter(o => dayKey(o.createdAt) === date)
+    const dayOrders = sales.filter(o => dayKey(o.createdAt) === date)
     return {
       date: date.slice(5).replace('-', '/'),
-      Umsatz: parseFloat(dayOrders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0).toFixed(2)),
+      Umsatz: sumSales(dayOrders),
       Bestellungen: dayOrders.length,
     }
-  }), [orders, days])
+  }), [sales, days])
 
   // ── KPI values ──
-  const revenue      = orders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenueToday = orders.filter(o => isToday(o.createdAt)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenue7d    = orders.filter(o => inLast(o.createdAt, 7)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenue30d   = orders.filter(o => inLast(o.createdAt, 30)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const ordersToday  = orders.filter(o => isToday(o.createdAt)).length
+  const salesToday = sales.filter(o => isToday(o.createdAt))
+  const sales7d    = sales.filter(o => inLast(o.createdAt, 7))
+  const sales30d   = sales.filter(o => inLast(o.createdAt, 30))
+  const revenue30d = sumSales(sales30d)
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
   const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const pendingBrands   = brands.filter(b => b.status === 'PENDING').length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const activeBrands    = brands.filter(b => ['APPROVED', 'ACTIVE'].includes(b.status)).length
   const activeCustomers = customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length
-  const aov = orders.length > 0 ? revenue / orders.length : 0
+  // Refunded orders bring no money, so they do not pull the average down either.
+  const keptSales30d = sales30d.filter(o => saleAmount(o) > 0).length
+  const aov = keptSales30d > 0 ? revenue30d / keptSales30d : 0
   const approvedProducts = products.filter(p => isProductLive(p.status)).length
   const deliveredOrders  = orders.filter(o => o.status === 'DELIVERED').length
   const orders30d        = orders.filter(o => inLast(o.createdAt, 30)).length
@@ -150,22 +157,10 @@ export default function Overview({ orders, brands, products, customers, alerts, 
   const activityPct      = Math.min(100, Math.round(orders30d / Math.max(orders.length, 1) * 100))
 
   // ── MTD revenue per brand ──
-  const productBrandMap = useMemo(() => {
-    const m: Record<string, string> = {}
-    products.forEach(p => { m[p.id] = p.brandName })
-    return m
-  }, [products])
-
   const mtdRevenueByBrand = useMemo(() => {
-    const m: Record<string, number> = {}
-    orders.filter(o => isThisMonth(o.createdAt)).forEach(o => {
-      o.items.forEach(item => {
-        const brand = item.productId != null ? productBrandMap[item.productId] : undefined
-        if (brand) m[brand] = (m[brand] ?? 0) + (item.priceAtPurchase ?? item.price ?? 0) * item.quantity
-      })
-    })
-    return m
-  }, [orders, productBrandMap])
+    const month = months.kind === 'ready' ? months.data.find(m => m.month === berlinMonth()) : undefined
+    return Object.fromEntries((month?.brands ?? []).map(b => [b.brandName, Math.max(0, b.sales)]))
+  }, [months])
 
   const tasks = [
     { id: 'brands' as const,   count: pendingBrands,   label: 'Marken warten auf Freigabe' },
@@ -360,12 +355,20 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       </section>
 
       {/* ── Revenue ── */}
-      <KPIGrid>
-        <KPICell accent label="Gesamtumsatz" value={fmtEur(revenue)} sub={`${orders.length} Bestellungen, Ø ${fmtEur(aov)}`} />
-        <KPICell label="Heute"   value={fmtEur(revenueToday)} sub={`${ordersToday} Bestellungen`} />
-        <KPICell label="7 Tage"  value={fmtEur(revenue7d)}    sub={`${orders.filter(o => inLast(o.createdAt, 7)).length} Bestellungen`} />
-        <KPICell label="30 Tage" value={fmtEur(revenue30d)}   sub={`${orders30d} Bestellungen`} />
-      </KPIGrid>
+      <CommissionSection months={months} totals={totals} onDetails={() => onNavigate('business')} />
+
+      <div className="space-y-2">
+        <KPIGrid>
+          <KPICell label="Heute"   value={fmtEur(sumSales(salesToday))} sub={orderCount(salesToday.length)} />
+          <KPICell label="7 Tage"  value={fmtEur(sumSales(sales7d))}    sub={orderCount(sales7d.length)} />
+          <KPICell label="30 Tage" value={fmtEur(revenue30d)}           sub={orderCount(sales30d.length)} />
+          <KPICell label="Ø Bestellwert, 30 Tage" value={keptSales30d > 0 ? fmtEur(aov) : '–'} sub="nach Erstattungen" />
+        </KPIGrid>
+        <p className="text-[13px] leading-snug text-[#6B6B6B]">
+          Umsatz inkl. USt und Versand, nur bezahlte Bestellungen. Stornierte zählen nicht, Erstattungen sind am Tag der Bestellung abgezogen.
+          {excludedIds.kind === 'failed' && ' Ausgeschlossene Testbestellungen konnten nicht geladen werden und sind hier evtl. enthalten.'}
+        </p>
+      </div>
 
       {/* ── Charts ── */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">

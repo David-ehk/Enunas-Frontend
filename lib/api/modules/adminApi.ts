@@ -125,7 +125,7 @@ export const adminApi = {
 
   orders: {
     async getAll(): Promise<ApiOrder[]> {
-      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/admin/orders?page=0&size=100'));
+      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/admin/orders?page=0&size=100&sort=createdAt,desc'));
     },
     async getByStatus(status: string): Promise<ApiOrder[]> {
       return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>(`/admin/orders/status/${status}?page=0&size=100`));
