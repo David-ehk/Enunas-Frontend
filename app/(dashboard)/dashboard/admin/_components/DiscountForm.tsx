@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { FetchError } from '@/lib/api'
+import { parsePercentInput, percentInputText } from '@/lib/percentInput'
 import type {
   DiscountResponse,
   CreateDiscountRequest,
@@ -54,7 +55,7 @@ function FLabel({ children, required }: { children: React.ReactNode; required?: 
 }
 
 function FInput({
-  value, onChange, type = 'text', placeholder, disabled, min, max, step, maxLength,
+  value, onChange, type = 'text', placeholder, disabled, min, inputMode, maxLength,
 }: {
   value: string
   onChange: (v: string) => void
@@ -62,8 +63,7 @@ function FInput({
   placeholder?: string
   disabled?: boolean
   min?: number
-  max?: number
-  step?: string
+  inputMode?: 'decimal'
   maxLength?: number
 }) {
   return (
@@ -74,8 +74,7 @@ function FInput({
       placeholder={placeholder}
       disabled={disabled}
       min={min}
-      max={max}
-      step={step}
+      inputMode={inputMode}
       maxLength={maxLength}
       className="w-full text-[14px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#370E4D]/40 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#767676] disabled:bg-[#FAFAF8] disabled:text-[#6B6B6B] disabled:cursor-not-allowed"
       style={{ fontFamily: 'var(--font-league-spartan)' }}
@@ -109,7 +108,7 @@ export default function DiscountForm({
     setFieldErrors({})
     if (initial) {
       setCode(initial.code)
-      setPercent(String(initial.percent))
+      setPercent(percentInputText(initial.percent))
       setValidFrom(toInputDateTime(initial.validFrom))
       setValidUntil(toInputDateTime(initial.validUntil))
       setMaxUses(initial.maxUses != null ? String(initial.maxUses) : '')
@@ -124,7 +123,8 @@ export default function DiscountForm({
     }
   }, [open, initial])
 
-  function validate(): boolean {
+  /** The percent as a fraction when the form may be sent, null when an error is shown. */
+  function validate(): number | null {
     const errs: Record<string, string> = {}
 
     if (!isEdit) {
@@ -132,10 +132,9 @@ export default function DiscountForm({
       else if (!CODE_PATTERN.test(code.trim().toUpperCase())) errs.code = 'Nur Buchstaben/Zahlen, max. 20 Zeichen.'
     }
 
-    const pct = parseFloat(percent)
-    if (isNaN(pct)) errs.percent = 'Prozentsatz erforderlich.'
-    else if (pct <= 0) errs.percent = 'Muss größer als 0 sein.'
-    else if (pct > maxPercent / 100) errs.percent = `Maximal ${maxPercent}% erlaubt.`
+    const pct = parsePercentInput(percent)
+    if (pct === null) errs.percent = 'Prozentzahl ab 1 eingeben, z. B. 10 für 10 % Rabatt.'
+    else if (pct > maxPercent / 100) errs.percent = `Maximal ${maxPercent} % erlaubt.`
 
     if (validFrom && validUntil) {
       const f = new Date(validFrom).getTime()
@@ -151,18 +150,18 @@ export default function DiscountForm({
     }
 
     setFieldErrors(errs)
-    return Object.keys(errs).length === 0
+    return Object.keys(errs).length === 0 ? pct : null
   }
 
   async function handleSubmit(e: React.FormEvent | React.MouseEvent) {
     e.preventDefault()
     if (submitting) return
     setError(null)
-    if (!validate()) return
+    const pct = validate()
+    if (pct === null) return
 
     setSubmitting(true)
     try {
-      const pct = parseFloat(percent)
       const m = maxUses ? parseInt(maxUses, 10) : null
 
       if (isEdit && initial && onUpdate) {
@@ -299,13 +298,10 @@ export default function DiscountForm({
               <div>
                 <FLabel required>Prozent</FLabel>
                 <FInput
-                  type="number"
+                  inputMode="decimal"
                   value={percent}
                   onChange={setPercent}
-                  placeholder="0.1"
-                  step="0.01"
-                  min={0}
-                  max={maxPercent / 100}
+                  placeholder="10"
                   disabled={editableFieldsLocked}
                 />
                 {fieldErrors.percent ? (
@@ -314,7 +310,7 @@ export default function DiscountForm({
                   </p>
                 ) : (
                   <p className="text-[12px] text-[#6B6B6B] mt-1.5 leading-snug" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                    Kommazahl eingeben — z.&nbsp;B. <strong>0.1</strong> für 10&nbsp;% Rabatt (max.&nbsp;{maxPercent}&nbsp;%).
+                    <strong>10</strong> eingeben für 10&nbsp;% Rabatt (max.&nbsp;{maxPercent}&nbsp;%).
                   </p>
                 )}
               </div>
