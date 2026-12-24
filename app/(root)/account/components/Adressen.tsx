@@ -1,49 +1,24 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import type { Address } from '@/lib/account'
+import { addressApi, FetchError } from '@/lib/api'
+import { toUserAddressDto, type AddressFormValues } from '@/lib/address'
+import type { ApiUserAddress } from '@/types/api'
+import CheckoutAddressForm from '@/app/(root)/checkout/components/CheckoutAddressForm'
 import AccountButton from './AccountButton'
 
-interface AddressFormState {
-  label: string
-  firstName: string
-  lastName: string
-  street: string
-  houseNumber: string
-  zip: string
-  city: string
-  country: string
-}
+const LINK = 'font-league-spartan text-[11px] tracking-[0.18em] uppercase transition-colors duration-200 disabled:opacity-50'
 
-const EMPTY_FORM: AddressFormState = {
-  label: '', firstName: '', lastName: '',
-  street: '', houseNumber: '', zip: '', city: '', country: 'Deutschland',
-}
+const errorText = (err: unknown, fallback: string) => (err instanceof FetchError ? err.message : fallback)
 
-function Field({ label, value, onChange, placeholder, className }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; className?: string
+function AddressCard({ address, busy, onDelete, onSetDefault }: {
+  address: ApiUserAddress
+  busy: boolean
+  onDelete: () => void
+  onSetDefault: () => void
 }) {
-  return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium">
-        {label}
-      </label>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm text-enunas-black bg-white focus:outline-none focus:border-enunas-purple transition-colors duration-200 placeholder:text-enunas-gray-medium/50"
-      />
-    </div>
-  )
-}
-
-function AddressCard({ address, onDelete, onSetDefault }: {
-  address: Address;
-  onDelete: (id: string) => void;
-  onSetDefault: (id: string) => void;
-}) {
+  const [confirming, setConfirming] = useState(false)
   return (
     <div className={cn('border p-6 relative', address.isDefault ? 'border-enunas-purple' : 'border-enunas-gray-light')}>
       {address.isDefault && (
@@ -51,105 +26,129 @@ function AddressCard({ address, onDelete, onSetDefault }: {
           Standard
         </span>
       )}
-      <p className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium mb-3">{address.label}</p>
-      <p className="font-league-spartan text-sm text-enunas-black leading-relaxed">
+      <p className="font-league-spartan text-sm text-enunas-black leading-relaxed pr-20 break-words">
         {address.firstName} {address.lastName}<br />
         {address.street} {address.houseNumber}<br />
-        {address.zip} {address.city}<br />
-        {address.country}
+        {address.addressLine2 && <>{address.addressLine2}<br /></>}
+        {address.postalCode} {address.city}<br />
+        Deutschland
       </p>
-      <div className="flex gap-5 mt-5">
-        {!address.isDefault && (
-          <button
-            onClick={() => onSetDefault(address.id)}
-            className="font-league-spartan text-[11px] tracking-[0.18em] uppercase text-enunas-gray-medium hover:text-enunas-purple transition-colors duration-200"
-          >
-            Als Standard
-          </button>
+      <div className="flex flex-wrap gap-x-5 gap-y-3 mt-5">
+        {confirming ? (
+          <>
+            <span className="font-league-spartan text-[11px] text-enunas-gray-medium">Wirklich löschen?</span>
+            <button type="button" onClick={onDelete} disabled={busy} className={`${LINK} text-enunas-error hover:opacity-70`}>
+              Ja, löschen
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} className={`${LINK} text-enunas-gray-medium hover:text-enunas-black`}>
+              Abbrechen
+            </button>
+          </>
+        ) : (
+          <>
+            {!address.isDefault && (
+              <button type="button" onClick={onSetDefault} disabled={busy} className={`${LINK} text-enunas-gray-medium hover:text-enunas-purple`}>
+                Als Standard
+              </button>
+            )}
+            <button type="button" onClick={() => setConfirming(true)} disabled={busy} className={`${LINK} text-enunas-error hover:opacity-70`}>
+              Löschen
+            </button>
+          </>
         )}
-        <button
-          onClick={() => onDelete(address.id)}
-          className="font-league-spartan text-[11px] tracking-[0.18em] uppercase text-enunas-error hover:opacity-70 transition-opacity duration-200"
-        >
-          Löschen
-        </button>
       </div>
     </div>
   )
 }
 
+/** The customer's address book, the same one the checkout offers. */
 export default function Adressen() {
-  const [addresses, setAddresses] = useState<Address[]>([])
+  // null = still loading, or loading failed (then `error` says so).
+  const [addresses, setAddresses] = useState<ApiUserAddress[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState<AddressFormState>(EMPTY_FORM)
+  const [formError, setFormError] = useState<string | null>(null)
 
-  function handleDelete(id: string) {
-    setAddresses((prev) => prev.filter((a) => a.id !== id))
-  }
+  // Always read back from the backend: it decides which address is the default one.
+  const load = useCallback(
+    () => addressApi.getAll().then(setAddresses, (err: unknown) =>
+      setError(errorText(err, 'Deine Adressen konnten nicht geladen werden.'))),
+    [],
+  )
+  useEffect(() => { load() }, [load])
 
-  function handleSetDefault(id: string) {
-    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })))
-  }
-
-  function handleSave() {
-    if (!form.firstName || !form.street || !form.zip || !form.city) return
-    const newAddr: Address = {
-      id: `addr-${Date.now()}`,
-      ...form,
-      isDefault: addresses.length === 0,
+  async function change(request: Promise<unknown>, fallback: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      await request
+      await load()
+    } catch (err) {
+      setError(errorText(err, fallback))
+    } finally {
+      setBusy(false)
     }
-    setAddresses((prev) => [...prev, newAddr])
-    setForm(EMPTY_FORM)
-    setShowForm(false)
   }
 
-  const set = (key: keyof AddressFormState) => (val: string) => setForm((f) => ({ ...f, [key]: val }))
+  async function handleDelete(id: number) {
+    await change(
+      addressApi.remove(id).then(() => setAddresses(prev => prev?.filter(a => a.id !== id) ?? null)),
+      'Die Adresse konnte nicht gelöscht werden.',
+    )
+  }
+
+  async function handleCreate(values: AddressFormValues) {
+    setBusy(true)
+    setFormError(null)
+    try {
+      await addressApi.create(toUserAddressDto(values))
+      setShowForm(false)
+      await load()
+    } catch (err) {
+      setFormError(errorText(err, 'Die Adresse konnte nicht gespeichert werden.'))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <section>
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="font-cormorant text-2xl md:text-[28px] font-normal text-enunas-black">
-          Meine Adressen
-        </h2>
-      </div>
+      <h2 className="font-cormorant text-2xl md:text-[28px] font-normal text-enunas-black mb-4">Meine Adressen</h2>
       <p className="font-league-spartan text-xs text-enunas-gray-medium mb-8 leading-relaxed">
-        Adressen werden derzeit nicht serverseitig gespeichert. Diese Funktion steht in Kürze zur Verfügung.
+        {addresses?.length === 0
+          ? 'Du hast noch keine Adresse gespeichert.'
+          : 'Diese Adressen kannst du beim Bezahlen auswählen.'}
       </p>
+      {error && <p role="alert" className="font-league-spartan text-sm text-enunas-error mb-6">{error}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-        {addresses.map((addr) => (
-          <AddressCard key={addr.id} address={addr} onDelete={handleDelete} onSetDefault={handleSetDefault} />
+        {addresses?.map(a => (
+          <AddressCard
+            key={a.id}
+            address={a}
+            busy={busy}
+            onDelete={() => handleDelete(a.id)}
+            onSetDefault={() => change(addressApi.setDefault(a.id), 'Die Standardadresse konnte nicht geändert werden.')}
+          />
         ))}
       </div>
 
-      {!showForm ? (
-        <AccountButton onClick={() => setShowForm(true)}>
-          + Neue Adresse hinzufügen
-        </AccountButton>
-      ) : (
+      {showForm ? (
         <div className="border border-enunas-gray-light p-6">
           <h3 className="font-cormorant text-xl text-enunas-black mb-6">Neue Adresse</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <Field label="Bezeichnung (z.B. Zuhause)" value={form.label} onChange={set('label')} placeholder="Zuhause" />
-            <div /> {/* spacer */}
-            <Field label="Vorname" value={form.firstName} onChange={set('firstName')} />
-            <Field label="Nachname" value={form.lastName} onChange={set('lastName')} />
-            <Field label="Straße" value={form.street} onChange={set('street')} className="sm:col-span-1" />
-            <Field label="Hausnummer" value={form.houseNumber} onChange={set('houseNumber')} />
-            <Field label="Postleitzahl" value={form.zip} onChange={set('zip')} />
-            <Field label="Stadt" value={form.city} onChange={set('city')} />
-            <Field label="Land" value={form.country} onChange={set('country')} className="sm:col-span-2" />
-          </div>
-          <div className="flex items-center gap-6">
-            <AccountButton onClick={handleSave}>Speichern</AccountButton>
-            <button
-              onClick={() => { setShowForm(false); setForm(EMPTY_FORM) }}
-              className="font-league-spartan text-xs tracking-[0.2em] uppercase text-enunas-gray-medium hover:text-enunas-black transition-colors duration-300"
-            >
-              Abbrechen
-            </button>
-          </div>
+          {/* "edit" is the form without the checkout's phone number and "save to address book". */}
+          <CheckoutAddressForm
+            mode="edit"
+            submitLabel="Speichern"
+            onSubmit={handleCreate}
+            onCancel={() => { setShowForm(false); setFormError(null) }}
+            submitting={busy}
+            serverError={formError}
+          />
         </div>
+      ) : (
+        <AccountButton onClick={() => setShowForm(true)}>+ Neue Adresse hinzufügen</AccountButton>
       )}
     </section>
   )
