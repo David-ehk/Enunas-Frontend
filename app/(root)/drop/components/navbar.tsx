@@ -1,5 +1,6 @@
 "use client"
 
+import { formatEuro } from '@/lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Sidebar from '../../../Homepage/components/Sidebar'
@@ -63,6 +64,7 @@ const BADGE = "absolute z-2 top-[-6px] right-[-8px] bg-[#370E4D] text-white text
 
 const DropNavbar = () => {
   const [sidebarOpen, setSidebarOpen]     = useState(false)
+  const searchTriggers = useRef<(HTMLButtonElement | null)[]>([])
   const [searchOpen, setSearch]           = useState(false)
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
@@ -137,7 +139,7 @@ const DropNavbar = () => {
           title: p.name,
           subtitle: p.brandName,
           meta: p.price != null
-            ? `€ ${p.price.toLocaleString('de-DE', { minimumFractionDigits: 2 })}`
+            ? formatEuro(p.price)
             : undefined,
           imageUrl: p.images?.[0],
           href: `/bekleidung/${generateSlug(p.brandName)}/${p.slug}`,
@@ -170,6 +172,8 @@ const DropNavbar = () => {
 
   const handleSearchClose = useCallback(() => {
     setSearch(false)
+    // Back to the button that opened it (the phone and the desktop one never show together).
+    searchTriggers.current.find(b => b?.offsetParent)?.focus()
     setSearchResults(null)
     setSearchLoading(false)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
@@ -204,6 +208,7 @@ const DropNavbar = () => {
 
           <div className="sm:hidden">
             <button
+              ref={el => { searchTriggers.current[0] = el }}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-white hover:text-white/60 transition duration-200"
@@ -222,6 +227,7 @@ const DropNavbar = () => {
         <div className="flex items-center gap-3 pointer-coarse:gap-2 md:gap-8 text-base w-1/4 justify-end">
           <div className="hidden sm:block">
             <button
+              ref={el => { searchTriggers.current[1] = el }}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-white hover:text-white/60 transition duration-200"
