@@ -79,7 +79,7 @@ const looksLikeAnId = (v: string, minLength: number) => /\d/.test(v) && v.replac
 
 function registerNumberError(v: string, country: string): string | null {
   if (country !== 'DE') return looksLikeAnId(v, 4) ? null : 'Vollständige Registernummer, z. B. FN 123456a.'
-  return /\b(HR[AB]|GnR|GsR|PR|VR)\s*\d{1,6}\b/i.test(v) ? null : 'Registerart und Nummer, z. B. HRB 12345.'
+  return /\b(HR[AB]|GnR|GsR|PR|VR)([\s:.-]|Nr)*\d{1,6}\b/i.test(v) ? null : 'Registerart und Nummer, z. B. HRB 12345.'
 }
 
 function taxIdError(v: string, country: string): string | null {
@@ -92,9 +92,9 @@ function taxIdError(v: string, country: string): string | null {
 
 /**
  * Field errors keyed by field. `today` is YYYY-MM-DD. Fields are mandatory only when `required`.
- * With the brand's `country` the format of the filled numbers is checked too.
+ * The format of the filled numbers is checked for the brand's `country`.
  */
-export function identityErrors(f: IdentityForm, today: string, required = false, country?: string): Partial<Record<IdentityField, string>> {
+export function identityErrors(f: IdentityForm, today: string, country: string, required = false): Partial<Record<IdentityField, string>> {
   const errs: Partial<Record<IdentityField, string>> = {}
   const tin = f.taxIdentificationNumber.trim()
   const brn = f.businessRegistrationNumber.trim()
@@ -104,12 +104,10 @@ export function identityErrors(f: IdentityForm, today: string, required = false,
     if (f.sellerType === 'INDIVIDUAL' && !f.dateOfBirth) errs.dateOfBirth = 'Pflichtangabe.'
     if (f.sellerType === 'ENTITY' && !brn) errs.businessRegistrationNumber = 'Pflichtangabe.'
   }
-  if (country) {
-    const tinError = tin && taxIdError(tin, country)
-    if (tinError) errs.taxIdentificationNumber = tinError
-    const brnError = f.sellerType === 'ENTITY' && brn && registerNumberError(brn, country)
-    if (brnError) errs.businessRegistrationNumber = brnError
-  }
+  const tinError = tin && taxIdError(tin, country)
+  if (tinError) errs.taxIdentificationNumber = tinError
+  const brnError = f.sellerType === 'ENTITY' && brn && registerNumberError(brn, country)
+  if (brnError) errs.businessRegistrationNumber = brnError
   if (tin.length > 64) errs.taxIdentificationNumber = 'Maximal 64 Zeichen.'
   if (f.sellerType === 'ENTITY' && brn.length > 64) errs.businessRegistrationNumber = 'Maximal 64 Zeichen.'
   // The other type's value is not shown in the form, so it is ignored, never an error.

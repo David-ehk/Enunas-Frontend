@@ -73,37 +73,37 @@ describe('identityErrors', () => {
 
   it('requires nothing unless required is passed (IDENTITY_REQUIRED is off)', () => {
     expect(IDENTITY_REQUIRED).toBe(false)
-    expect(identityErrors({ ...base }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('requires type, tax id and the type-specific field when required', () => {
-    expect(Object.keys(identityErrors({ ...base }, '2026-12-10', true)).sort()).toEqual(['sellerType', 'taxIdentificationNumber'])
-    expect(Object.keys(identityErrors({ ...base, sellerType: 'INDIVIDUAL', taxIdentificationNumber: '1' }, '2026-12-10', true))).toEqual(['dateOfBirth'])
-    expect(Object.keys(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '1' }, '2026-12-10', true))).toEqual(['businessRegistrationNumber'])
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '1', businessRegistrationNumber: 'HRB 1' }, '2026-12-10', true)).toEqual({})
+    expect(Object.keys(identityErrors({ ...base }, '2026-12-10', 'AT', true)).sort()).toEqual(['sellerType', 'taxIdentificationNumber'])
+    expect(Object.keys(identityErrors({ ...base, sellerType: 'INDIVIDUAL', taxIdentificationNumber: '12345678' }, '2026-12-10', 'AT', true))).toEqual(['dateOfBirth'])
+    expect(Object.keys(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '12345678' }, '2026-12-10', 'AT', true))).toEqual(['businessRegistrationNumber'])
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '12345678', businessRegistrationNumber: 'FN 123456a' }, '2026-12-10', 'AT', true)).toEqual({})
   })
 
   it('limits both ids to 64 characters', () => {
     const errs = identityErrors(
-      { ...base, taxIdentificationNumber: 'x'.repeat(65), businessRegistrationNumber: 'y'.repeat(65), sellerType: 'ENTITY' },
-      '2026-12-10',
+      { ...base, taxIdentificationNumber: '1'.repeat(65), businessRegistrationNumber: '2'.repeat(65), sellerType: 'ENTITY' },
+      '2026-12-10', 'AT',
     )
     expect(errs.taxIdentificationNumber).toBeTruthy()
     expect(errs.businessRegistrationNumber).toBeTruthy()
-    expect(identityErrors({ ...base, taxIdentificationNumber: 'x'.repeat(64) }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, taxIdentificationNumber: '1'.repeat(64) }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('accepts dateOfBirth only for INDIVIDUAL and not in the future', () => {
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '1990-05-01' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '2027-01-01' }, '2026-12-10').dateOfBirth).toBeTruthy()
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '1990-05-01' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '2027-01-01' }, '2026-12-10', 'AT').dateOfBirth).toBeTruthy()
     // the other type's value is ignored, never an error (its input is not shown)
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', dateOfBirth: '1990-05-01' }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', dateOfBirth: '1990-05-01' }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('accepts businessRegistrationNumber only for ENTITY', () => {
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', businessRegistrationNumber: 'HRB 1' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'HRB 1' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'y'.repeat(65) }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', businessRegistrationNumber: 'FN 123456a' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'HRB 1' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'y'.repeat(65) }, '2026-12-10', 'AT')).toEqual({})
   })
 })
 
@@ -200,14 +200,14 @@ describe('vatIdError with the brand country (ISS-0042)', () => {
 // without a postcode were saved.
 describe('identityErrors with the brand country', () => {
   const errs = (businessRegistrationNumber: string, taxIdentificationNumber: string, country: string) =>
-    Object.keys(identityErrors({ sellerType: 'ENTITY', dateOfBirth: '', businessRegistrationNumber, taxIdentificationNumber }, '2026-12-24', false, country))
+    Object.keys(identityErrors({ sellerType: 'ENTITY', dateOfBirth: '', businessRegistrationNumber, taxIdentificationNumber }, '2026-12-24', country))
 
   it('refuses numbers that cannot be German ones', () => {
     expect(errs('12', '34', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
     expect(errs('HRB', '1234567890123456', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
   })
 
-  it.each(['HRB 12345', 'hra 1', 'HRB12345 B', 'Amtsgericht Berlin, HRB 12345', 'GnR 77', 'VR 4711'])('accepts the register number %s', brn => {
+  it.each(['HRB 12345', 'hra 1', 'HRB12345 B', 'Amtsgericht Berlin, HRB 12345', 'GnR 77', 'VR 4711', 'HRB Nr. 12345', 'HRB-Nr. 12345', 'HRB-12345', 'HRB: 12345'])('accepts the register number %s', brn => {
     expect(errs(brn, '', 'DE')).toEqual([])
   })
 
