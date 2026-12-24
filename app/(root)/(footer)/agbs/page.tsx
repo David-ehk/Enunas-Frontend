@@ -28,7 +28,7 @@ const sections: LegalSection[] = [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
       ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay ist nur auf Geräten verfügbar, die es unterstützen.`],
       'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
-      ['Banküberweisung', 'Bitte überweisen Sie den Betrag innerhalb von 7 Tagen nach Zugang der Auftragsbestätigung. Ist die Zahlung 12 Tage nach Zugang der Auftragsbestätigung nicht eingegangen, endet der Vertrag, ohne dass Ihnen Kosten entstehen. Eine spätere Zahlung erstatten wir vollständig.'],
+      ['Banküberweisung', `Bitte überweisen Sie den Betrag innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Zugang der Auftragsbestätigung. Bis dahin und bis zum Ende des Vertrags legen wir die Artikel für Sie zurück. Die Marke erhält Ihre Bestellung erst, wenn Ihre Zahlung eingegangen ist. Geht keine Zahlung ein, endet der Vertrag, sobald wir Ihnen die Stornierung per E-Mail mitteilen, frühestens ${SERVICE_FACTS.transferEndDays} Tage nach Zugang der Auftragsbestätigung. Ihnen entstehen keine Kosten. Eine spätere Zahlung erstatten wir vollständig.`],
       ['Andere Zahlungsarten', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
     ],
   },
@@ -37,7 +37,7 @@ const sections: LegalSection[] = [
     paras: [
       'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
       `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
-      'Die Lieferzeit beginnt bei Banküberweisung am Tag nach Ihrem Zahlungsauftrag an Ihre Bank, bei allen anderen Zahlungsarten am Tag nach dem Vertragsschluss.',
+      'Bei Banküberweisung beginnt die Lieferzeit am Tag nach dem Eingang Ihrer Zahlung bei uns. Den Eingang bestätigen wir Ihnen per E-Mail. Bei allen anderen Zahlungsarten beginnt sie am Tag nach dem Vertragsschluss.',
       'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },
