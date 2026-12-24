@@ -14,6 +14,7 @@ import { mergeOrderUpdate } from '@/lib/mergeOrderUpdate'
 import { cancelOrderErrorMessage } from '@/lib/api/errorCopy'
 import { cancelOrderItems, reconcileCancelledItem } from '@/lib/orderItemCancellationActions'
 import { shippingAddressLines } from '@/lib/orderAddress'
+import { orderCustomerLabel } from '@/lib/orderCustomer'
 import OrderRefundPreview from './OrderRefundPreview'
 
 type Filter = 'all' | 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURN_REQUESTED' | 'REFUNDED' | 'SHIPPING_PROBLEM' | 'AWAITING_ADMIN' | 'MANUAL_REVIEW'
@@ -323,13 +324,6 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   const [itemCancelTarget, setItemCancelTarget] = useState<ApiOrder | null>(null)
   const [reconcileTarget, setReconcileTarget] = useState<{ order: ApiOrder; item: ApiOrderItem } | null>(null)
 
-  function getCustomerLabel(userId?: string) {
-    if (!userId) return '—'
-    const c = customers.find(c => c.id === userId || c.userId === userId)
-    if (c) return [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email
-    return String(userId).slice(0, 8)
-  }
-
   useEffect(() => {
     adminApi.orders.getAll().catch(() => []).then(setOrders).finally(() => setLoading(false))
   }, [])
@@ -337,8 +331,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   const visible = (() => {
     const q = search.toLowerCase()
     let arr = orders.filter(o => {
-      const cLabel = getCustomerLabel(o.userId).toLowerCase()
-      const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || String(o.userId ?? '').toLowerCase().includes(q) || cLabel.includes(q)
+      const cLabel = orderCustomerLabel(o, customers).toLowerCase()
+      const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || (o.buyerEmail ?? '').toLowerCase().includes(q) || cLabel.includes(q)
       if (!matchSearch) return false
       if (filter !== 'all') return o.status === filter
       return true
@@ -452,7 +446,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                 <React.Fragment key={order.id}>
                   <TableRow>
                     <TD className="font-mono font-semibold text-[#0A0A0A]">{order.orderNumber ?? `#${String(order.id).slice(0, 8).toUpperCase()}`}</TD>
-                    <TD className="text-[#6B6B6B]">{getCustomerLabel(order.userId)}</TD>
+                    <TD className="text-[#6B6B6B]">{orderCustomerLabel(order, customers)}</TD>
                     <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
                     <TD className="font-medium text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
                     <TD className="text-[#6B6B6B]">{order.items?.length ?? 0}</TD>
