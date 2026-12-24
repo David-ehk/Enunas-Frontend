@@ -4,11 +4,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import GlassCursor from '@/components/GlassCursor'
+import ProductVideo from './ProductVideo'
 
 interface ImageGalleryProps {
   images: string[];
   productName: string;
-  /** Shown as the second slide, after the cover photo. Plays only when asked; not zoomable. */
+  /** Shown as the second slide, after the cover photo. Plays by itself (see ProductVideo); not zoomable. */
   video?: { url: string; poster?: string };
   /** Wired up by ProductDetails — omitted entirely hides the heart button. */
   saved?: boolean;
@@ -239,7 +240,6 @@ function ImageGallery({ images, productName, video, saved, onToggleSaved, justSa
   const videoAt = video ? Math.min(1, images.length) : -1
   const slideOfImage = useCallback((i: number) => (videoAt >= 0 && i >= videoAt ? i + 1 : i), [videoAt])
   const onVideo = activeIndex === videoAt
-  const videoRef = useRef<HTMLVideoElement>(null)
   const closeZoom = useCallback((lastIndex: number) => {
     setZoomStart(null)
     // Put the gallery back on the image the viewer ended on.
@@ -263,11 +263,7 @@ function ImageGallery({ images, productName, video, saved, onToggleSaved, justSa
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             const index = imageRefs.current.indexOf(entry.target as HTMLDivElement)
-            if (index !== -1) {
-              setActiveIndex(index)
-              // Sound must not go on once the video is scrolled away.
-              if (videoRef.current && !entry.target.contains(videoRef.current)) videoRef.current.pause()
-            }
+            if (index !== -1) setActiveIndex(index)
           }
         })
       },
@@ -410,22 +406,12 @@ function ImageGallery({ images, productName, video, saved, onToggleSaved, justSa
           ))
           if (video) {
             slides.splice(videoAt, 0, (
-              // The bottom padding on phones keeps the player's controls clear of the dots.
               <div
                 key="video"
                 ref={setImageRef(videoAt)}
-                className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50 pb-16 md:pb-0"
+                className="relative w-full h-full snap-center snap-always flex-shrink-0 bg-gray-50"
               >
-                <video
-                  ref={videoRef}
-                  src={video.url}
-                  poster={video.poster}
-                  controls
-                  playsInline
-                  preload="none"
-                  aria-label={`${productName} - Video`}
-                  className="w-full h-full object-contain"
-                />
+                <ProductVideo url={video.url} poster={video.poster} productName={productName} />
               </div>
             ))
           }
@@ -445,7 +431,7 @@ function ImageGallery({ images, productName, video, saved, onToggleSaved, justSa
       {/* Takes the zoom button's place. */}
       {backButton}
 
-      {/* The zoom cursor would hide the pointer over the player's controls. */}
+      {/* The zoom cursor would promise a zoom the video does not have. */}
       {!onVideo && <GlassCursor targetRef={containerRef} mode="plus" />}
 
       {zoomStart !== null && (
