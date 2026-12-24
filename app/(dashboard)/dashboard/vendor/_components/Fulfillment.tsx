@@ -674,10 +674,12 @@ export default function Fulfillment({ initialSearch = '' }: { initialSearch?: st
     showToast('Problem wurde gemeldet. Unser Team kümmert sich darum.')
   }
 
-  const filtered = orders.filter(o => {
+  const q = search.toLowerCase()
+  // A complete order number means that order: EN-10 is not a search for EN-100.
+  const exact = orders.filter(o => (o.orderNumber ?? String(o.id)).toLowerCase() === q)
+  const filtered = (exact.length > 0 ? exact : orders).filter(o => {
     const matchStatus = filter === 'ALL'
       || (filter === 'PAID' ? isReadyToShip(o, myBrandId) : fulfilmentTab(brandOrderStatus(o, myBrandId)) === filter)
-    const q = search.toLowerCase()
     const matchSearch = !q
       || String(o.orderNumber ?? '').toLowerCase().includes(q)
       || String(o.id).toLowerCase().includes(q)

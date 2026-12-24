@@ -302,9 +302,10 @@ describe('opened from a task on the overview', () => {
   it('shows only that order', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/brandpartner/me')
       ? json({ id: 7 })
-      : json([order([item('1', 'Mantel')]), order([item('2', 'Schal')], { id: '10', orderNumber: 'EN-10' })])))
+      : json([order([item('1', 'Mantel')]), order([item('2', 'Schal')], { id: '10', orderNumber: 'EN-10' }), order([item('3', 'Hut')], { id: '100', orderNumber: 'EN-100' })])))
     render(<Fulfillment initialSearch="EN-10" />)
     expect(await screen.findByText('EN-10')).toBeTruthy()
     expect(screen.queryByText('EN-9')).toBeNull()
+    expect(screen.queryByText('EN-100')).toBeNull()
   })
 })
