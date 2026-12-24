@@ -25,3 +25,10 @@ export function duplicateVariants<T extends { color: string; size: string }>(
   }
   return [...dupes.values()]
 }
+
+/** Error message when a variant's stock is not a whole number from 0 up, else null. */
+export function stockError(rows: { stockQuantity: number }[]): string | null {
+  return rows.every(r => Number.isInteger(r.stockQuantity) && r.stockQuantity >= 0)
+    ? null
+    : 'Der Bestand muss eine ganze Zahl ab 0 sein.'
+}

@@ -56,3 +56,14 @@ describe('price step', () => {
     expect(screen.getByText(/^Preis: .*1299,00/)).toBeInTheDocument()
   })
 })
+
+describe('variants step', () => {
+  it('does not go on with a negative stock', () => {
+    toVariants()
+    fireEvent.click(screen.getByRole('button', { name: 'M' }))
+    fireEvent.click(screen.getByText(/^1 Variante hinzufügen/))
+    fireEvent.change(screen.getAllByRole('spinbutton').find(i => (i as HTMLInputElement).value === '1' && i.closest('.flex-1'))!, { target: { value: '-5' } })
+    fireEvent.click(screen.getByText('Weiter: Preis →'))
+    expect(screen.getByText('Der Bestand muss eine ganze Zahl ab 0 sein.')).toBeInTheDocument()
+  })
+})

@@ -23,7 +23,7 @@ import { safetyServerError, parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { readListingPrices } from '@/lib/euroInput'
-import { returnPeriodError, duplicateVariants, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
+import { returnPeriodError, duplicateVariants, stockError, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
 
 function StepIndicator({ step }: { step: WizardStep }) {
   const steps = [
@@ -234,6 +234,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
 
   function validateStep2() {
     if (variants.length === 0) { setErr('Mindestens eine Variante hinzufügen.'); return false }
+    const stockErr = stockError(variants)
+    if (stockErr) { setErr(stockErr); return false }
     const dupes = duplicateVariants(variants)
     if (dupes.length > 0) {
       setErr(`Doppelte Variante: ${dupes.map(d => `${COLOR_LABELS[d.color] ?? d.color} / ${d.size}`).join(', ')}. Bitte eine davon entfernen.`)
@@ -363,6 +365,11 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                   suggestions={suggest.suggestions}
                   onPick={s => { setData(d => ({ ...d, name: s.name, description: s.description })); suggest.clear() }}
                 />
+                {suggest.unavailable && (
+                  <p className="text-[12px] text-[#6B6B6B] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }} role="status">
+                    Namensvorschläge sind gerade nicht verfügbar. Du kannst Name und Beschreibung wie gewohnt eintippen.
+                  </p>
+                )}
                 {suggest.limited && (
                   <p className="text-[12px] text-[#6B6B6B] mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     Das Tageslimit für Vorschläge ist erreicht. Du kannst Name und Beschreibung wie gewohnt eintippen.
