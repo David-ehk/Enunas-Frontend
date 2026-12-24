@@ -31,17 +31,18 @@ export default function CookieRichtlinienPage() {
             </p>
             <p>
               Cookies sind kleine Textdateien, die beim Besuch unserer Website auf Ihrem Gerät gespeichert werden.
-              Sie helfen uns, die Website funktionsfähig zu halten und Ihr Erlebnis zu verbessern.
+              Daneben kann eine Website Angaben im lokalen Speicher Ihres Browsers ablegen.
             </p>
           </div>
 
           <div className="border-b border-[#E8E8E8] pb-10 mb-10">
             <p className="text-[10px] uppercase tracking-[0.2em] text-[#6B6B6B] mb-4">
-              Notwendige Cookies
+              Notwendiger Speicher im Browser
             </p>
             <p>
-              Diese Cookies sind für den Betrieb der Website unbedingt erforderlich (z.B. Warenkorb,
-              Anmeldestatus). Sie können nicht deaktiviert werden.
+              Wir speichern Warenkorb, Merkliste, Anmeldung, letzte Suchen und Angaben zu einer laufenden
+              Bestellung lokal in Ihrem Browser. Ohne diesen Speicher funktioniert der Shop nicht
+              (§ 25 Abs. 2 Nr. 2 TDDDG).
             </p>
           </div>
 
@@ -50,24 +51,39 @@ export default function CookieRichtlinienPage() {
               Analyse-Cookies
             </p>
             <p>
-              Wir setzen keine Analyse-Cookies ein. Die Nutzung der Website messen wir cookielos und ohne
-              geräteübergreifendes Profil, um sie zu verstehen und zu verbessern.
+              Wir setzen keine Analyse- oder Werbe-Cookies ein. Falls wir die Nutzung der Website messen,
+              speichern wir dafür nichts auf Ihrem Gerät.
+            </p>
+          </div>
+
+          <div className="border-b border-[#E8E8E8] pb-10 mb-10">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#6B6B6B] mb-4">
+              Cookies von Google
+            </p>
+            <p>
+              Für die Anmeldung mit Google und für Adressvorschläge im Bestellvorgang lädt Ihr Browser Skripte
+              von Google. Google kann dabei eigene Cookies setzen oder lesen. Mehr dazu steht in unserer{' '}
+              <a
+                href="/datenschutzerklaerung"
+                className="underline underline-offset-4 hover:text-[#370E4D] transition-colors duration-200"
+              >
+                Datenschutzerklärung
+              </a>.
             </p>
           </div>
 
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-[#6B6B6B] mb-4">
-              Cookie-Einstellungen ändern
+              Gespeicherte Angaben löschen
             </p>
             <p>
-              Sie können Ihre Cookie-Einstellungen jederzeit über unsere{' '}
+              Sie können alle gespeicherten Angaben jederzeit in Ihrem Browser löschen. Eine Übersicht finden Sie auf der Seite{' '}
               <a
                 href="/cookie-einstellungen"
                 className="underline underline-offset-4 hover:text-[#370E4D] transition-colors duration-200"
               >
-                Cookie-Einstellungsseite
-              </a>{' '}
-              anpassen.
+                Cookie-Einstellungen
+              </a>.
             </p>
           </div>
 
