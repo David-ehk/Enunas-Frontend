@@ -22,6 +22,10 @@ export default function CheckoutAuthModal({ open, onClose }: CheckoutAuthModalPr
   // Portal mount gate — must start false on the server and flip after hydration.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true) }, [])
+  // The form loads Google's script, so it waits for the first opening. It stays after that: what was
+  // typed survives closing.
+  const [wasOpened, setWasOpened] = useState(open)
+  if (open && !wasOpened) setWasOpened(true)
   const { isAuthenticated, user } = useAuth()
 
   // Driven by the auth state, not by a callback from a form, so every way of signing in ends the
@@ -118,7 +122,7 @@ export default function CheckoutAuthModal({ open, onClose }: CheckoutAuthModalPr
                 </p>
               </div>
             ) : (
-              <CheckoutAuthGate />
+              wasOpened && <CheckoutAuthGate />
             )}
           </div>
         </div>

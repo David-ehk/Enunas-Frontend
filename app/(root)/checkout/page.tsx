@@ -11,7 +11,7 @@ import CheckoutNavbar from '@/app/(root)/cart/components/CheckoutNavbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
-import PaymentChoice, { type PaymentChoiceId } from './components/PaymentChoice'
+import PaymentChoice from './components/PaymentChoice'
 import OrderNotice from './components/OrderNotice'
 import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
 import ItemFacts from './components/ItemFacts'
@@ -26,6 +26,7 @@ import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
 import type { AddressSelection } from '@/lib/address'
 import { rememberChargedCheckout, rememberPendingCheckout } from '@/lib/paymentOutcome'
+import type { PaymentChoiceId } from '@/lib/paymentMethods'
 import { orderErrorMessage } from '@/lib/orderErrorMessage'
 import { formatEuro } from '@/lib/format'
 import type { ShippingCalculationMethod } from '@/types/api'
@@ -684,7 +685,7 @@ export default function CheckoutPage() {
             </form>
 
             {/* ── Right: order summary ──────────────────────
-                Accordion (collapsed-by-default, toggle button) is phone-only (<md). From md
+                Accordion (open from the start, toggle button) is phone-only (<md). From md
                 up (tablet + desktop) the full summary is always shown, no toggle at all. */}
             <aside className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">

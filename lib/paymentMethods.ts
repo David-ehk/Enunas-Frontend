@@ -1,28 +1,26 @@
 // The payment methods Enunas names in public: terms, FAQ, footer, cart and checkout all read this
 // file. Change a method here and nowhere else.
 
+/** 'mollie': no method is sent with the order, the customer picks one on Mollie's page. */
+export type PaymentChoiceId = 'mollie' | 'paypal' | 'apple-pay'
+
 interface PaymentMethod {
   /** Logo in public/assets/icons/payment (without .svg). */
   file: string
   label: string
   kind: 'card' | 'other'
+  /** The option in the checkout that leads to this method. */
+  choice: PaymentChoiceId
 }
 
-/**
- * NOT CONFIRMED on the live Mollie account, so shown nowhere. Once the owner has seen a method as
- * active in the Mollie dashboard (live mode, not test mode), move its line into PAYMENT_METHODS.
- */
-export const UNCONFIRMED_PAYMENT_METHODS: readonly PaymentMethod[] = [
-  { file: 'american-express', label: 'American Express', kind: 'card' },
-  { file: 'klarna', label: 'Klarna', kind: 'other' },
-]
-
+// Add a method once the owner has seen it as active in the Mollie dashboard (live mode). American
+// Express and Klarna are not confirmed there.
 export const PAYMENT_METHODS: readonly PaymentMethod[] = [
-  { file: 'visa', label: 'Visa', kind: 'card' },
-  { file: 'mastercard', label: 'Mastercard', kind: 'card' },
-  { file: 'paypal', label: 'PayPal', kind: 'other' },
-  { file: 'apple-pay', label: 'Apple Pay', kind: 'other' },
-  { file: 'bank-transfer', label: 'Banküberweisung', kind: 'other' },
+  { file: 'visa', label: 'Visa', kind: 'card', choice: 'mollie' },
+  { file: 'mastercard', label: 'Mastercard', kind: 'card', choice: 'mollie' },
+  { file: 'paypal', label: 'PayPal', kind: 'other', choice: 'paypal' },
+  { file: 'apple-pay', label: 'Apple Pay', kind: 'other', choice: 'apple-pay' },
+  { file: 'bank-transfer', label: 'Banküberweisung', kind: 'other', choice: 'mollie' },
 ]
 
 /** The list as one German phrase: "Kreditkarte (Visa, Mastercard), PayPal … und Banküberweisung". */

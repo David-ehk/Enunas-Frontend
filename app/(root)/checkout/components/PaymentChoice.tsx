@@ -1,17 +1,10 @@
 import Image from 'next/image'
-import { PAYMENT_METHODS } from '@/lib/paymentMethods'
-
-/** 'mollie': no method is sent with the order, the customer picks one on Mollie's page. */
-export type PaymentChoiceId = 'mollie' | 'paypal' | 'apple-pay'
-
-const OWN_OPTION = ['paypal', 'apple-pay']
-const mollieMethods = PAYMENT_METHODS.filter(m => !OWN_OPTION.includes(m.file))
+import { PAYMENT_METHODS, type PaymentChoiceId } from '@/lib/paymentMethods'
 
 interface PaymentOption {
   id: PaymentChoiceId
   label: string
   hint: string
-  logos: string[]
 }
 
 const OPTIONS: PaymentOption[] = [
@@ -19,10 +12,9 @@ const OPTIONS: PaymentOption[] = [
     id: 'mollie',
     label: 'Karte, Banküberweisung und weitere',
     hint: 'Du wählst nach der Bestellung auf der Seite unseres Zahlungsdienstleisters Mollie.',
-    logos: mollieMethods.map(m => m.file),
   },
-  { id: 'paypal', label: 'PayPal', hint: 'Nach der Bestellung geht es direkt zu PayPal.', logos: ['paypal'] },
-  { id: 'apple-pay', label: 'Apple Pay', hint: 'Du bestätigst die Zahlung auf deinem Gerät.', logos: ['apple-pay'] },
+  { id: 'paypal', label: 'PayPal', hint: 'Nach der Bestellung geht es direkt zu PayPal.' },
+  { id: 'apple-pay', label: 'Apple Pay', hint: 'Du bestätigst die Zahlung auf deinem Gerät.' },
 ]
 
 interface Props {
@@ -43,7 +35,7 @@ export default function PaymentChoice({ value, onChange, applePayAvailable, disa
         Zahlungsart
       </legend>
       <div className="flex flex-col gap-3">
-        {OPTIONS.filter(o => o.id !== 'apple-pay' || applePayAvailable).map(({ id, label, hint, logos }) => (
+        {OPTIONS.filter(o => o.id !== 'apple-pay' || applePayAvailable).map(({ id, label, hint }) => (
           <label
             key={id}
             className={`flex items-center gap-4 border px-4 py-3.5 transition-colors duration-200 focus-within:ring-1 focus-within:ring-enunas-purple ${
@@ -64,7 +56,7 @@ export default function PaymentChoice({ value, onChange, applePayAvailable, disa
               <span className="mt-0.5 block font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">{hint}</span>
             </span>
             <span className="flex flex-shrink-0 gap-1" aria-hidden>
-              {logos.map(file => (
+              {PAYMENT_METHODS.filter(m => m.choice === id).map(({ file }) => (
                 <Image
                   key={file}
                   src={`/assets/icons/payment/${file}.svg`}
