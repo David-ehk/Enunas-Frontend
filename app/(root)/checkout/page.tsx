@@ -12,12 +12,13 @@ import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
 import PaymentChoice, { type PaymentChoiceId } from './components/PaymentChoice'
-import OrderNotice, { type OrderPrice } from './components/OrderNotice'
+import OrderNotice from './components/OrderNotice'
+import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
 import ItemFacts from './components/ItemFacts'
-import RetryLink from '@/components/RetryLink'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
-import { orderApi, FetchError, type OrderPreviewResponseDto } from '@/lib/api'
+import { orderApi, FetchError } from '@/lib/api'
 import { canUseApplePay, startApplePay } from '@/lib/applePay'
+import { useOrderPrice, type OrderPrice } from '@/hooks/use-order-price'
 import { useBrandProfiles, useShippingEstimate } from '@/hooks/useBrandShipping'
 import { useProductMaterials } from '@/hooks/use-product-materials'
 import { buildOrderRequest } from '@/lib/orderRequest'
@@ -41,8 +42,6 @@ const shippingMethodLabel = (method: string): string =>
   SHIPPING_METHOD_LABEL[method as ShippingCalculationMethod] ?? 'Versand'
 
 const ADDRESS_REQUIRED_ERROR = 'Bitte wähle oder gib eine Lieferadresse ein.'
-const TOTAL_PENDING = 'Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.'
-const DELIVERY_PENDING = 'Die Lieferzeit wird noch geladen. Bitte einen Moment.'
 
 /** Why an order cannot be priced or placed. */
 function orderErrorMessage(err: unknown): string {
@@ -51,6 +50,27 @@ function orderErrorMessage(err: unknown): string {
   return notReleased
     ? 'Ein Artikel in deinem Warenkorb ist noch nicht erhältlich (Coming Soon). Bitte entferne ihn, um fortzufahren.'
     : err.message
+}
+
+/** The code is checked by pricing the order with it. */
+function couponMessageFor(code: string, price: OrderPrice): CouponMessage | null {
+  if (!code) return null
+  switch (price.kind) {
+    case 'none': return { type: 'info', text: 'Wird bei der Bestellung geprüft.' }
+    case 'loading': return { type: 'info', text: 'Wird geprüft…' }
+    case 'failed':
+      return { type: 'info', text: couponErrorMessage(price.error instanceof FetchError ? price.error.status : undefined) }
+    case 'final': {
+      const discount = price.preview.discountAmount
+      return discount
+        ? { type: 'success', text: `✓ Rabatt angewendet (−${formatEuro(discount)})` }
+        : { type: 'info', text: 'Für diesen Code gilt kein Rabatt.' }
+    }
+    default: {
+      const _exhaustive: never = price
+      return _exhaustive
+    }
+  }
 }
 
 export default function CheckoutPage() {
@@ -70,20 +90,13 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentChoiceId>('mollie')
   const [promoCode, setPromoCode] = useState('')
   const [couponInput, setCouponInput] = useState('')
-  const [couponMessage, setCouponMessage] = useState<CouponMessage | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   // Open from the start: on a phone it sits directly above the order button and holds what the
   // customer must see before ordering (material, delivery time, price).
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [topSummaryOpen, setTopSummaryOpen] = useState(false)
-  const [latestPreview, setPreview] = useState<OrderPreviewResponseDto | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
-  // The request the preview above answers: only a total priced for exactly this order may be ordered.
-  const [previewKey, setPreviewKey] = useState('')
-  const [previewFailure, setPreviewFailure] = useState<{ key: string; reason: string } | null>(null)
-  const [previewRetry, setPreviewRetry] = useState(0)
   // An order was tried before price and delivery time were known: say what it waits for.
-  const [orderedTooEarly, setOrderedTooEarly] = useState(false)
+  const [triedToOrder, setTriedToOrder] = useState(false)
   const [applePayAvailable, setApplePayAvailable] = useState(false)
   // The card may have been charged: shown next to a link to the orders, never with "try again".
   const [paymentUnclear, setPaymentUnclear] = useState<string | null>(null)
@@ -99,7 +112,14 @@ export default function CheckoutPage() {
     reject: rejectOffer,
     dismissError: dismissOfferError,
   } = useAppliedOffer()
+  // Pricing needs a login, an address and a listing for every item.
+  const { price: orderPrice, preview: latestPreview, retry: retryPrice } = useOrderPrice(
+    isAuthenticated && addressSelection && cartItems.length > 0 && cartItems.every((item) => item.defaultListingId)
+      ? buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId)
+      : null,
+  )
   const preview = currentPreview(latestPreview, upsellOfferId)
+  const couponMessage = couponMessageFor(promoCode, orderPrice)
   const couponInputRef = useRef<HTMLInputElement>(null)
   const topCouponRef = useRef<HTMLInputElement>(null)
   const signInNoticeRef = useRef<HTMLDivElement>(null)
@@ -119,58 +139,13 @@ export default function CheckoutPage() {
     if (user?.email) setEmail(user.email)
   }, [user?.email])
 
-  // POST /orders/preview runs the exact same pricing pipeline as order creation, so once an
-  // address is on file this is the authoritative source for shipping/discount/total — it
-  // supersedes the client-side estimates above, and it is what confirms or rejects a discount
-  // code or the offer.
   useEffect(() => {
-    if (!addressSelection || cartItems.length === 0 || cartItems.some((item) => !item.defaultListingId)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPreview(null)
-      return
-    }
-    let cancelled = false
-    const timer = setTimeout(async () => {
-      setPreviewLoading(true)
-      const request = buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId)
-      try {
-        const res = await orderApi.preview(request)
-        if (cancelled) return
-        if (upsellOfferId != null && res.upsellError) {
-          // The figures exclude the discount. Dropping the offer re-runs this preview without it.
-          rejectOffer(res.upsellError)
-          setSummaryOpen(true)
-        }
-        setPreview(res)
-        setPreviewKey(JSON.stringify(request))
-        setPreviewFailure(null)
-        if (promoCode.trim()) {
-          setCouponMessage(
-            res.discountAmount
-              ? { type: 'success', text: `✓ Rabatt angewendet (−${formatEuro(res.discountAmount)})` }
-              : { type: 'info', text: 'Für diesen Code gilt kein Rabatt.' }
-          )
-        }
-      } catch (err) {
-        if (cancelled) return
-        setPreview(null)
-        const couponReason = promoCode.trim()
-          ? couponErrorMessage(err instanceof FetchError ? err.status : undefined)
-          : null
-        setPreviewFailure({ key: JSON.stringify(request), reason: couponReason ?? orderErrorMessage(err) })
-        if (couponReason) setCouponMessage({ type: 'info', text: couponReason })
-      } finally {
-        if (!cancelled) setPreviewLoading(false)
-      }
-    }, 400)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-    // cartItems is compared by identity via CartContext's own state updates (add/remove/qty
-    // change all produce a new array), so it's safe to depend on directly here. A guest's preview is
-    // refused, so signing in asks again.
-  }, [cartItems, addressSelection, promoCode, upsellOfferId, rejectOffer, isAuthenticated, previewRetry])
+    if (orderPrice.kind !== 'final' || orderPrice.request.upsellOfferId == null || !orderPrice.preview.upsellError) return
+    // The figures exclude the discount. Dropping the offer prices the order again without it.
+    rejectOffer(orderPrice.preview.upsellError)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSummaryOpen(true)
+  }, [orderPrice, rejectOffer])
 
   const displaySubtotal = preview?.subtotal ?? totalPrice
   const displayShippingTotal = preview?.shippingTotal ?? shippingCost
@@ -179,29 +154,12 @@ export default function CheckoutPage() {
   // No discount is estimated client-side: only a preview can discount an order.
   const displayTotal = preview?.total ?? totalPrice + shippingCost
 
-  const orderKey = isAuthenticated && addressSelection && cartItems.every((item) => item.defaultListingId)
-    ? JSON.stringify(buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId))
-    : null
-  const orderPrice: OrderPrice =
-    orderKey === null ? { kind: 'estimate', total: displayTotal }
-    : previewLoading ? { kind: 'loading' }
-    : preview && previewKey === orderKey ? { kind: 'final', total: preview.total }
-    : previewFailure?.key === orderKey ? { kind: 'failed', reason: previewFailure.reason }
-    : { kind: 'loading' }
-
   const profiles = Object.values(brandProfiles.byBrand)
-  const deliveryFailed = profiles.some((profile) => profile.kind === 'failed')
-  const deliveryKnown = profiles.every((profile) => profile.kind === 'loaded')
-
-  function retryPrice() {
-    setPreviewFailure(null)
-    setPreviewRetry((n) => n + 1)
-  }
-
-  const waitingFor =
-    !orderedTooEarly || deliveryFailed ? null
-    : !deliveryKnown ? DELIVERY_PENDING
-    : orderPrice.kind === 'loading' ? TOTAL_PENDING
+  const orderBlocker: OrderBlocker | null =
+    profiles.some((profile) => profile.kind === 'failed') ? { kind: 'delivery-failed' }
+    : profiles.some((profile) => profile.kind === 'loading') ? { kind: 'delivery-loading' }
+    : orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: couponMessage?.text ?? orderErrorMessage(orderPrice.error) }
+    : orderPrice.kind === 'loading' ? { kind: 'price-loading' }
     : null
 
   // "Rabatt hinzufügen" opens the (possibly still-collapsed) order summary accordion and jumps
@@ -230,15 +188,6 @@ export default function CheckoutPage() {
     setPromoCode(code)
     // The customer has moved on from a rejected offer.
     dismissOfferError()
-    if (!code) {
-      setCouponMessage(null)
-    } else if (addressSelection) {
-      // The preview effect above re-runs on this promoCode change and will replace this with
-      // the backend-confirmed result (success, no-discount, or a real invalid-code error).
-      setCouponMessage({ type: 'info', text: 'Wird geprüft…' })
-    } else {
-      setCouponMessage({ type: 'info', text: 'Wird bei der Bestellung geprüft.' })
-    }
   }
 
   // Fires on the submit buttons' own click, ahead of the browser's native constraint validation
@@ -281,8 +230,8 @@ export default function CheckoutPage() {
     setLoading(false)
   }
 
-  /** What every pay button needs first. Says why when it is missing. */
-  function readyAddress(): AddressSelection | null {
+  /** The order as it was priced and shown, for every way to pay. Says why when it is not ready. */
+  function readyOrder(): Extract<OrderPrice, { kind: 'final' }> | null {
     if (paying.current) return null
     if (!isAuthenticated) {
       setAuthModalOpen(true)
@@ -301,17 +250,17 @@ export default function CheckoutPage() {
       )
       return null
     }
-    // The customer must have seen the true delivery time and the final total. The page names what
-    // is missing; a click tries again what had failed.
-    if (!deliveryKnown || orderPrice.kind !== 'final') {
+    // The customer must have seen the true delivery time and the final total. OrderBlockerNotice names
+    // what is missing; a click tries again what had failed.
+    if (orderBlocker || orderPrice.kind !== 'final') {
       setError(null)
-      setOrderedTooEarly(true)
-      if (deliveryFailed) brandProfiles.retry()
+      setTriedToOrder(true)
+      brandProfiles.retry()
       if (orderPrice.kind === 'failed') retryPrice()
       return null
     }
-    setOrderedTooEarly(false)
-    return addressSelection
+    setTriedToOrder(false)
+    return orderPrice
   }
 
   function showOrderError(err: unknown) {
@@ -326,14 +275,14 @@ export default function CheckoutPage() {
 
   // Without a method the backend opens Mollie's own list: card, bank transfer and the rest.
   async function placeOrder(method?: 'PAYPAL') {
-    const address = readyAddress()
-    if (!address) return
+    const priced = readyOrder()
+    if (!priced) return
     lock()
     try {
       // Exactly one of savedAddressId / shippingAddress — never both, never neither. See
       // docs/superpowers/specs/2026-08-05-checkout-address-design.md §2.
       const order = await orderApi.create({
-        ...buildOrderRequest(cartItems, address, promoCode, upsellOfferId),
+        ...priced.request,
         ...(method && { paymentMethod: method }),
       })
 
@@ -362,18 +311,15 @@ export default function CheckoutPage() {
 
   // No await before startApplePay: Safari only opens the sheet directly from the click.
   function handleApplePayClick() {
-    const address = readyAddress()
-    if (!address) return
-    // readyAddress lets only a final price through.
-    if (!preview) return
-    const request = buildOrderRequest(cartItems, address, promoCode, upsellOfferId)
+    const priced = readyOrder()
+    if (!priced) return
     lock()
     startApplePay({
-      amount: preview.total,
-      currency: preview.currency,
+      amount: priced.preview.total,
+      currency: priced.preview.currency,
       validateMerchant: (url) => orderApi.applePaySession(url),
       pay: (applePayPaymentToken) =>
-        orderApi.create({ ...request, paymentMethod: 'APPLE_PAY', applePayPaymentToken }),
+        orderApi.create({ ...priced.request, paymentMethod: 'APPLE_PAY', applePayPaymentToken }),
       onSuccess: (order) => {
         const orderNumber = order.orderNumber ?? String(order.id)
         rememberPendingCheckout(orderNumber)
@@ -517,7 +463,7 @@ export default function CheckoutPage() {
         ))
       ) : (
         <div className="flex justify-between font-league-spartan text-xs text-enunas-gray-medium">
-          <span>Versand{previewLoading ? ' …' : ''}</span>
+          <span>Versand{orderPrice.kind === 'loading' ? ' …' : ''}</span>
           <span>{displayShippingTotal === 0 ? 'Kostenlos' : formatEuro(displayShippingTotal)}</span>
         </div>
       )}
@@ -557,7 +503,7 @@ export default function CheckoutPage() {
         setCouponInput(value)
         // An emptied field removes the code from the order too — otherwise a
         // rejected code keeps being sent and blocks payment.
-        if (!value.trim()) { setPromoCode(''); setCouponMessage(null) }
+        if (!value.trim()) { setPromoCode('') }
       }}
       onApply={handleApplyCoupon}
       message={couponMessage}
@@ -567,16 +513,15 @@ export default function CheckoutPage() {
   // Shown twice: below the form on large screens, below the summary on smaller ones.
   const orderArea = (
     <>
-      <OrderNotice price={orderPrice} onRetryPrice={retryPrice} />
-      {deliveryFailed && (
-        <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
-          Wir konnten die Lieferzeit nicht laden. Bestellen kannst du, sobald sie bei jedem Artikel steht.
-          Klappt es nicht, schreib uns an{' '}
-          <a href="mailto:info@enunas.com" className="underline hover:no-underline">info@enunas.com</a>.{' '}
-          <RetryLink label="Lieferzeit erneut laden" onClick={brandProfiles.retry} />
-        </p>
+      <OrderNotice price={orderPrice} estimate={displayTotal} />
+      {orderBlocker && (
+        <OrderBlockerNotice
+          blocker={orderBlocker}
+          tried={triedToOrder}
+          onRetryDelivery={brandProfiles.retry}
+          onRetryPrice={retryPrice}
+        />
       )}
-      {waitingFor && <p role="status" className="font-league-spartan text-xs text-enunas-gray-dark">{waitingFor}</p>}
       {paymentUnclear && (
         <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
           {paymentUnclear}{' '}
