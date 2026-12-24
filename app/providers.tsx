@@ -34,6 +34,10 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
     // Clicked texts can hold names or order numbers; the privacy policy lists every event we send.
     autocapture: false,
     before_send: withoutPersonalUrls,
+    // Requests that are no events skip before_send: /flags/ would carry the full start address. This
+    // also stops the remote config, so the PostHog dashboard cannot switch on surveys, heatmaps,
+    // recordings or web vitals. We use no feature flags.
+    advanced_disable_flags: true,
   })
 }
 
