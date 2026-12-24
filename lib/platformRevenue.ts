@@ -70,7 +70,7 @@ export function ledgerRanges(start: Totals['start'], through: string): { from: s
 
 export type BrandTotals = Pick<BrandMonth, 'sales' | 'orders'>
 
-export const NO_SALES: BrandTotals = { sales: 0, orders: 0 }
+const NO_SALES: BrandTotals = { sales: 0, orders: 0 }
 
 /** Sales and paid orders per brand id over the given months. A brand without sales is missing. */
 export function totalsByBrand(months: OverviewMonth[]): Map<string, BrandTotals> {
@@ -81,6 +81,11 @@ export function totalsByBrand(months: OverviewMonth[]): Map<string, BrandTotals>
     totals.set(id, { sales: toCents(sum.sales + b.sales), orders: sum.orders + b.orders })
   }
   return totals
+}
+
+/** The figures of one brand, 0 when it has no sales. */
+export function totalsOfBrand(totals: Map<string, BrandTotals>, brandId: string | number): BrandTotals {
+  return totals.get(String(brandId)) ?? NO_SALES
 }
 
 /** The ledger's months of the current year added up. Starts again at 0 on 1 January, Berlin time. */

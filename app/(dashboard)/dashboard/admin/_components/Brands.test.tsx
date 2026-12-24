@@ -24,7 +24,7 @@ describe('turnover per brand', () => {
       { month: '2026-11', brands: [{ brandId: 7, sales: 100.1 }] },
       { month: '2026-12', brands: [{ brandId: 7, sales: 20.2 }] },
     ] } as unknown as Overview)
-    render(<Brands />)
+    render(<Brands orders={[]} />)
     expect(await (await row('Acme')).findByText('€ 120,30')).toBeTruthy()
     expect((await row('Leer')).getByText('€ 0,00')).toBeTruthy()
     expect(overview).toHaveBeenCalledWith('2026-10', '2026-12')
@@ -32,7 +32,7 @@ describe('turnover per brand', () => {
 
   it('is not available when the ledger could not be loaded, never 0', async () => {
     vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
-    render(<Brands />)
+    render(<Brands orders={[]} />)
     expect(await (await row('Acme')).findByText('nicht verfügbar')).toBeTruthy()
   })
 })
@@ -51,15 +51,58 @@ describe('the finance panel of a brand', () => {
   }
   const stat = async (label: string) => within((await screen.findByText(label, { selector: 'span' })).parentElement!.parentElement!)
 
-  it('has the turnover of the list and the paid orders of the ledger, and says that sold items are missing', async () => {
+  it('has the turnover of the list and the paid orders of the ledger', async () => {
     ledger()
-    vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([])
-    render(<Brands />)
+    render(<Brands orders={[]} />)
     await open()
     expect((await stat('Gesamtumsatz')).getByText('€ 150,00')).toBeTruthy()
     expect((await stat('Bestellungen')).getByText('3')).toBeTruthy()
-    expect((await stat('Bestellungen')).getByText('Ø € 50,00 / Bestellung')).toBeTruthy()
+    expect((await stat('Verkaufte Artikel')).getByText('0')).toBeTruthy()
+  })
+
+  it('gives no average when one of two orders was cancelled, and says that it still counts', async () => {
+    vi.spyOn(businessApi, 'totals').mockResolvedValue({ start: '2026-12', through: '2026-12' } as unknown as Totals)
+    vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [
+      { month: '2026-12', brands: [{ brandId: 7, sales: 100, orders: 2 }] },
+    ] } as unknown as Overview)
+    render(<Brands orders={[]} />)
+    await (await row('Acme')).findByText('€ 100,00')
+    fireEvent.click(screen.getByRole('button', { name: 'Acme' }))
+    const orders = await stat('Bestellungen')
+    expect(orders.getByText('2')).toBeTruthy()
+    expect(orders.getByText('Bezahlt, auch später stornierte')).toBeTruthy()
+    expect(screen.queryByText(/Ø .*Bestellung/)).toBeNull()
+  })
+
+  const jacket = { id: 1, name: 'Jacke', brandName: 'Acme', status: 'ACTIVE', variants: [{ sku: 'AAA' }] }
+  const paidOrder = (id: number, items: object[]) =>
+    ({ id, orderNumber: `EN-${id}`, status: 'PAID', createdAt: '2026-12-01T10:00:00', shippingSnapshots: [{ brandId: 7, amount: 5 }], items }) as unknown as ApiOrder
+  const jacketLine = { id: 1, productName: 'Jacke', variantSku: 'AAA', quantity: 2, lineTotal: 80 }
+  const product = async () => within((await screen.findByText('Jacke', { selector: 'span.font-medium' })).closest('tr')!)
+
+  it('shows what was sold per product and in total, without cancelled items', async () => {
+    ledger()
+    vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([jacket] as unknown as AdminApiProduct[])
+    render(<Brands orders={[paidOrder(1, [jacketLine]), paidOrder(2, [jacketLine, { ...jacketLine, id: 2, quantity: 1, lineTotal: 40, cancellationState: 'CANCELLED' }])]} />)
+    await open()
+    expect((await product()).getByText('4')).toBeTruthy()
+    expect((await product()).getByText('€ 160,00')).toBeTruthy()
+    expect((await stat('Verkaufte Artikel')).getByText('4')).toBeTruthy()
+    expect(within((await screen.findByText('EN-1')).closest('tr')!).queryByText('Storniert')).toBeNull()
+    expect(within(screen.getByText('EN-2').closest('tr')!).getByText('Storniert')).toBeTruthy()
+  })
+
+  it.each([
+    ['the orders could not be loaded', null],
+    ['there may be more orders than the loaded ones', Array.from({ length: 100 }, (_, i) => paidOrder(i, [jacketLine]))],
+  ])('gives no product figures when %s', async (_, orders) => {
+    ledger()
+    vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([jacket] as unknown as AdminApiProduct[])
+    render(<Brands orders={orders} />)
+    await open()
+    expect((await product()).getAllByText('nicht verfügbar')).toHaveLength(2)
     expect((await stat('Verkaufte Artikel')).getByText('nicht verfügbar')).toBeTruthy()
+    expect(screen.queryAllByText(/Nur die neuesten 100 Bestellungen/)).toHaveLength(orders ? 1 : 0)
   })
 
   it('lists the orders of the brand with only its own items', async () => {
@@ -67,7 +110,7 @@ describe('the finance panel of a brand', () => {
     vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
       { id: 1, name: 'Jacke', brandName: 'Acme', status: 'ACTIVE', variants: [{ sku: 'AAA' }] },
     ] as unknown as AdminApiProduct[])
-    vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    const orders = [
       { id: 1, orderNumber: 'EN-1', status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [
         { id: 1, productName: 'Jacke', variantSku: 'AAA', quantity: 2, lineTotal: 80 },
         { id: 2, productName: 'Fremde Hose', variantSku: 'BBB', quantity: 1, lineTotal: 30 },
@@ -75,8 +118,8 @@ describe('the finance panel of a brand', () => {
       { id: 2, orderNumber: 'EN-2', status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [
         { id: 3, productName: 'Fremde Hose', variantSku: 'BBB', quantity: 1, lineTotal: 30 },
       ] },
-    ] as unknown as ApiOrder[])
-    render(<Brands />)
+    ] as unknown as ApiOrder[]
+    render(<Brands orders={orders} />)
     await open()
     const line = within((await screen.findByText('EN-1')).closest('tr')!)
     expect(line.getByText('Jacke ×2')).toBeTruthy()
@@ -87,31 +130,26 @@ describe('the finance panel of a brand', () => {
 
   it('shows no 0 for an order of the brand whose items cannot be matched', async () => {
     ledger()
-    vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
-      { id: 1, orderNumber: 'EN-1', status: 'PAID', createdAt: '2026-12-01T10:00:00', shippingSnapshots: [{ brandId: 7, amount: 5 }],
-        items: [{ id: 1, productName: 'Jacke', variantSku: 'AAA', quantity: 2, lineTotal: 80 }] },
-    ] as unknown as ApiOrder[])
-    render(<Brands />)
+    render(<Brands orders={[paidOrder(1, [jacketLine])]} />)
     await open()
     const line = within((await screen.findByText('EN-1')).closest('tr')!)
     expect(line.getAllByText('nicht verfügbar')).toHaveLength(2)
     expect(line.queryByText(/€|0 Artikel/)).toBeNull()
+    expect((await stat('Verkaufte Artikel')).getByText('nicht verfügbar')).toBeTruthy()
   })
 
   it('says that only the newest orders were searched when the page was full', async () => {
     ledger()
-    vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue(Array.from({ length: 100 }, (_, id) =>
-      ({ id, status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [] })) as unknown as ApiOrder[])
-    render(<Brands />)
+    render(<Brands orders={Array.from({ length: 100 }, (_, id) =>
+      ({ id, status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [] })) as unknown as ApiOrder[]} />)
     await open()
     expect(await screen.findByText('Keine Bestellung unter den neuesten 100.')).toBeTruthy()
   })
 
   it('does not claim that there are no orders or payouts when they could not be loaded', async () => {
     ledger()
-    vi.spyOn(adminApi.orders, 'getAll').mockRejectedValue(new Error('500'))
     vi.spyOn(adminApi.payouts, 'getAll').mockRejectedValue(new Error('500'))
-    render(<Brands />)
+    render(<Brands orders={null} />)
     await open()
     expect(await screen.findByText('Bestellungen konnten nicht geladen werden.')).toBeTruthy()
     expect(screen.getByText('Auszahlungen konnten nicht geladen werden.')).toBeTruthy()

@@ -11,8 +11,10 @@ import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile
 import { FLabel, FInput } from './brandFormFields'
 import BrandStammdatenEditor from './BrandStammdatenEditor'
 import BrandIdentityRows from './BrandIdentityRows'
-import { NO_SALES } from '@/lib/platformRevenue'
-import { amountText } from './PlatformFigures'
+import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
+import { brandProductSales } from '@/lib/adminProductColumns'
+import { totalsOfBrand } from '@/lib/platformRevenue'
+import { amountText } from './loadable'
 import { useBrandTotals } from './usePlatformFigures'
 import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
@@ -60,7 +62,8 @@ function ActionBtn({
 /* ═══════════════════════════════════════════════════════════════
    Main Brands component
 ═══════════════════════════════════════════════════════════════ */
-export default function Brands() {
+/** `orders` is null when they could not be loaded. */
+export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
   const [brands, setBrands]     = useState<AdminBrand[]>([])
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [loading, setLoading]   = useState(true)
@@ -73,7 +76,7 @@ export default function Brands() {
   const [payoutDraft, setPayoutDraft] = useState<PayoutDraft>({ iban: '', bankAccountHolder: '' })
   const [savingPayout, setSavingPayout] = useState(false)
   const [payoutError, setPayoutError]   = useState<string | null>(null)
-  const [payouts, setPayouts]           = useState<AdminPayout[]>([])
+  const [payouts, setPayouts]           = useState<AdminPayout[] | null>(null)
 
   // Shipping profile editing
 
@@ -91,16 +94,16 @@ export default function Brands() {
 
   // Financial panel
   const [selectedBrand, setSelectedBrand] = useState<AdminBrand | null>(null)
-  const [ordersCache, setOrdersCache]     = useState<ApiOrder[] | null>(null)
-  const [payoutsCache, setPayoutsCache]   = useState<AdminPayout[] | null>(null)
-  const [panelLoading, setPanelLoading]   = useState(false)
+  const productSales = selectedBrand && orders && orders.length < ADMIN_ORDERS_PAGE
+    ? brandProductSales(orders, products, selectedBrand.id)
+    : null
   const brandTotals = useBrandTotals()
 
   useEffect(() => {
     Promise.all([
       adminApi.brands.getAll().catch(() => []),
       adminApi.products.getAll().catch(() => []),
-      adminApi.payouts.getAll().catch(() => [] as AdminPayout[]),
+      adminApi.payouts.getAll().catch(() => null),
     ]).then(([b, p, py]) => { setBrands(b); setProducts(p); setPayouts(py) }).finally(() => setLoading(false))
   }, [])
 
@@ -122,8 +125,9 @@ export default function Brands() {
     const activeCount = active.length
     const avgProducts = activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
 
-    const mtdPayouts  = payouts.filter(p => inMonth(p.createdAt) && (p.status === 'PAID' || p.status === 'APPROVED'))
-    const prevPayouts = payouts.filter(p => inMonth(p.createdAt, prevY, prevM) && (p.status === 'PAID' || p.status === 'APPROVED'))
+    const released    = (payouts ?? []).filter(p => p.status === 'PAID' || p.status === 'APPROVED')
+    const mtdPayouts  = released.filter(p => inMonth(p.createdAt))
+    const prevPayouts = released.filter(p => inMonth(p.createdAt, prevY, prevM))
     const payoutsMTD  = mtdPayouts.reduce((s, p) => s + p.amount, 0)
     const payoutsPrev = prevPayouts.reduce((s, p) => s + p.amount, 0)
 
@@ -135,7 +139,7 @@ export default function Brands() {
       avgProducts,
       payoutsMTD,
       payoutsDelta:   weekDeltaStr(payoutsMTD, payoutsPrev),
-      payoutSpark:    dailySumByKey(payouts.filter(p => p.status === 'PAID' || p.status === 'APPROVED'), 'amount'),
+      payoutSpark:    dailySumByKey(released, 'amount'),
       pending:        brands.filter(b => awaitsApproval(b.status)).length,
       newMTD,
       newBrandsDelta: weekDeltaStr(newMTD, newPrev),
@@ -214,23 +218,6 @@ export default function Brands() {
     } catch { /* silent */ } finally { setExporting(false) }
   }
 
-  async function openFinancialPanel(brand: AdminBrand) {
-    setSelectedBrand(brand)
-    if (ordersCache === null || payoutsCache === null) {
-      setPanelLoading(true)
-      try {
-        const [o, p] = await Promise.all([
-          adminApi.orders.getAll().catch(() => null),
-          adminApi.payouts.getAll().catch(() => null),
-        ])
-        setOrdersCache(o)
-        setPayoutsCache(p)
-      } finally {
-        setPanelLoading(false)
-      }
-    }
-  }
-
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',       label: 'Alle' },
     { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitsApproval(b.status)).length})` },
@@ -293,7 +280,11 @@ export default function Brands() {
         </div>
       )}
 
-      <SectionCard title="Marken" count={visible.length}>
+      <SectionCard
+        title="Marken"
+        count={visible.length}
+        note="Umsatz: was Kunden bezahlt haben, inkl. USt und Versand, nach Erstattungen. Das ist nicht die Provision von Enunas. Ausgeschlossene Testbestellungen zählen nicht mit."
+      >
         {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Marken gefunden." /> : (
           <table className="w-full">
             <thead>
@@ -315,7 +306,7 @@ export default function Brands() {
                     <TableRow>
                       <TD>
                         <button
-                          onClick={() => openFinancialPanel(brand)}
+                          onClick={() => setSelectedBrand(brand)}
                           className="font-medium text-[#0A0A0A] hover:text-[#370E4D] hover:underline underline-offset-2 transition-colors duration-150 text-left"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}
                         >
@@ -325,12 +316,12 @@ export default function Brands() {
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
                       <TD><StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
                       <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
-                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => (totals.get(String(brand.id)) ?? NO_SALES).sales)}</TD>
+                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => totalsOfBrand(totals, brand.id).sales)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
                       <TD>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {/* Finanzen button */}
-                          <ActionBtn variant="purple" onClick={() => openFinancialPanel(brand)}>
+                          <ActionBtn variant="purple" onClick={() => setSelectedBrand(brand)}>
                             Finanzen
                           </ActionBtn>
                           <ActionBtn variant="ghost" onClick={() => {
@@ -619,9 +610,9 @@ export default function Brands() {
           brand={selectedBrand}
           totals={brandTotals}
           products={productsByBrand(selectedBrand.brandName)}
-          orders={ordersCache}
-          payouts={payoutsCache}
-          loading={panelLoading}
+          sales={productSales}
+          orders={orders}
+          payouts={payouts}
           onClose={() => setSelectedBrand(null)}
         />
       )}

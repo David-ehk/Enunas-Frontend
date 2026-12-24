@@ -4,8 +4,7 @@ import { berlinMonth, type OverviewMonth, type Totals } from '@/lib/business'
 import { countedSales, ledgerRanges, mayMissOrders, monthsForYear, totalsByBrand, type BrandTotals } from '@/lib/platformRevenue'
 import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import type { ApiOrder } from '@/types/api'
-
-export type Loadable<T> = { kind: 'loading' } | { kind: 'ready'; data: T } | { kind: 'failed' }
+import type { Loadable } from './loadable'
 
 const NONE_EXCLUDED: ReadonlySet<string> = new Set()
 

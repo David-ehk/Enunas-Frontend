@@ -372,10 +372,12 @@ export function StatCard({
 }
 
 export function SectionCard({
-  title, count, children, action,
+  title, count, note, children, action,
 }: {
   title: string
   count?: number
+  /** What the figures below count. */
+  note?: string
   children: ReactNode
   action?: ReactNode
 }) {
@@ -388,6 +390,7 @@ export function SectionCard({
         </h2>
         {action}
       </div>
+      {note && <p className="px-4 sm:px-6 py-3 border-b border-[#E8E8E8] text-[13px] leading-snug text-[#6B6B6B]">{note}</p>}
       <div className="overflow-x-auto">{children}</div>
     </section>
   )

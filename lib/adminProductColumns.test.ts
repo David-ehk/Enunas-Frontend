@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { adminProductSkus, adminProductPrice, adminProductSales } from './adminProductColumns'
+import { adminProductSkus, adminProductPrice, adminProductSales, brandProductSales } from './adminProductColumns'
 import type { AdminApiProduct, ApiListing, ApiOrder, ApiOrderItem } from '@/types/api'
 
 // GET /admin/products sends no product-level sku, only per-variant ones.
@@ -50,5 +50,20 @@ describe('adminProductSales', () => {
     expect(sales.get('30')).toEqual({ count: 3, revenue: 209.85 })
     expect(sales.get('32')).toEqual({ count: 1, revenue: 59.95 })
     expect(sales.get('24')).toBeUndefined()
+  })
+})
+
+describe('brandProductSales', () => {
+  const products = [product(30, ['AAA']), product(32, ['BBB'])]
+  const sold = (skus: string[], brandIds: number[]) =>
+    ({ ...order('PAID', skus.map(sku => item(sku, 1, 10))), shippingSnapshots: brandIds.map(brandId => ({ brandId })) }) as ApiOrder
+
+  it('has the sales per product when every line of the brand matches a product', () => {
+    expect(brandProductSales([sold(['AAA', 'BBB'], [7, 8]), sold(['GONE'], [8])], products, 7)?.get('30')).toEqual({ count: 1, revenue: 10 })
+  })
+
+  it('is null when a line that may be the brand\'s matches no product, never too low', () => {
+    expect(brandProductSales([sold(['AAA'], [7]), sold(['GONE'], [7])], products, 7)).toBeNull()
+    expect(brandProductSales([sold(['GONE'], [])], products, 7)).toBeNull()
   })
 })

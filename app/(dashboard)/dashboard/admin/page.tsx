@@ -172,7 +172,7 @@ export default function AdminPage() {
         )}
         {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={setActiveTab} />}
         {activeTab === 'customers' && <Customers orders={orders} />}
-        {activeTab === 'brands'    && <Brands />}
+        {activeTab === 'brands'    && <Brands orders={orders} />}
         {activeTab === 'products'  && <Products orders={loadedOrders} />}
         {activeTab === 'orders'    && <Orders customers={customers} />}
         {activeTab === 'returns'   && <Returns customers={customers} />}

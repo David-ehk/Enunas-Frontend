@@ -4,18 +4,9 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import { berlinMonth, lastMonths, totalsRange, type OverviewMonth, type Totals } from '@/lib/business'
 import { yearToDate } from '@/lib/platformRevenue'
 import { KPICell, SectionCard, fmtEur } from './shared'
-import type { Loadable } from './usePlatformFigures'
+import { amountText, NOT_AVAILABLE, type Loadable } from './loadable'
 
 const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
-
-export const NOT_AVAILABLE = 'nicht verfügbar'
-
-/** A backend amount as text. A failed request is never shown as 0,00 €. */
-export function amountText<T>(source: Loadable<T>, pick: (data: T) => number | undefined): string {
-  if (source.kind === 'loading') return '…'
-  const amount = source.kind === 'ready' ? pick(source.data) : undefined
-  return amount === undefined ? NOT_AVAILABLE : fmtEur(amount)
-}
 
 const monthName = (month: string, style: 'long' | 'short') =>
   new Date(`${month}-01T12:00:00`).toLocaleDateString('de-DE', { month: style })
