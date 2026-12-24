@@ -197,6 +197,18 @@ function WithdrawalFlow() {
         {step === 'summary' && (
           <div className="space-y-6">
             <p className="text-sm text-enunas-gray-medium leading-relaxed">{page.summary}</p>
+            <dl className="m-0 space-y-3">
+              {[
+                { label: page.nameLabel, value: lookup?.customerName },
+                { label: page.orderLabel, value: lookup?.orderNumber },
+                { label: page.receiptTo, value: email },
+              ].filter(row => row.value).map(row => (
+                <div key={row.label}>
+                  <dt className="text-xs uppercase tracking-[0.12em] text-enunas-gray-medium mb-1">{row.label}</dt>
+                  <dd className="m-0 text-sm text-enunas-gray-dark break-words">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
             <ul className="divide-y divide-enunas-gray-light border-y border-enunas-gray-light">
               {chosen.map(it => (
                 <li key={it.itemId} className="py-5">

@@ -37,6 +37,8 @@ export const withdrawalCopy = {
     back: 'Zurück',
     summary: 'Dein Widerruf im Überblick',
     noteLabel: 'Deine Anmerkung',
+    nameLabel: 'Name',
+    receiptTo: 'Eingangsbestätigung an',
     waiting: 'Bitte warten…',
     confirmationMail: 'Wir haben dir eine Bestätigung per E-Mail geschickt.',
     orderLabel: 'Bestellung',
