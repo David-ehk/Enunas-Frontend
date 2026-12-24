@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Navbar from '@/app/Homepage/components/navbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
@@ -24,6 +24,7 @@ import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { shippingAddressLines } from '@/lib/orderAddress'
 import { itemGross } from '@/lib/brandRevenue'
 import { formatEuro } from '@/lib/format'
+import { checkPendingPayment } from '@/lib/paymentCheck'
 import { accountOrderHref } from '@/lib/account'
 
 // Mollie's webhook usually lands before the customer is redirected back, but not always. Re-check
@@ -196,6 +197,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   const [pollExhausted, setPollExhausted] = useState(false)
   const [recheckSignal, setRecheckSignal] = useState(0)
   const [upsell, setUpsell] = useState<LiveOffer | null>(null)
+  const askedAboutPayment = useRef(new Set<string>())
 
   useEffect(() => {
     let cancelled = false
@@ -208,6 +210,8 @@ export default function ConfirmationClient({ orderNumber }: Props) {
       } catch {
         // Treated as "could not load" below — never as a confirmed order.
       }
+      if (cancelled) return
+      if (order) order = (await checkPendingPayment(order, askedAboutPayment.current)) ?? order
       if (cancelled) return
       setMainOrder(order)
       setMainOrderLoading(false)

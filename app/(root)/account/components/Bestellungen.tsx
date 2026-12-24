@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import { cn } from '@/lib/utils'
 import { orderApi, FetchError } from '@/lib/api'
+import { checkPendingPayment } from '@/lib/paymentCheck'
 import { useAuth } from '@/app/context/AuthContext'
 import type { ApiOrder, ReturnReason } from '@/types/api'
 import { formatDateLong } from '@/lib/account'
@@ -75,17 +76,23 @@ function getStatusMeta(status: string) {
 function OrderRow({
   order,
   onUpdated,
+  onOpened,
   focusReturn = null,
   focused = false,
 }: {
   order: ApiOrder
   onUpdated: (updated: ApiOrder) => void
+  /** Runs while the order is open; must be cheap to repeat. */
+  onOpened: (order: ApiOrder) => void
   /** Return to jump to from the overview reminder: opens this order and that return's tracking form. */
   focusReturn?: string | null
   /** The order the customer followed a link to: starts open and scrolled into view. */
   focused?: boolean
 }) {
   const [open, setOpen] = useState(focused || focusReturn != null)
+  useEffect(() => {
+    if (open) onOpened(order)
+  }, [open, order, onOpened])
   const rowRef = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!focused) return
@@ -562,11 +569,17 @@ export default function Bestellungen({ focusReturn = null, focusOrder = null }: 
   const view = useMemo(() => pageOf(applyOrderView(orders, filter, sort), page), [orders, filter, sort, page])
   const visibleFilters = ORDER_FILTERS.filter((f) => f.id === 'alle' || f.id === filter || counts[f.id] > 0)
 
-  const handleUpdated = (updated: ApiOrder) => {
+  const handleUpdated = useCallback((updated: ApiOrder) => {
     setOrders((prev) =>
       prev.map((o) => String(o.id) === String(updated.id) ? mergeOrderUpdate(o, updated) : o)
     )
-  }
+  }, [])
+
+  const askedAboutPayment = useRef(new Set<string>())
+  const handleOpened = useCallback(async (order: ApiOrder) => {
+    const updated = await checkPendingPayment(order, askedAboutPayment.current)
+    if (updated) handleUpdated(updated)
+  }, [handleUpdated])
 
   return (
     <section>
@@ -664,6 +677,7 @@ export default function Bestellungen({ focusReturn = null, focusOrder = null }: 
                 key={order.id}
                 order={order}
                 onUpdated={handleUpdated}
+                onOpened={handleOpened}
                 focused={focusOrder != null && order.orderNumber === focusOrder}
                 focusReturn={(order.returns ?? []).some((r) => r.returnNumber === focusReturn) ? focusReturn : null}
               />
