@@ -1,5 +1,6 @@
 import { SERVICE_FACTS } from '@/app/constants'
 import { LEGAL_LINKS } from '@/lib/legal/seller'
+import { paymentMethodsText } from '@/lib/paymentMethods'
 import { WITHDRAWAL_CONSEQUENCES, WITHDRAWAL_RIGHT } from '@/lib/legal/withdrawalInstruction'
 import LegalPage from '../components/LegalPage'
 import type { LegalSection } from '../components/LegalPage'
@@ -25,7 +26,7 @@ const sections: LegalSection[] = [
     id: 's3', num: '§ 3', label: 'Preise & Zahlung', title: 'Preise und Zahlung',
     paras: [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
-      ['Akzeptierte Zahlungsarten', 'Kreditkarte (Visa, Mastercard), PayPal, Klarna und Apple Pay.'],
+      ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay ist nur auf Geräten verfügbar, die es unterstützen.`],
       'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
       ['Banküberweisung', 'Bitte überweisen Sie den Betrag innerhalb von 7 Tagen nach Zugang der Auftragsbestätigung. Ist die Zahlung 12 Tage nach Zugang der Auftragsbestätigung nicht eingegangen, endet der Vertrag, ohne dass Ihnen Kosten entstehen. Eine spätere Zahlung erstatten wir vollständig.'],
       ['Andere Zahlungsarten', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],

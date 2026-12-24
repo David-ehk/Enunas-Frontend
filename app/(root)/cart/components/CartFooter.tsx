@@ -2,16 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { withdrawalCopy } from '@/lib/withdrawalCopy';
 import { LEGAL_LINKS } from '@/lib/legal/seller';
+import { PAYMENT_METHODS } from '@/lib/paymentMethods';
 
-// Source and licence: public/assets/icons/payment/ATTRIBUTION.txt
-export const PAYMENT_METHODS = [
-  { file: 'visa', label: 'Visa' },
-  { file: 'mastercard', label: 'Mastercard' },
-  { file: 'american-express', label: 'American Express' },
-  { file: 'paypal', label: 'PayPal' },
-  { file: 'apple-pay', label: 'Apple Pay' },
-  { file: 'klarna', label: 'Klarna' },
-];
 
 /**
  * Enunas — Cart / Checkout footer strip.

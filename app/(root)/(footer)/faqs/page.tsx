@@ -1,6 +1,7 @@
 'use client'
 
 import { SERVICE_FACTS } from '@/app/constants'
+import { paymentMethodsText } from '@/lib/paymentMethods'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import Link from 'next/link'
@@ -30,11 +31,11 @@ const faqs = [
     items: [
       {
         q: 'Welche Zahlungsmethoden akzeptieren Sie?',
-        a: 'Wir akzeptieren Kreditkarten (Visa, Mastercard, Amex), PayPal, Klarna und Sofortüberweisung.',
+        a: `Du kannst mit diesen Zahlungsarten bezahlen: ${paymentMethodsText()}. Apple Pay siehst du nur auf Geräten, die es unterstützen.`,
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: 'Der Rechnungsbetrag wird mit Abschluss Ihrer Bestellung fällig und zu diesem Zeitpunkt abgebucht. Bitte beachten Sie, dass bei einigen Zahlungsarten (z.B. SEPA-Lastschrift) eine Abbuchung auch nach der Autorisierung noch fehlschlagen kann.',
+        a: 'Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Mit Karte, PayPal oder Apple Pay bezahlst du sofort. Bei Banküberweisung überweist du bitte innerhalb von 7 Tagen nach der Bestätigung. Deine Lieferzeit beginnt am Tag nach deinem Zahlungsauftrag an die Bank.',
       },
       {
         q: 'Ist meine Zahlung sicher?',

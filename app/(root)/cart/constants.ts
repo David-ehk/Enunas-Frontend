@@ -1,6 +1,0 @@
-export const PAYMENT_BADGES: { code: string; label: string }[] = [
-  { code: 'VISA', label: 'Visa' },
-  { code: 'MC',   label: 'Mastercard' },
-  { code: 'PP',   label: 'PayPal' },
-  { code: 'KLR',  label: 'Klarna' },
-];

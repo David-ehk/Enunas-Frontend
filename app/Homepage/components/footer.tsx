@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { footerLinks } from "../../constants";
 import { withdrawalCopy } from "@/lib/withdrawalCopy";
-import { PAYMENT_METHODS } from "@/app/(root)/cart/components/CartFooter";
+import { PAYMENT_METHODS } from "@/lib/paymentMethods";
 
 /* ─────────────────────────────────────────────────────────────────
    CSS from design_handoff_footer/footer/footer.css — embedded here
