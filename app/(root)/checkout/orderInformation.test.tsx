@@ -38,6 +38,7 @@ const price = (total: number) => ({
   items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: total - 80, total, currency: 'EUR',
 })
 const euro = (text: string) => new RegExp(`${text}\\s€`)
+const soldOutAtOrder = new FetchError(409, 'x', 'Insufficient stock for variant 17')
 const buy = () => fireEvent.click(screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0])
 const priced = () => waitFor(() => expect(screen.getAllByText(FINAL).length).toBe(2))
 const settled = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 600)) })
@@ -157,6 +158,89 @@ describe('total at the order button', () => {
     expect(api.create).not.toHaveBeenCalled()
     buy()
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('discount code', () => {
+  const REFUSED = /Der Gutscheincode „WINTER“ wurde nicht angenommen\. Der Gesamtpreis ist ohne Rabatt\./
+  const enterCode = (code: string) => {
+    const field = screen.getAllByPlaceholderText('Gutscheincode')[0]
+    fireEvent.change(field, { target: { value: code } })
+    fireEvent.submit(field.closest('form')!)
+  }
+  const refuse = (message: string) => new FetchError(409, message, message)
+  const soldOut = refuse('Insufficient stock for: Mantel (Schwarz / M) — requested: 1, available: 0')
+
+  it('refused: says so at the button with the total without discount, and orders exactly that', async () => {
+    api.preview.mockImplementation(async (r: { discountCode?: string }) => {
+      if (r.discountCode) throw refuse('Discount code has expired')
+      return price(92.5)
+    })
+    render(<CheckoutPage />)
+    await priced()
+    enterCode('WINTER')
+    buy()
+    expect(api.create).not.toHaveBeenCalled()
+    expect((await screen.findAllByText(REFUSED, {}, { timeout: 3000 })).length).toBe(2)
+    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('92,50'))
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    expect(api.create.mock.calls[0][0]).not.toHaveProperty('discountCode')
+  })
+
+  it('is not blamed for a sold out item', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    api.preview.mockRejectedValue(soldOut)
+    enterCode('WINTER')
+    expect((await screen.findAllByText(/„Mantel \(Schwarz \/ M\)“ ist ausverkauft\./, {}, { timeout: 3000 })).length).toBe(2)
+    expect(screen.queryByText(/ungültig/)).toBeNull()
+    expect(screen.queryByText(REFUSED)).toBeNull()
+  })
+
+  it('valid: is sent again once the quantity was fixed', async () => {
+    api.preview.mockRejectedValue(soldOut)
+    putInCart(2)
+    const page = render(<CheckoutPage />)
+    enterCode('WINTER')
+    await screen.findAllByText(/ist ausverkauft\./, {}, { timeout: 3000 })
+
+    api.preview.mockResolvedValue({ ...price(82.5), discountAmount: 10 })
+    putInCart(1)
+    page.rerender(<CheckoutPage />)
+    await priced()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    expect(api.create.mock.calls[0][0]).toMatchObject({ discountCode: 'WINTER', items: [{ quantity: 1 }] })
+  })
+})
+
+describe('placing the order', () => {
+  it('orders once on a double click', async () => {
+    api.create.mockReturnValue(new Promise(() => {}))
+    render(<CheckoutPage />)
+    await priced()
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    const button = screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0]
+    act(() => {
+      button.click()
+      button.click()
+    })
+    expect(api.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('refused by the backend: asks for the price again, and orders only at the new total', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    api.create.mockRejectedValue(soldOutAtOrder)
+    api.preview.mockResolvedValue(price(99.5))
+    buy()
+    await waitFor(() => expect(screen.queryByText(FINAL)).toBeNull())
+    buy()
+    expect(api.create).toHaveBeenCalledTimes(1)
+    await priced()
+    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('99,50'))
   })
 })
 

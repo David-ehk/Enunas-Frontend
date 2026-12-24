@@ -125,6 +125,28 @@ describe('payment choice', () => {
     expect(api.create).not.toHaveBeenCalled()
   })
 
+  it('orders with Apple Pay exactly what was priced, for the amount in the sheet', async () => {
+    const amounts: string[] = []
+    vi.stubGlobal('ApplePaySession', class extends FakeSession {
+      constructor(_version: number, request: { total: { amount: string } }) {
+        super()
+        amounts.push(request.total.amount)
+      }
+    })
+    render(<CheckoutPage />)
+    choose(/Apple Pay/)
+    await priced()
+    fireEvent.click(applePay()[0])
+    await act(async () => {
+      await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: { a: 1 } } })
+    })
+    expect(amounts).toEqual(['85.00'])
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(api.create.mock.calls[0][0]).toEqual({
+      ...api.preview.mock.lastCall![0], paymentMethod: 'APPLE_PAY', applePayPaymentToken: expect.any(String),
+    })
+  })
+
   it('shows a declined Apple Pay payment and unlocks the button', async () => {
     vi.stubGlobal('ApplePaySession', FakeSession)
     api.create.mockRejectedValue(new FetchError(400, 'Zahlung abgelehnt.', 'declined', 'PAYMENT_DECLINED'))

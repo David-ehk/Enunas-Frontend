@@ -21,12 +21,12 @@ import { canUseApplePay, startApplePay } from '@/lib/applePay'
 import { useOrderPrice, type OrderPrice } from '@/hooks/use-order-price'
 import { useBrandProfiles, useShippingEstimate } from '@/hooks/useBrandShipping'
 import { useProductMaterials } from '@/hooks/use-product-materials'
-import { buildOrderRequest } from '@/lib/orderRequest'
+import { draftOrder } from '@/lib/orderRequest'
 import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
 import type { AddressSelection } from '@/lib/address'
 import { rememberChargedCheckout, rememberPendingCheckout } from '@/lib/paymentOutcome'
-import { couponErrorMessage } from '@/lib/api/errorCopy'
+import { orderErrorMessage } from '@/lib/orderErrorMessage'
 import { formatEuro } from '@/lib/format'
 import type { ShippingCalculationMethod } from '@/types/api'
 
@@ -43,24 +43,15 @@ const shippingMethodLabel = (method: string): string =>
 
 const ADDRESS_REQUIRED_ERROR = 'Bitte wähle oder gib eine Lieferadresse ein.'
 
-/** Why an order cannot be priced or placed. */
-function orderErrorMessage(err: unknown): string {
-  if (!(err instanceof FetchError)) return 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.'
-  const notReleased = err.status === 409 && /not yet released/i.test(err.serverMessage ?? err.message)
-  return notReleased
-    ? 'Ein Artikel in deinem Warenkorb ist noch nicht erhältlich (Coming Soon). Bitte entferne ihn, um fortzufahren.'
-    : err.message
-}
-
 /** The code is checked by pricing the order with it. */
 function couponMessageFor(code: string, price: OrderPrice): CouponMessage | null {
   if (!code) return null
   switch (price.kind) {
     case 'none': return { type: 'info', text: 'Wird bei der Bestellung geprüft.' }
     case 'loading': return { type: 'info', text: 'Wird geprüft…' }
-    case 'failed':
-      return { type: 'info', text: couponErrorMessage(price.error instanceof FetchError ? price.error.status : undefined) }
+    case 'failed': return { type: 'info', text: 'Gutscheincode konnte nicht geprüft werden.' }
     case 'final': {
+      if (price.refusedCode) return { type: 'info', text: 'Dieser Gutscheincode ist ungültig oder abgelaufen.' }
       const discount = price.preview.discountAmount
       return discount
         ? { type: 'success', text: `✓ Rabatt angewendet (−${formatEuro(discount)})` }
@@ -112,11 +103,11 @@ export default function CheckoutPage() {
     reject: rejectOffer,
     dismissError: dismissOfferError,
   } = useAppliedOffer()
-  // Pricing needs a login, an address and a listing for every item.
+  const draft = draftOrder({
+    isAuthenticated, items: cartItems, address: addressSelection, discountCode: promoCode, upsellOfferId,
+  })
   const { price: orderPrice, preview: latestPreview, retry: retryPrice } = useOrderPrice(
-    isAuthenticated && addressSelection && cartItems.length > 0 && cartItems.every((item) => item.defaultListingId)
-      ? buildOrderRequest(cartItems, addressSelection, promoCode, upsellOfferId)
-      : null,
+    draft.kind === 'ready' ? draft.request : null,
   )
   const preview = currentPreview(latestPreview, upsellOfferId)
   const couponMessage = couponMessageFor(promoCode, orderPrice)
@@ -158,7 +149,7 @@ export default function CheckoutPage() {
   const orderBlocker: OrderBlocker | null =
     profiles.some((profile) => profile.kind === 'failed') ? { kind: 'delivery-failed' }
     : profiles.some((profile) => profile.kind === 'loading') ? { kind: 'delivery-loading' }
-    : orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: couponMessage?.text ?? orderErrorMessage(orderPrice.error) }
+    : orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error) }
     : orderPrice.kind === 'loading' ? { kind: 'price-loading' }
     : null
 
@@ -233,22 +224,24 @@ export default function CheckoutPage() {
   /** The order as it was priced and shown, for every way to pay. Says why when it is not ready. */
   function readyOrder(): Extract<OrderPrice, { kind: 'final' }> | null {
     if (paying.current) return null
-    if (!isAuthenticated) {
-      setAuthModalOpen(true)
-      return null
-    }
-    if (!addressSelection) {
-      setError(ADDRESS_REQUIRED_ERROR)
-      addressSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      setOpenAddressFormSignal((s) => s + 1)
-      return null
-    }
-    const missingListing = cartItems.find((item) => !item.defaultListingId)
-    if (missingListing) {
-      setError(
-        `"${missingListing.name}" kann nicht bestellt werden — bitte entferne es und füge es erneut hinzu.`
-      )
-      return null
+    switch (draft.kind) {
+      case 'ready': break
+      case 'empty': return null
+      case 'sign-in':
+        setAuthModalOpen(true)
+        return null
+      case 'address':
+        setError(ADDRESS_REQUIRED_ERROR)
+        addressSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        setOpenAddressFormSignal((s) => s + 1)
+        return null
+      case 'listing':
+        setError(`"${draft.itemName}" kann nicht bestellt werden — bitte entferne es und füge es erneut hinzu.`)
+        return null
+      default: {
+        const _exhaustive: never = draft
+        return _exhaustive
+      }
     }
     // The customer must have seen the true delivery time and the final total. OrderBlockerNotice names
     // what is missing; a click tries again what had failed.
@@ -271,6 +264,8 @@ export default function CheckoutPage() {
       return
     }
     setError(orderErrorMessage(err))
+    // Stock, price or code may have changed since the total was shown.
+    retryPrice()
   }
 
   // Without a method the backend opens Mollie's own list: card, bank transfer and the rest.
@@ -501,8 +496,7 @@ export default function CheckoutPage() {
       value={couponInput}
       onChange={value => {
         setCouponInput(value)
-        // An emptied field removes the code from the order too — otherwise a
-        // rejected code keeps being sent and blocks payment.
+        // An emptied field removes the code from the order too.
         if (!value.trim()) { setPromoCode('') }
       }}
       onApply={handleApplyCoupon}

@@ -33,6 +33,11 @@ export default function OrderNotice({ price, estimate }: Props) {
         <span>{price.kind === 'final' ? 'Gesamtpreis inkl. MwSt. und Versand' : 'Voraussichtlicher Gesamtpreis'}</span>
         <span className="flex-shrink-0 tabular-nums">{totalText(price, estimate)}</span>
       </p>
+      {price.kind === 'final' && price.refusedCode && (
+        <p role="status" className="text-enunas-error">
+          Der Gutscheincode „{price.refusedCode}“ wurde nicht angenommen. Der Gesamtpreis ist ohne Rabatt.
+        </p>
+      )}
       {price.kind === 'none' && (
         <p>Den endgültigen Gesamtpreis siehst du hier, sobald du angemeldet bist und eine Lieferadresse gewählt hast.</p>
       )}
