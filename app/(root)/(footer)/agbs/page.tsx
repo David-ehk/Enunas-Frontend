@@ -37,7 +37,7 @@ const sections: LegalSection[] = [
     paras: [
       'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
       `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
-      'Bei Banküberweisung beginnt die Lieferzeit am Tag nach dem Eingang Ihrer Zahlung bei uns. Den Eingang bestätigen wir Ihnen per E-Mail. Bei allen anderen Zahlungsarten beginnt sie am Tag nach dem Vertragsschluss.',
+      'Bei Banküberweisung beginnt die Lieferzeit am Tag nach dem Eingang Ihrer Zahlung bei uns. Den Eingang bestätigen wir Ihnen per E-Mail. Bei allen anderen Zahlungsarten beginnt sie am Tag nach dem Zugang der Auftragsbestätigung.',
       'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },

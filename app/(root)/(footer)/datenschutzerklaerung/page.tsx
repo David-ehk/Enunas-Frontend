@@ -22,7 +22,7 @@ const sections: LegalSection[] = [
     paras: [
       'Für ein Kundenkonto verarbeiten wir Name, E-Mail-Adresse, Passwort (nur als Hashwert) sowie die Angaben, die Sie selbst ergänzen, zum Beispiel Lieferadressen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Für eine Bestellung ist ein Konto nötig.',
       ['Anmeldung mit Google', 'Sie können sich auch mit Ihrem Google-Konto anmelden. Mit dem Anmeldeformular lädt Ihr Browser dafür ein Skript von Google. Google erhält dabei Ihre IP-Adresse und kann eigene Cookies setzen oder lesen. Wenn Sie die Anmeldung nutzen, erhalten wir von Google Ihre E-Mail-Adresse, Ihren Namen, gegebenenfalls Ihr Profilbild und eine Kennung Ihres Google-Kontos (Art. 6 Abs. 1 lit. b und f DSGVO). Sie können sich stattdessen mit E-Mail und Passwort registrieren.'],
-      'Sie können Ihr Konto in den Einstellungen selbst löschen, sobald keine Bestellung mehr offen ist. Profil, gespeicherte Adressen und die Verknüpfung mit Google werden dann sofort entfernt. Bestelldaten bewahren wir auf, soweit das Gesetz es verlangt.',
+      'Sie können Ihr Konto in den Einstellungen selbst löschen, sobald keine Bestellung mehr offen ist und die letzte Lieferung mindestens 14 Tage zurückliegt. Profil, gespeicherte Adressen und die Verknüpfung mit Google werden dann sofort entfernt. Bestelldaten bewahren wir auf, soweit das Gesetz es verlangt.',
     ],
   },
   {
@@ -51,6 +51,7 @@ const sections: LegalSection[] = [
     id: 'm', num: '07', label: 'E-Mail & Kontakt', title: 'E-Mail und Kontakt',
     paras: [
       'Wir senden Ihnen E-Mails zu Konto, Bestellung, Versand und Rückgabe (Art. 6 Abs. 1 lit. b DSGVO). Den Versand übernimmt der Dienstleister Resend. Er erhält dafür Ihre E-Mail-Adresse und den Inhalt der Nachricht.',
+      'Nach Ihrer ersten bezahlten Bestellung senden wir Ihnen einmal eine persönliche Dankes-E-Mail (Art. 6 Abs. 1 lit. f DSGVO, Interesse am persönlichen Kontakt mit unseren Kunden).',
       'Wenn Sie uns schreiben oder anrufen, verarbeiten wir Ihre Angaben, um die Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO).',
       'Derzeit versenden wir keinen Newsletter. Bevor wir einen anbieten, ergänzen wir diese Erklärung.',
     ],
@@ -59,7 +60,7 @@ const sections: LegalSection[] = [
     id: 'c', num: '08', label: 'Speicher im Browser & Messung', title: 'Speicher im Browser und Reichweitenmessung',
     paras: [
       'Wir speichern lokal in Ihrem Browser, was der Shop zum Funktionieren braucht: Warenkorb, Merkliste, Anmeldung, letzte Suchbegriffe, ein angenommenes Angebot und die Nummer einer laufenden Bestellung. Diese Angaben bleiben, bis Sie sie im Browser löschen oder der Shop sie entfernt. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG. Werbe-Cookies setzen wir nicht.',
-      'Zur Reichweitenmessung können wir PostHog einsetzen. Wir speichern dafür nichts auf Ihrem Gerät und zeichnen keine Sitzungen auf. PostHog vergibt je Seitenaufruf eine zufällige Kennung, die nur im Arbeitsspeicher der geöffneten Seite liegt, und erhält technisch bedingt Ihre IP-Adresse, Browser und Bildschirmgröße (Art. 6 Abs. 1 lit. f DSGVO, Interesse an der Verbesserung des Shops).',
+      'Zur Reichweitenmessung können wir PostHog einsetzen. Wir speichern dafür keine Angaben auf Ihrem Gerät und zeichnen keine Sitzungen auf. Beim Start prüft PostHog nur, ob der Speicher Ihres Browsers verfügbar ist. Dazu wird ein Testwert ohne Bezug zu Ihnen geschrieben und sofort wieder gelöscht. PostHog vergibt je Seitenaufruf eine zufällige Kennung, die nur im Arbeitsspeicher der geöffneten Seite liegt, und erhält technisch bedingt Ihre IP-Adresse, Browser und Bildschirmgröße (Art. 6 Abs. 1 lit. f DSGVO, Interesse an der Verbesserung des Shops).',
       ['Diese Ereignisse messen wir', 'Aufgerufene und verlassene Seiten (Adresse ohne Suchparameter und ohne Bestellnummer); „search“ (Suchbegriff in Kleinbuchstaben, höchstens 100 Zeichen, und Anzahl der Treffer); „add_to_cart“ (Produkt-ID, Marken-Kürzel, Preis und Größe); „product_view“ (Produkt-ID, Marken-Kürzel und Preis); „begin_checkout“ und „purchase“ (Betrag und Anzahl der Artikel, ohne Bestellnummer). Wir verknüpfen sie nicht mit Ihrem Kundenkonto.'],
     ],
   },

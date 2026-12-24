@@ -263,8 +263,8 @@ export default function Einstellungen() {
         </p>
         <p className="font-league-spartan text-sm text-enunas-gray-medium leading-relaxed mb-6">
           Deine Bestelldaten bewahren wir auf, solange das Gesetz es verlangt
-          (§ 147 AO, § 257 HGB). Solange noch Bestellungen offen sind, ist die Löschung
-          nicht möglich.
+          (§ 147 AO, § 257 HGB). Solange noch Bestellungen offen sind und bis 14 Tage
+          nach der Lieferung ist die Löschung nicht möglich.
         </p>
 
         {!deleteOpen ? (

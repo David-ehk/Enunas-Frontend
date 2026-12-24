@@ -2,7 +2,7 @@ import { SERVICE_FACTS } from '@/app/constants'
 import Image from 'next/image'
 import Link from 'next/link'
 import { LEGAL_LINKS } from '@/lib/legal/seller'
-import { RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
+import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import HorizontalHero from '@/app/(root)/ueber-uns/components/HorizontalHero'
 import CurationBand from '@/app/(root)/ueber-uns/components/CurationBand'
 
@@ -15,7 +15,7 @@ const serif = { fontFamily: 'var(--font-Cormorant-Garamond)', fontVariantNumeric
 const heroSummary = [
   `Innerhalb von Deutschland ist deine Bestellung in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir, wenn beim Artikel nichts anderes steht. Bei Banküberweisung zählt die Zeit ab dem Tag nach dem Geldeingang.`,
   'Nach Erhalt der letzten Ware deiner Bestellung hast du 14 Tage Zeit für den Widerruf. Die Kosten der Rücksendung trägst du.',
-  `Im Falle eines Widerrufs erstatten wir innerhalb von ${SERVICE_FACTS.refundDays} Tagen über deine ursprüngliche Zahlungsmethode.`,
+  REFUND_TIME,
 ]
 
 const deliveryTimes = [
@@ -143,8 +143,7 @@ export default function LieferungRuecksendungPage() {
           className="max-w-[720px] mx-auto text-center font-light italic leading-[1.55] text-[#2D2D2D] m-0 mt-12 lg:mt-16"
           style={{ ...serif, fontSize: 'clamp(1.3rem, 2vw, 1.75rem)' }}
         >
-          Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von {SERVICE_FACTS.refundDays} Tagen über die
-          ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde.
+          {REFUND_TIME}
         </p>
       </section>
 

@@ -2,7 +2,7 @@
 
 import { SERVICE_FACTS } from '@/app/constants'
 import { paymentMethodsText } from '@/lib/paymentMethods'
-import { RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
+import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import Link from 'next/link'
@@ -36,7 +36,7 @@ const faqs = [
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: `Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Mit Karte, PayPal oder Apple Pay bezahlst du sofort. Bei Banküberweisung überweist du bitte innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach der Bestätigung. Fehlt das Geld nach etwa 5 Tagen noch, erinnern wir dich per E-Mail. Bis dein Geld da ist, legen wir die Artikel für dich zurück. Danach bekommt die Marke deine Bestellung, und deine Lieferzeit beginnt am Tag nach dem Geldeingang. Kommt kein Geld an, stornieren wir die Bestellung frühestens nach ${SERVICE_FACTS.transferEndDays} Tagen und schreiben dir eine E-Mail.`,
+        a: `Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Mit Karte, PayPal oder Apple Pay bezahlst du sofort. Bei Banküberweisung überweist du bitte innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung. Fehlt das Geld nach etwa ${SERVICE_FACTS.transferReminderDays} Tagen noch, erinnern wir dich per E-Mail. Bis dein Geld da ist, legen wir die Artikel für dich zurück. Danach bekommt die Marke deine Bestellung, und deine Lieferzeit beginnt am Tag nach dem Geldeingang. Kommt kein Geld an, stornieren wir die Bestellung frühestens nach ${SERVICE_FACTS.transferEndDays} Tagen und schreiben dir eine E-Mail.`,
       },
       {
         q: 'Ist meine Zahlung sicher?',
@@ -102,7 +102,7 @@ const faqs = [
       },
       {
         q: 'Wann erhalte ich meine Rückerstattung?',
-        a: `Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von ${SERVICE_FACTS.refundDays} Tagen über die ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde. Geben Sie Artikel zurück und fällt der Bestellwert einer Marke dadurch unter ihre Grenze für kostenlosen Versand, berechnen wir den Versand nicht nachträglich.`,
+        a: `${REFUND_TIME} Gibst du Artikel zurück und fällt der Bestellwert einer Marke dadurch unter ihre Grenze für kostenlosen Versand, berechnen wir den Versand nicht nachträglich.`,
       },
     ],
   },
