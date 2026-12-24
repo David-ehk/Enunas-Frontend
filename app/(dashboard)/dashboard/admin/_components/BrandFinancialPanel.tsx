@@ -6,6 +6,7 @@ import { EmptyState, ItemCancellationBadge, SectionCard, StatusBadge, TH, TD, Ta
 import { X, TrendingUp, ShoppingBag, Package, Banknote } from 'lucide-react'
 import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import { grossProductAmount, ownItems, ownSkus, participatesIn } from '@/lib/brandRevenue'
+import { isBrandApproved } from '@/lib/brandStatus'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
 import type { ProductSales } from '@/lib/adminProductColumns'
 import { totalsOfBrand, type BrandTotals } from '@/lib/platformRevenue'
@@ -88,8 +89,6 @@ export default function BrandFinancialPanel({
     .filter(p => p.status === 'PENDING' || p.status === 'APPROVED')
     .reduce((sum, p) => sum + p.amount, 0)
 
-  const isApproved = (s: string) => s === 'APPROVED' || s === 'ACTIVE'
-
   return (
     <>
       {/* Backdrop */}
@@ -109,7 +108,7 @@ export default function BrandFinancialPanel({
                 style={{ fontFamily: 'var(--font-league-spartan)' }}>
                 {brand.brandName}
               </h2>
-              <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
+              <StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} />
             </div>
             <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}

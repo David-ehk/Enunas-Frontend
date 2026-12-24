@@ -1,6 +1,6 @@
 'use client'
 
-import { awaitsApproval } from '@/lib/brandStatus'
+import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
 import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand, AdminApiProduct, ApiOrder, AdminPayout } from '@/types/api'
@@ -109,8 +109,6 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
 
   const productsByBrand = (brandName: string) => products.filter(p => p.brandName === brandName)
 
-  const isApproved = (status: string) => status === 'APPROVED' || status === 'ACTIVE'
-
   const kpiData = useMemo(() => {
     const now = new Date()
     const y = now.getFullYear(), m = now.getMonth()
@@ -121,7 +119,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
       const d = new Date(s); return d.getFullYear() === ty && d.getMonth() === tm
     }
 
-    const active    = brands.filter(b => isApproved(b.status))
+    const active    = brands.filter(b => isBrandApproved(b.status))
     const activeCount = active.length
     const avgProducts = activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
 
@@ -154,7 +152,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
     const q = search.toLowerCase()
     const matchSearch = !q || b.brandName.toLowerCase().includes(q) || (b.email ?? b.userEmail ?? b.contactEmail ?? '').toLowerCase().includes(q)
     if (!matchSearch) return false
-    if (filter === 'APPROVED') return isApproved(b.status)
+    if (filter === 'APPROVED') return isBrandApproved(b.status)
     if (filter === 'PENDING') return awaitsApproval(b.status)
     if (filter !== 'all') return b.status === filter
     return true
@@ -224,7 +222,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',       label: 'Alle' },
     { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitsApproval(b.status)).length})` },
-    { id: 'APPROVED',  label: `Genehmigt (${brands.filter(b => isApproved(b.status)).length})` },
+    { id: 'APPROVED',  label: `Genehmigt (${brands.filter(b => isBrandApproved(b.status)).length})` },
     { id: 'REJECTED',  label: `Abgelehnt (${brands.filter(b => b.status === 'REJECTED').length})` },
     { id: 'SUSPENDED', label: `Gesperrt (${brands.filter(b => b.status === 'SUSPENDED').length})` },
   ]
@@ -315,7 +313,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                         </button>
                       </TD>
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
-                      <TD><StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
+                      <TD><StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
                       <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
                       <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => totalsOfBrand(totals, brand.id).sales)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
@@ -350,7 +348,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                               </ActionBtn>
                             </>
                           )}
-                          {isApproved(brand.status) && (
+                          {isBrandApproved(brand.status) && (
                             <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => act(brand.id, 'suspend')}>
                               Sperren
                             </ActionBtn>
@@ -374,7 +372,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                             </div>
                             <div>
                               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Status</p>
-                              <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
+                              <StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} />
                             </div>
                             <div>
                               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Produkte</p>

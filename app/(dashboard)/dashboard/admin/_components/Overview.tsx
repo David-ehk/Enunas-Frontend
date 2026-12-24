@@ -5,7 +5,7 @@ import { PageHeader, HealthBar, SectionCard, fmtEur, orderCount, StatusBadge } f
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
-import { awaitsApproval } from '@/lib/brandStatus'
+import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
 import { berlinDate, berlinMonth } from '@/lib/business'
 import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
 import PlatformFigures from './PlatformFigures'
@@ -93,7 +93,7 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
   const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
-  const activeBrands    = brands.filter(b => ['APPROVED', 'ACTIVE'].includes(b.status)).length
+  const activeBrands    = brands.filter(b => isBrandApproved(b.status)).length
   const activeCustomers = customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length
   const approvedProducts = products.filter(p => isProductLive(p.status)).length
   const deliveredOrders  = orders.filter(o => o.status === 'DELIVERED').length
@@ -146,7 +146,7 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
       })
     brands.filter(b => b.createdAt).sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()).slice(0, 6)
       .forEach(b => {
-        const isActive = ['APPROVED', 'ACTIVE'].includes(b.status)
+        const isActive = isBrandApproved(b.status)
         const waits = awaitsApproval(b.status)
         events.push({ id: `brand-${b.id}`, title: waits ? 'Marke beantragt' : isActive ? 'Marke aktiv' : b.status === 'REJECTED' ? 'Marke abgelehnt' : 'Marke gesperrt', sub: b.brandName, at: b.createdAt!, dot: waits ? '#7A5C1E' : isActive ? '#1A5A3C' : '#8B1E3F' })
       })
