@@ -22,6 +22,17 @@ export function saleAmount(order: ApiOrder): number {
   return Math.max(0, toCents((order.total ?? order.totalAmount ?? 0) - refunded - cancelled))
 }
 
+/** False when the order does not tell how much was paid back, so that `saleAmount` may be wrong. */
+export function isSaleAmountExact(order: ApiOrder): boolean {
+  const items = order.items ?? []
+  const refundUnclear = items.some(i => i.cancellationState === 'PENDING')
+    || (order.returns ?? []).some(r => r.refundState === 'PENDING' || (r.status === 'REFUNDED' && r.refundAmount == null))
+  if (refundUnclear) return false
+  if (!items.some(i => i.cancellationState === 'CANCELLED')) return true
+  // A brand's last item takes its shipping along, but items carry no brand. Discounts are not given per item.
+  return order.shippingSnapshots?.length === 1 && !order.discountAmount
+}
+
 /** Orders that count as sales: really paid, not cancelled, not excluded as a test order. */
 export function countedSales(orders: ApiOrder[], excludedIds: ReadonlySet<string>): ApiOrder[] {
   return orders.filter(o => isRevenueOrder(o) && !excludedIds.has(String(o.id)))

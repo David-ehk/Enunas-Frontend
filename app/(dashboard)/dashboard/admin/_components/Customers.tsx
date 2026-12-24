@@ -7,7 +7,7 @@ import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, EmptyState, Loa
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { ADMIN_CUSTOMERS_PAGE } from '@/lib/api/modules/adminApi'
 import { customerSpending, paidOrdersByBuyer, returningBuyers, type CustomerSpending } from '@/lib/customerSpending'
-import { NOT_AVAILABLE } from './PlatformFigures'
+import { NOT_AVAILABLE } from './loadable'
 
 type Filter      = 'all' | 'active' | 'suspended' | 'new'
 type SpendFilter = 'all' | 'none' | 'low' | 'mid' | 'high' | 'vip'
@@ -135,7 +135,7 @@ export default function Customers({ orders }: { orders: ApiOrder[] | null }) {
       newMTD,
       newDelta: weekDeltaStr(newMTD, newPrev),
       buyingCount: buyers.length,
-      avgLTV: complete ? known.reduce((sum, v) => sum + v, 0) / buyers.length : null,
+      avgLTV: complete && buyers.length > 0 ? known.reduce((sum, v) => sum + v, 0) / buyers.length : null,
       customerSpark,
     }
   }, [customers, rows])
@@ -203,7 +203,11 @@ export default function Customers({ orders }: { orders: ApiOrder[] | null }) {
         </div>
       </div>
 
-      <SectionCard title="Kunden" count={visible.length}>
+      <SectionCard
+        title="Kunden"
+        count={visible.length}
+        note="Ausgaben: inkl. USt und Versand, nach Erstattungen. Ausgeschlossene Testbestellungen zählen hier mit, deshalb kann die Summe höher sein als der Gesamtumsatz. „Nicht verfügbar“ heißt, dass sich der genaue Betrag nicht berechnen lässt."
+      >
         {loading ? <Loader /> : !customers ? <EmptyState message="Kunden konnten nicht geladen werden." /> : visible.length === 0 ? <EmptyState message="Keine Kunden gefunden." /> : (
           <table className="w-full">
             <thead>

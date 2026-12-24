@@ -28,6 +28,35 @@ describe('customerSpending', () => {
   })
 })
 
+describe('a customer with a refund whose amount the order does not tell', () => {
+  const spending = (o: ApiOrder) => customerSpending(customer(1, 7, 1), paidOrdersByBuyer([o]))
+  const cancelled = { lineTotal: 30, cancellationState: 'CANCELLED' }
+  const active = { lineTotal: 50, cancellationState: 'ACTIVE' }
+  const brandA = { brandId: 1, amount: 4.9 }
+  const brandB = { brandId: 2, amount: 4.9 }
+
+  it('is unknown when a cancellation took the last item of a brand, its shipping went back too', () => {
+    // 50 + 4,90 and 30 + 4,90 paid, 34,90 paid back: 54,90 is left, not 59,80.
+    expect(spending(order(7, 'PAID', 89.8, { subtotal: 80, items: [active, cancelled], shippingSnapshots: [brandA, brandB] })))
+      .toEqual({ kind: 'unknown', count: 1 })
+  })
+
+  it('is known when one of several items of the only brand was cancelled', () => {
+    expect(spending(order(7, 'PAID', 84.9, { subtotal: 80, items: [active, cancelled], shippingSnapshots: [brandA] })))
+      .toEqual({ kind: 'known', total: 54.9, count: 1 })
+  })
+
+  it.each([
+    ['a discount and a cancelled item', { discountAmount: 8, items: [active, cancelled], shippingSnapshots: [brandA] }],
+    ['a cancelled item and no word on the brands', { items: [active, cancelled] }],
+    ['a cancellation that is not finished', { items: [active, { ...cancelled, cancellationState: 'PENDING' }], shippingSnapshots: [brandA] }],
+    ['a return whose refund is on its way', { returns: [{ status: 'RECEIVED', refundState: 'PENDING', refundAmount: 20 }] }],
+    ['a refunded return without an amount', { returns: [{ status: 'REFUNDED', refundAmount: null }] }],
+  ])('is unknown with %s', (_, more) => {
+    expect(spending(order(7, 'PAID', 84.9, { subtotal: 80, ...more }))).toEqual({ kind: 'unknown', count: 1 })
+  })
+})
+
 describe('returningBuyers', () => {
   const now = Date.parse('2026-12-24T12:00:00Z')
   const at = (buyerId: number, status: string, createdAt: string) => order(buyerId, status, 10, { createdAt })

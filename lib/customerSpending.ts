@@ -2,7 +2,7 @@ import type { AdminCustomer, ApiOrder } from '@/types/api'
 import { backendTime } from './backendTime'
 import { isRevenueOrder } from './brandRevenue'
 import { berlinDate } from './business'
-import { mayMissOrders, sumSales } from './platformRevenue'
+import { isSaleAmountExact, mayMissOrders, sumSales } from './platformRevenue'
 
 export type CustomerSpending =
   | { kind: 'none' }
@@ -21,13 +21,13 @@ export function paidOrdersByBuyer(orders: ApiOrder[]): Map<string, ApiOrder[]> {
 
 /**
  * What a customer paid, refunds deducted. The backend's own `totalSpent` still contains refunds, so the
- * amount comes from the orders, and only when every paid order the backend counts is loaded.
+ * amount comes from the orders, and only when every paid order the backend counts is loaded and exact.
  */
 export function customerSpending(customer: AdminCustomer, paidByBuyer: Map<string, ApiOrder[]>): CustomerSpending {
   const count = customer.totalOrders
   if (count === 0) return { kind: 'none' }
   const paid = paidByBuyer.get(String(customer.userId)) ?? []
-  return paid.length === count ? { kind: 'known', total: sumSales(paid), count } : { kind: 'unknown', count }
+  return paid.length === count && paid.every(isSaleAmountExact) ? { kind: 'known', total: sumSales(paid), count } : { kind: 'unknown', count }
 }
 
 const DAYS_30 = 30 * 86_400_000
