@@ -51,42 +51,28 @@ describe('publicBrandApi.getBySlug', () => {
   })
 })
 
-describe('publicBrandApi.getShipping', () => {
-  it('reads the shipping block from the slug of the brand name', async () => {
-    const spy = vi.fn().mockResolvedValue(jsonResponse({ ...brand, shipping: { cost: 4.9, freeShippingThreshold: 80 } }))
-    vi.stubGlobal('fetch', spy)
-    await expect(publicBrandApi.getShipping('Müller Mode')).resolves.toEqual({ cost: 4.9, freeShippingThreshold: 80 })
-    expect(spy.mock.calls[0][0]).toBe('https://api.test/brands/slug/mueller-mode/public-profile')
-  })
-
-  it('falls back to the standard rate when the block is missing', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(brand)))
-    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
-  })
-
-  it('falls back on 404', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 404, message: 'x' }, 404)))
-    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
-  })
-
-  it('falls back on server errors', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 500, message: 'x' }, 500)))
-    await expect(publicBrandApi.getShipping('X')).resolves.toEqual({ cost: 5, freeShippingThreshold: null })
-  })
-})
-
 describe('publicBrandApi.getShippingOrNull', () => {
-  it('returns the shipping block', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ ...brand, shipping: { cost: 4.9, freeShippingThreshold: 80 } })))
-    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toEqual({ cost: 4.9, freeShippingThreshold: 80 })
+  const shipping = { cost: 4.9, freeShippingThreshold: 80 }
+
+  /** Answers per path; anything else is a 404. */
+  function backend(answers: Record<string, unknown>) {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const path = url.replace('https://api.test', '')
+      return path in answers ? jsonResponse(answers[path]) : jsonResponse({ status: 404, message: 'x' }, 404)
+    }))
+  }
+
+  it('asks for the brand by the id the product names, whatever the brand is called', async () => {
+    backend({ '/products/9': { id: 9, brandId: 5, brandName: 'Müller & Söhne' }, '/brands/5/public-profile': { ...brand, shipping } })
+    await expect(publicBrandApi.getShippingOrNull('9')).resolves.toEqual(shipping)
   })
 
-  it('returns null when the block is missing, on 404 and on server errors', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(brand)))
-    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 404, message: 'x' }, 404)))
-    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 500, message: 'x' }, 500)))
-    await expect(publicBrandApi.getShippingOrNull('X')).resolves.toBeNull()
+  it('returns null when product, brand or shipping block is missing', async () => {
+    backend({})
+    await expect(publicBrandApi.getShippingOrNull('9')).resolves.toBeNull()
+    backend({ '/products/9': { id: 9, brandId: 5 } })
+    await expect(publicBrandApi.getShippingOrNull('9')).resolves.toBeNull()
+    backend({ '/products/9': { id: 9, brandId: 5 }, '/brands/5/public-profile': brand })
+    await expect(publicBrandApi.getShippingOrNull('9')).resolves.toBeNull()
   })
 })

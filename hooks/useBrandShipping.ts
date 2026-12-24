@@ -8,6 +8,10 @@ import { shippingEstimate, type BrandShipping, type ShippingEstimate } from '@/l
 // Module-scope store shared by the product page, the cart and the checkout: one request per brand,
 // and a retry on one of them updates all.
 type Profiles = Readonly<Record<string, Loadable<BrandShipping>>>
+/** Any product of the brand: the brand is looked up through it. */
+interface BrandItem { brand: string; productId: string }
+// A request that hangs must end, or the order would stay blocked without a way to try again.
+const TIMEOUT_MS = 15_000
 const NONE: Profiles = {}
 let profiles: Profiles = NONE
 const listeners = new Set<() => void>()
@@ -23,12 +27,13 @@ function subscribe(listener: () => void) {
 }
 
 /** Loads what is neither there nor on its way. */
-function load(brands: string[]) {
-  for (const brand of brands) {
+function load(items: BrandItem[]) {
+  for (const { brand, productId } of items) {
     const kind = profiles[brand]?.kind
     if (kind === 'loading' || kind === 'loaded') continue
     setProfile(brand, { kind: 'loading' })
-    publicBrandApi.getShippingOrNull(brand)
+    const timeout = new Promise<null>(resolve => setTimeout(resolve, TIMEOUT_MS, null))
+    Promise.race([publicBrandApi.getShippingOrNull(productId), timeout])
       .then(value => setProfile(brand, value ? { kind: 'loaded', value } : { kind: 'failed' }))
   }
 }
@@ -36,35 +41,27 @@ function load(brands: string[]) {
 const LOADING: Loadable<BrandShipping> = { kind: 'loading' }
 
 /** The shipping profile per brand name. A failed one is loaded again by `retry` or the next mount. */
-export function useBrandProfiles(brands: string[]): { byBrand: Profiles; retry: () => void } {
-  // Stable key so a new array with the same brands does not refetch.
-  const key = [...new Set(brands)].sort().join('\u0000')
+export function useBrandProfiles(items: BrandItem[]): { byBrand: Profiles; retry: () => void } {
+  // Stable key so a new array with the same products does not refetch.
+  const key = JSON.stringify(items.map(({ brand, productId }) => ({ brand, productId })))
   const all = useSyncExternalStore(subscribe, () => profiles, () => NONE)
-  const names = useMemo(() => (key === '' ? [] : key.split('\u0000')), [key])
+  const wanted = useMemo((): BrandItem[] => JSON.parse(key), [key])
 
-  const retry = useCallback(() => load(names), [names])
-  useEffect(() => load(names), [names])
+  const retry = useCallback(() => load(wanted), [wanted])
+  useEffect(() => load(wanted), [wanted])
 
   const byBrand = useMemo(
-    () => Object.fromEntries(names.map(name => [name, all[name] ?? LOADING])),
-    [names, all],
+    () => Object.fromEntries(wanted.map(({ brand }) => [brand, all[brand] ?? LOADING])),
+    [wanted, all],
   )
   return { byBrand, retry }
 }
 
-/** Shipping rate and free-shipping threshold per brand name; undefined while loading or if the fetch failed. */
-export function useBrandShipping(brands: string[]): Record<string, BrandShipping | undefined> {
-  const { byBrand } = useBrandProfiles(brands)
-  return useMemo(
-    () => Object.fromEntries(
-      Object.entries(byBrand).map(([brand, p]) => [brand, p.kind === 'loaded' ? p.value : undefined]),
-    ),
-    [byBrand],
-  )
-}
-
-/** Per-brand shipping lines and their total for a cart, using each brand's loaded profile. */
-export function useShippingEstimate(items: { brand: string; price: number; quantity: number }[]): ShippingEstimate {
-  const profiles = useBrandShipping(items.map(i => i.brand))
-  return useMemo(() => shippingEstimate(items, profiles), [items, profiles])
+/** Per-brand shipping lines and their total for a cart; the standard rate while a profile is not loaded. */
+export function useShippingEstimate(items: (BrandItem & { price: number; quantity: number })[]): ShippingEstimate {
+  const { byBrand } = useBrandProfiles(items)
+  return useMemo(() => {
+    const loaded = Object.entries(byBrand).flatMap(([brand, p]) => (p.kind === 'loaded' ? [[brand, p.value]] : []))
+    return shippingEstimate(items, Object.fromEntries(loaded))
+  }, [items, byBrand])
 }

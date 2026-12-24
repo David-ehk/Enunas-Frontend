@@ -10,7 +10,7 @@ import ShippingInfo from './ShippingInfo'
 
 interface CartSummaryProps {
   subtotal: number;
-  items: { brand: string; price: number; quantity: number }[];
+  items: { productId: string; brand: string; price: number; quantity: number }[];
 }
 
 function Row({ label, value, bold, info }: { label: string; value: string; bold?: boolean; info?: React.ReactNode }) {

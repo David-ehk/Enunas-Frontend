@@ -272,7 +272,7 @@ export default function ProductDetails({
       ? Math.round((1 - priceView.current / priceView.original) * 100)
       : 0
   const hasDiscount = formattedOriginalPrice != null
-  const { byBrand, retry: retryBrandProfile } = useBrandProfiles([product.brandName])
+  const { byBrand, retry: retryBrandProfile } = useBrandProfiles([{ brand: product.brandName, productId: String(product.id) }])
   const brandProfile = byBrand[product.brandName]
   const shipping = shippingLines(brandProfile.kind === 'loaded' ? brandProfile.value : undefined, priceView.current)
   // The "i" is raised behind the amount (or behind "Versandkosten" when there is none yet).

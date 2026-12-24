@@ -80,7 +80,7 @@ export default function CheckoutPage() {
   // Client-side estimate — shown instantly, before a shipping address exists to price against.
   // Superseded by the live `preview` below the moment the backend can actually answer.
   const { total: shippingCost } = useShippingEstimate(cartItems)
-  const brandProfiles = useBrandProfiles(cartItems.map((item) => item.brand))
+  const brandProfiles = useBrandProfiles(cartItems)
   const materials = useProductMaterials(cartItems.map((item) => item.productId))
 
   const [email, setEmail] = useState(user?.email ?? '')
