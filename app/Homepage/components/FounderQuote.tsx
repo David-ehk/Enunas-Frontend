@@ -2,13 +2,12 @@
 import { useScrollAnimation } from '@/hooks/use-scroll-animation'
 import { cn } from '@/lib/utils'
 import BackgroundVideo from './BackgroundVideo'
+import { FOUNDER_VIDEO } from '@/app/constants/videos'
 
 const LINES = [
   'F*ck looking ordinary',
   ' you are unique so match it.',
 ]
-
-const PILL_VIDEO = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUpJzixy0CkowKO0cMZUjxbWqG5AnJDLrlYgd'
 
 export default function FounderQuote() {
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 })
@@ -27,7 +26,7 @@ export default function FounderQuote() {
       style={{ isolation: 'isolate' }}
     >
       <BackgroundVideo
-        src={PILL_VIDEO}
+        src={FOUNDER_VIDEO}
         fallbackSrc="/assets/video-fallback/founder-quote.webp"
         poster="/assets/video-poster/founder-quote.webp"
         pauseOnReducedMotion

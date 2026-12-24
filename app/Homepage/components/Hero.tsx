@@ -1,10 +1,11 @@
 import BackgroundVideo from './BackgroundVideo'
+import { HERO_VIDEO } from '@/app/constants/videos'
 
 const Hero = () => {
   return (
     <section id="home" className="w-full min-h-screen relative">
       <BackgroundVideo
-        src="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWb5ezDfSckFBwi6nOgty0VquJsRoKMNzL9PZxC"
+        src={HERO_VIDEO}
         fallbackSrc="/assets/video-fallback/hero.webp"
         fallbackPortraitSrc="/assets/video-fallback/hero-portrait.webp"
         priority
