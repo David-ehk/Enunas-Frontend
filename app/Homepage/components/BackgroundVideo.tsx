@@ -24,7 +24,12 @@ export default function BackgroundVideo({ src, fallbackSrc, fallbackPortraitSrc,
   const [near, setNear] = useState(false)
   const load = priority || near
   const [blocked, setBlocked] = useState(false)
-  const showFallback = useCallback(() => setBlocked(true), [])
+  const showFallback = useCallback(() => {
+    // Taking a <video> off the page does not stop its download, which would slow the backup down.
+    ref.current?.removeAttribute('src')
+    ref.current?.load()
+    setBlocked(true)
+  }, [])
 
   useEffect(() => {
     const video = ref.current

@@ -11,6 +11,7 @@ describe('BackgroundVideo on a phone that refuses autoplay', () => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('blocked', 'NotAllowedError'))
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
   })
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -27,6 +28,15 @@ describe('BackgroundVideo on a phone that refuses autoplay', () => {
     expect(img.getAttribute('src')).toBe('/v.webp')
     expect(img.style.backgroundImage).toContain('/p.webp')
     expect(img.hasAttribute('poster')).toBe(false)
+  })
+
+  it('stops downloading the video before the backup is fetched', async () => {
+    const srcWhenReset: (string | null)[] = []
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (this: HTMLMediaElement) {
+      srcWhenReset.push(this.getAttribute('src'))
+    })
+    await backup()
+    expect(srcWhenReset).toEqual([null])
   })
 
   it('sends an upright screen only the part it can show', async () => {
