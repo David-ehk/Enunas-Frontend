@@ -47,17 +47,17 @@ describe('readListingPrices', () => {
   })
 
   it('refuses an unreadable price or sale price with the same clear message', () => {
-    expect(readListingPrices('1,299.00', '')).toEqual({ ok: false, error: `Preis: ${EURO_INPUT_ERROR}` })
-    expect(readListingPrices('1299', '1,099')).toEqual({ ok: false, error: `Sale-Preis: ${EURO_INPUT_ERROR}` })
+    expect(readListingPrices('1,299.00', '')).toEqual({ ok: false, price: null, error: `Preis: ${EURO_INPUT_ERROR}` })
+    expect(readListingPrices('1299', '1,099')).toEqual({ ok: false, price: 1299, error: `Sale-Preis: ${EURO_INPUT_ERROR}` })
   })
 
   it('refuses an empty or zero price', () => {
-    expect(readListingPrices('', '')).toEqual({ ok: false, error: 'Gib einen Preis über 0 € ein.' })
-    expect(readListingPrices('0', '')).toEqual({ ok: false, error: 'Gib einen Preis über 0 € ein.' })
+    expect(readListingPrices('', '')).toEqual({ ok: false, price: null, error: 'Gib einen Preis über 0 € ein.' })
+    expect(readListingPrices('0', '')).toEqual({ ok: false, price: null, error: 'Gib einen Preis über 0 € ein.' })
   })
 
   it('refuses a sale price of zero or not below the price', () => {
     const error = 'Sale-Preis muss kleiner als der reguläre Preis sein (gleiche Basis).'
-    for (const sale of ['0', '1.299', '1.300']) expect(readListingPrices('1.299', sale)).toEqual({ ok: false, error })
+    for (const sale of ['0', '1.299', '1.300']) expect(readListingPrices('1.299', sale)).toEqual({ ok: false, price: 1299, error })
   })
 })

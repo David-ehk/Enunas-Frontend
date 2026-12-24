@@ -7,7 +7,7 @@ const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
 /** What the typed prices mean, before saving: net, VAT, gross and the price as the shop shows it. */
 export default function PricePreview({ prices, mode }: { prices: ListingPriceInput; mode: PriceInputMode }) {
-  if (!prices.ok) return null
+  if (prices.price === null) return null
   const gross = toGross(prices.price, mode)
   const net = mode === 'NET' ? prices.price : round2(prices.price / 1.19)
   const tiles = [
@@ -26,12 +26,12 @@ export default function PricePreview({ prices, mode }: { prices: ListingPriceInp
           </div>
         ))}
       </div>
-      <p className="text-[13px] text-[#2D2D2D] tabular-nums" style={FONT}>
+      {prices.ok && <p className="text-[13px] text-[#2D2D2D] tabular-nums" style={FONT}>
         <span>So sehen Kunden den Preis:</span>{' '}
         {prices.discountPrice === null
           ? <strong>{fmtEur(gross)}</strong>
           : <><strong>{fmtEur(toGross(prices.discountPrice, mode))}</strong> statt {fmtEur(gross)}</>}
-      </p>
+      </p>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { EURO_INPUT_ERROR } from './euroInput'
 import { describe, it, expect } from 'vitest'
 import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, parseMissingIdentity, splitMissingIdentity, identityErrors, identityPatch, identityServerErrors, EMPTY_IDENTITY, IDENTITY_REQUIRED, parseFreeShippingThreshold, returnAddressError } from './brandSettingsValidation'
 
@@ -160,7 +161,8 @@ describe('parseFreeShippingThreshold', () => {
     expect(parseFreeShippingThreshold('49,90')).toEqual({ ok: true, value: 49.9 })
   })
   it('rejects zero, below 0.01, negatives and non-numbers', () => {
-    for (const raw of ['0', '0,001', '-5', 'abc']) expect(parseFreeShippingThreshold(raw)).toEqual({ ok: false })
+    expect(parseFreeShippingThreshold('0')).toEqual({ ok: false, error: 'mindestens 0,01 € oder leer lassen.' })
+    for (const raw of ['0,001', '-5', 'abc', '1,299']) expect(parseFreeShippingThreshold(raw)).toEqual({ ok: false, error: EURO_INPUT_ERROR })
   })
   it('reads a thousands dot as thousands, not as a decimal point', () => {
     expect(parseFreeShippingThreshold('1.299')).toEqual({ ok: true, value: 1299 })

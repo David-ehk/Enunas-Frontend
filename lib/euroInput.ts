@@ -16,21 +16,31 @@ export function parseEuroInput(input: string): number | null {
   return null
 }
 
+export type OptionalEuroInput = { ok: true; value: number | null } | { ok: false; error: string }
+
+/** An amount that may stay empty, which is null. */
+export function readOptionalEuro(text: string): OptionalEuroInput {
+  if (!text.trim()) return { ok: true, value: null }
+  const value = parseEuroInput(text)
+  return value === null ? { ok: false, error: EURO_INPUT_ERROR } : { ok: true, value }
+}
+
 export type ListingPriceInput =
   | { ok: true; price: number; discountPrice: number | null }
-  | { ok: false; error: string }
+  /** `price` is the regular price when only the sale price is wrong. */
+  | { ok: false; price: number | null; error: string }
 
 /** The two price fields of a listing as typed: what gets sent, or the message to show. */
 export function readListingPrices(priceText: string, discountText: string): ListingPriceInput {
   const price = priceText.trim() ? parseEuroInput(priceText) : 0
-  if (price === null) return { ok: false, error: `Preis: ${EURO_INPUT_ERROR}` }
-  if (price === 0) return { ok: false, error: 'Gib einen Preis über 0 € ein.' }
-  if (!discountText.trim()) return { ok: true, price, discountPrice: null }
+  if (price === null) return { ok: false, price: null, error: `Preis: ${EURO_INPUT_ERROR}` }
+  if (price === 0) return { ok: false, price: null, error: 'Gib einen Preis über 0 € ein.' }
 
-  const discountPrice = parseEuroInput(discountText)
-  if (discountPrice === null) return { ok: false, error: `Sale-Preis: ${EURO_INPUT_ERROR}` }
-  if (discountPrice === 0 || discountPrice >= price) {
-    return { ok: false, error: 'Sale-Preis muss kleiner als der reguläre Preis sein (gleiche Basis).' }
+  const discount = readOptionalEuro(discountText)
+  if (!discount.ok) return { ok: false, price, error: `Sale-Preis: ${discount.error}` }
+  const discountPrice = discount.value
+  if (discountPrice !== null && (discountPrice === 0 || discountPrice >= price)) {
+    return { ok: false, price, error: 'Sale-Preis muss kleiner als der reguläre Preis sein (gleiche Basis).' }
   }
   return { ok: true, price, discountPrice }
 }

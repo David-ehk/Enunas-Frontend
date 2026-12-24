@@ -68,6 +68,7 @@ describe('buildReturnShipment', () => {
   it('rejects postage that is not a positive amount', () => {
     expect(buildReturnShipment({ ...base, reason: 'DEFECTIVE', postageCost: 'abc' }).ok).toBe(false)
     expect(buildReturnShipment({ ...base, reason: 'DEFECTIVE', postageCost: '0' }).ok).toBe(false)
+    expect(buildReturnShipment({ ...base, reason: 'DEFECTIVE', postageCost: '1,299' }).ok).toBe(false)
   })
 
   it('rejects postage above 100 € as a likely typo', () => {

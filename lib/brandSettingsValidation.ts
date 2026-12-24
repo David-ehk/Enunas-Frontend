@@ -1,6 +1,6 @@
 import { namesAfter } from '@/lib/api/serverMessages'
 import { isEuCountry } from '@/lib/euCountries'
-import { parseEuroInput } from '@/lib/euroInput'
+import { readOptionalEuro, type OptionalEuroInput } from '@/lib/euroInput'
 
 /** The stored form of a VAT id: no whitespace, upper case. */
 export function normalizeVatId(value: string): string {
@@ -154,10 +154,9 @@ export function identityServerErrors(serverMessage: string): { fieldErrors: Part
   return { fieldErrors: Object.fromEntries(known.map(f => [f, 'Bitte angeben.'])), unknownCount: unknown.length }
 }
 
-// Blank = no free-shipping threshold (null). Anything below 0.01 is invalid: 0 would mean "always free".
-export function parseFreeShippingThreshold(raw: string): { ok: true; value: number | null } | { ok: false } {
-  if (raw.trim() === '') return { ok: true, value: null }
-  const value = parseEuroInput(raw)
-  if (value === null || value < 0.01) return { ok: false }
-  return { ok: true, value }
+// Blank = no free-shipping threshold (null). 0 is invalid: it would mean "always free".
+export function parseFreeShippingThreshold(raw: string): OptionalEuroInput {
+  const threshold = readOptionalEuro(raw)
+  if (threshold.ok && threshold.value === 0) return { ok: false, error: 'mindestens 0,01 € oder leer lassen.' }
+  return threshold
 }

@@ -2,7 +2,7 @@
 // Orientation view only: not accounting, not GoBD-compliant. The backend's figures are the truth;
 // everything computed here (VAT preview) is a typing aid that the response overrides.
 
-import { parseEuroInput } from '@/lib/euroInput'
+import { EURO_INPUT_ERROR, parseEuroInput } from '@/lib/euroInput'
 
 export type EntryType = 'COST' | 'INCOME'
 export type VatTreatment = 'GERMAN_VAT' | 'REVERSE_CHARGE' | 'VAT_NOT_DEDUCTIBLE' | 'NO_VAT'
@@ -220,6 +220,12 @@ export function parseAmount(input: string): number | null {
   return amount === null ? null : -amount
 }
 
+/** What is wrong with a required amount: `missing` when nothing is typed. Undefined when it can be read. */
+function amountError(input: string, missing: string): string | undefined {
+  if (parseAmount(input) !== null) return undefined
+  return input.trim() ? EURO_INPUT_ERROR : missing
+}
+
 /** Cents, half away from zero (Java's HALF_UP), without binary-float drift (1.005 → 1.01). */
 export function roundHalfUp(n: number): number {
   const sign = n < 0 ? -1 : 1
@@ -291,7 +297,7 @@ export function validateEntryForm(f: EntryForm): FormErrors {
   if (!f.supplier.trim()) e.supplier = f.type === 'INCOME' ? 'Gegenpartei angeben.' : 'Anbieter angeben.'
   if (!f.entryDate) e.entryDate = 'Datum angeben.'
   const amount = parseAmount(f.amount)
-  if (amount === null) e.amount = 'Betrag in EUR angeben.'
+  if (amount === null) e.amount = amountError(f.amount, 'Betrag in EUR angeben.')
   else if (f.type === 'INCOME' && amount < 0) e.amount = 'Einnahmen dürfen nicht negativ sein.'
 
   const orig = f.originalAmount.trim(), cur = f.originalCurrency.trim()
@@ -392,7 +398,8 @@ export function recurringToForm(r: RecurringCost): RecurringForm {
 export function validateRecurringForm(f: RecurringForm): FormErrors {
   const e: FormErrors = {}
   if (!f.supplier.trim()) e.supplier = 'Anbieter angeben.'
-  if (parseAmount(f.expectedAmount) === null) e.expectedAmount = 'Erwarteten Betrag angeben.'
+  const amountErr = amountError(f.expectedAmount, 'Erwarteten Betrag angeben.')
+  if (amountErr) e.expectedAmount = amountErr
   if (!f.firstMonth) e.firstMonth = 'Ersten Monat angeben.'
   if (f.lastMonth && f.firstMonth && f.lastMonth < f.firstMonth) e.lastMonth = 'Letzter Monat liegt vor dem ersten.'
   const rateErr = vatRateError(f.vatTreatment, f.vatRate)
@@ -431,7 +438,7 @@ export function toRecurringPatch(f: RecurringForm): Partial<Record<keyof Recurri
 }
 
 export function confirmAmountError(amount: string): string | null {
-  return parseAmount(amount) === null ? 'Tatsächlichen Betrag angeben (0 ist erlaubt).' : null
+  return amountError(amount, 'Tatsächlichen Betrag angeben (0 ist erlaubt).') ?? null
 }
 
 export const REASON_MAX = 500
