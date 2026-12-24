@@ -210,7 +210,7 @@ export default function UeberUnsPage() {
       <section className="pb-24 lg:pb-32">
         <div className="max-w-[1800px] mx-auto px-6 lg:px-12">
           <video
-            src="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbpJX24hROCwcgFKdqleIRySxzn6ZXroN0M3Ha"
+            src="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbSFjur9yDyEtZcYKMQC0BvbPG3ljnWmVXrwsJ"
             controls
             playsInline
             preload="metadata"
