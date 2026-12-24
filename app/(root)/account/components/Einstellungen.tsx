@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useId, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { authApi, customerApi, FetchError } from '@/lib/api'
+import { passwordChangeErrorMessage } from '@/lib/api/errorCopy'
 import { useAuth } from '@/app/context/AuthContext'
 import AccountButton from './AccountButton'
 
@@ -21,22 +22,28 @@ function Field({
   placeholder?: string
   readOnly?: boolean
 }) {
+  const id = useId()
+  if (readOnly) {
+    // Plain text wraps; a read-only input would cut a long e-mail off on phones.
+    return (
+      <div className="flex flex-col gap-1.5">
+        <p className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium">{label}</p>
+        <p className="border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm bg-enunas-off-white text-enunas-gray-medium break-words">{value}</p>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium">
+      <label htmlFor={id} className="font-league-spartan text-[11px] tracking-[0.2em] uppercase text-enunas-gray-medium">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
-        readOnly={readOnly}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         placeholder={placeholder}
-        className={[
-          'border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm text-enunas-black bg-white',
-          'focus:outline-none focus:border-enunas-purple transition-colors duration-200 placeholder:text-enunas-gray-medium/50',
-          readOnly ? 'cursor-default bg-enunas-off-white text-enunas-gray-medium' : '',
-        ].join(' ')}
+        className="border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm text-enunas-black bg-white focus:outline-none focus:border-enunas-purple transition-colors duration-200 placeholder:text-enunas-gray-medium/50"
       />
     </div>
   )
@@ -113,9 +120,7 @@ export default function Einstellungen() {
       setPasswordSaved(true)
       setTimeout(() => setPasswordSaved(false), 3000)
     } catch (err) {
-      setPasswordError(
-        err instanceof FetchError ? err.message : 'Passwort konnte nicht geändert werden. Bitte versuche es erneut.'
-      )
+      setPasswordError(passwordChangeErrorMessage(err instanceof FetchError ? err.status : undefined))
     } finally {
       setPasswordSaving(false)
     }
