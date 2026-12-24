@@ -1,5 +1,11 @@
 import { useEffect, type RefObject } from 'react'
 
+const START_PATIENCE_MS = 2000
+
+/** False while the first picture is still being downloaded: slow is not refused. */
+const couldPlay = (video: HTMLVideoElement) =>
+  video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA || video.networkState === HTMLMediaElement.NETWORK_IDLE
+
 /**
  * Background/looping video autoplay, made reliable across browsers:
  *
@@ -15,6 +21,8 @@ import { useEffect, type RefObject } from 'react'
  * - `enabled` holds everything back until the video has a source to play.
  * - `onBlocked` reports that the browser refused to play (not merely that loading was
  *   interrupted), so the caller can show something that needs no permission. Keep it stable.
+ *   Some phones never answer play() at all, so a video that could play and still has not moved
+ *   after START_PATIENCE_MS counts as refused too.
  */
 export function useRobustAutoplay(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -47,7 +55,19 @@ export function useRobustAutoplay(
       }
     }
 
+    let patience: ReturnType<typeof setTimeout> | undefined
+    const watchStart = () => {
+      clearTimeout(patience)
+      patience = setTimeout(() => {
+        const resting = document.hidden || (pauseOnReducedMotion && reduced.matches)
+        if (!resting && video.played.length === 0 && couldPlay(video)) onBlocked?.()
+      }, START_PATIENCE_MS)
+    }
+    const startSignals: Array<keyof HTMLMediaElementEventMap> = ['canplay', 'suspend']
+
     sync()
+    watchStart()
+    startSignals.forEach(event => video.addEventListener(event, watchStart))
     reduced.addEventListener('change', sync)
 
     // Only a finger lifting or a click counts as permission to play. The listeners stay on, so a
@@ -59,6 +79,8 @@ export function useRobustAutoplay(
     events.forEach(event => document.addEventListener(event, resume, { capture: true, passive: true }))
 
     return () => {
+      clearTimeout(patience)
+      startSignals.forEach(event => video.removeEventListener(event, watchStart))
       reduced.removeEventListener('change', sync)
       events.forEach(event => document.removeEventListener(event, resume, { capture: true }))
     }

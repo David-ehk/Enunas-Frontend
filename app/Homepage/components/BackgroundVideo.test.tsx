@@ -1,0 +1,42 @@
+// The backup for phones that refuse autoplay is a large file. Until it moves, the visitor must
+// keep seeing the still picture, not a white hole where the video was.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, cleanup, render } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import BackgroundVideo from './BackgroundVideo'
+
+describe('BackgroundVideo on a phone that refuses autoplay', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('blocked', 'NotAllowedError'))
+  })
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+  async function backup(portraitSrc?: string) {
+    const { container } = render(
+      <BackgroundVideo src="https://x/v.mp4" fallbackSrc="/v.webp" fallbackPortraitSrc={portraitSrc} poster="/p.webp" priority />)
+    await act(async () => {})
+    expect(container.querySelector('video')).toBeNull()
+    return { img: container.querySelector('img')!, source: container.querySelector('source') }
+  }
+
+  it('keeps the poster behind the backup while that is loading', async () => {
+    const { img } = await backup()
+    expect(img.getAttribute('src')).toBe('/v.webp')
+    expect(img.style.backgroundImage).toContain('/p.webp')
+    expect(img.hasAttribute('poster')).toBe(false)
+  })
+
+  it('sends an upright screen only the part it can show', async () => {
+    const { source } = await backup('/v-portrait.webp')
+    expect(source?.getAttribute('srcset')).toBe('/v-portrait.webp')
+    expect(source?.getAttribute('media')).toBe('(max-aspect-ratio: 3/4)')
+  })
+})
+
+describe('BackgroundVideo below the fold', () => {
+  it('does not fetch its poster with the page', () => {
+    const html = renderToStaticMarkup(<BackgroundVideo src="https://x/v.mp4" fallbackSrc="/v.webp" poster="/p.webp" />)
+    expect(html).not.toContain('/p.webp')
+  })
+})

@@ -29,6 +29,7 @@ export default function FounderQuote() {
       <BackgroundVideo
         src={PILL_VIDEO}
         fallbackSrc="/assets/video-fallback/founder-quote.webp"
+        poster="/assets/video-poster/founder-quote.webp"
         pauseOnReducedMotion
         aria-hidden
         className="absolute inset-0 h-full w-full object-cover"

@@ -7,6 +7,8 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' |
   src: string
   /** The same clip as an animated image, for phones that refuse to autoplay video. */
   fallbackSrc: string
+  /** That image cut to 3:4, for upright screens: a wide clip filling a phone loses most of its width. */
+  fallbackPortraitSrc?: string
   /** Above the fold only: downloads from the server HTML on. Everything else waits until it is
    *  nearly on screen, so it cannot take bandwidth from the video the visitor is looking at. */
   priority?: boolean
@@ -17,7 +19,7 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, 'className' | 'style' |
  * The one muted, looping video of the homepage. Loading and autoplay are decided here and
  * nowhere else; homepageVideos.test.tsx fails if a section renders its own <video>.
  */
-export default function BackgroundVideo({ src, fallbackSrc, priority = false, pauseOnReducedMotion = false, ...rest }: Props) {
+export default function BackgroundVideo({ src, fallbackSrc, fallbackPortraitSrc, priority = false, pauseOnReducedMotion = false, poster, ...rest }: Props) {
   const ref = useRef<HTMLVideoElement>(null)
   const [near, setNear] = useState(false)
   const load = priority || near
@@ -40,15 +42,23 @@ export default function BackgroundVideo({ src, fallbackSrc, priority = false, pa
   useRobustAutoplay(ref, { enabled: load && !blocked, pauseOnReducedMotion, onBlocked: showFallback })
 
   if (blocked) {
+    // The poster stays behind it: the animation is a large file and may take seconds to appear.
+    const still = poster && { backgroundImage: `url(${poster})`, backgroundSize: 'cover', backgroundPosition: 'center' }
     // A plain <img>: next/image would not keep the animation without opting out of everything it does.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img {...rest} src={fallbackSrc} alt="" />
+    return (
+      <picture className="contents">
+        {fallbackPortraitSrc && <source srcSet={fallbackPortraitSrc} media="(max-aspect-ratio: 3/4)" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img {...rest} style={{ ...rest.style, ...still }} src={fallbackSrc} alt="" fetchPriority={priority ? 'high' : 'auto'} />
+      </picture>
+    )
   }
 
   return (
     <video
       {...rest}
       ref={ref}
+      poster={load ? poster : undefined}
       src={load ? src : undefined}
       preload={load ? 'auto' : 'none'}
       autoPlay
