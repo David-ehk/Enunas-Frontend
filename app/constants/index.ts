@@ -95,6 +95,7 @@ export const footerLinks = [
         links: [
             { name: "Impressum", link: "/Impressum" },
             { name: "AGBs", link: "/agbs" },
+            { name: "Widerrufsbelehrung", link: "/widerrufsbelehrung" },
             { name: "Cookie-Richtlinien", link: "/cookie-richtlinien" },
             { name: "Cookie-Einstellungen", link: "/cookie-einstellungen" },
             { name: "Nutzungsbedingungen", link: "/nutzungsbedingungen" },

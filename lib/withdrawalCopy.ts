@@ -31,6 +31,7 @@ export const withdrawalCopy = {
     email: 'E-Mail',
     note: 'Anmerkung (optional)',
     lookup: 'Bestellung suchen',
+    instruction: 'Widerrufsbelehrung und Muster-Widerrufsformular',
     pickItems: 'Welche Artikel möchtest du widerrufen?',
     next: 'Weiter',
     back: 'Zurück',

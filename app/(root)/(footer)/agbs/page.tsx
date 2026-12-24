@@ -1,4 +1,6 @@
 import { SERVICE_FACTS } from '@/app/constants'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
+import { WITHDRAWAL_CONSEQUENCES, WITHDRAWAL_RIGHT } from '@/lib/legal/withdrawalInstruction'
 import LegalPage from '../components/LegalPage'
 import type { LegalSection } from '../components/LegalPage'
 
@@ -42,11 +44,12 @@ const sections: LegalSection[] = [
   {
     id: 's6', num: '§ 6', label: 'Widerrufsrecht', title: 'Widerrufsrecht',
     paras: [
-      'Verbrauchern steht ein gesetzliches Widerrufsrecht zu. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem der Kunde oder ein benannter Dritter die Waren in Besitz genommen hat.',
-      'Zur Ausübung genügt eine eindeutige Erklärung — etwa per E-Mail an info@enunas.com oder über das Online-Rückgabeformular. Zur Fristwahrung reicht die rechtzeitige Absendung der Mitteilung.',
-      'Die Kunden haben die Waren unverzüglich und in jedem Fall spätestens binnen vierzehn Tagen ab dem Tag, an dem sie Enunas über den Widerruf unterrichten, zurückzusenden. Nach dem Antrag werden die Rücksendeadresse der jeweiligen Marke sowie eine Retourennummer im Kundenkonto angezeigt; die Rücksendung erfolgt an diese Adresse.',
-      'Die Kunden tragen die unmittelbaren Kosten der Rücksendung der Waren. Ein vorfrankiertes Retourenlabel wird nicht bereitgestellt. Ist die Ware mangelhaft (beschädigt, defekt oder nicht wie beschrieben), erstattet Enunas die nachgewiesenen Rücksendekosten; die Kunden geben diese zusammen mit der Sendungsnummer im Kundenkonto an.',
-      'Im Falle eines wirksamen Widerrufs erstattet Enunas alle Zahlungen innerhalb von vierzehn Tagen zurück, sofern die Ware eingegangen ist oder deren Rücksendung nachgewiesen wurde.',
+      'Verbraucherinnen und Verbraucher haben ein gesetzliches Widerrufsrecht. Es gilt die folgende Widerrufsbelehrung.',
+      ['Widerrufsrecht', ...WITHDRAWAL_RIGHT],
+      ['Folgen des Widerrufs', ...WITHDRAWAL_CONSEQUENCES],
+      { href: LEGAL_LINKS.withdrawalInstruction, label: 'Widerrufsbelehrung mit Muster-Widerrufsformular' },
+      { href: LEGAL_LINKS.withdraw, label: 'Vertrag online widerrufen' },
+      ['Ergänzende Hinweise', 'Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Ist die Ware mangelhaft, tragen wir die Kosten der Rücksendung. Bitte geben Sie diese Kosten zusammen mit der Sendungsnummer im Kundenkonto an.'],
     ],
   },
   {
