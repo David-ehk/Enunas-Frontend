@@ -1,6 +1,8 @@
 import { useEffect, type RefObject } from 'react'
 
 const START_PATIENCE_MS = 2000
+/** play() was refused, or the file cannot be loaded. An AbortError is only an interruption. */
+const CANNOT_PLAY = ['NotAllowedError', 'NotSupportedError']
 
 /** False while the first picture is still being downloaded: slow is not refused. */
 const couldPlay = (video: HTMLVideoElement) =>
@@ -19,7 +21,7 @@ const couldPlay = (video: HTMLVideoElement) =>
  * - With `pauseOnReducedMotion`, `prefers-reduced-motion` pauses the video instead of forcing
  *   playback, and is re-checked live so a mid-session OS setting change takes effect without a reload.
  * - `enabled` holds everything back until the video has a source to play.
- * - `onBlocked` reports that the browser refused to play (not merely that loading was
+ * - `onBlocked` reports that the browser refused or failed to play (not merely that loading was
  *   interrupted), so the caller can show something that needs no permission. Keep it stable.
  *   Some phones never answer play() at all, so a video that could play and still has not moved
  *   after START_PATIENCE_MS counts as refused too. Only time the visitor could have seen it
@@ -36,7 +38,7 @@ export function useRobustAutoplay(
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const report = (error: unknown) => {
-      if ((error as DOMException | undefined)?.name === 'NotAllowedError') onBlocked?.()
+      if (error instanceof DOMException && CANNOT_PLAY.includes(error.name)) onBlocked?.()
     }
     const tryPlay = () => { video.play().catch(report) }
 
@@ -78,14 +80,16 @@ export function useRobustAutoplay(
     if (!video || !enabled || !onBlocked) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const reportUnlessResting = () => {
+      if (!(pauseOnReducedMotion && reduced.matches)) onBlocked()
+    }
     let onScreen = false
     let patience: ReturnType<typeof setTimeout> | undefined
     const restartCount = () => {
       clearTimeout(patience)
       if (!onScreen || document.hidden) return
       patience = setTimeout(() => {
-        const resting = pauseOnReducedMotion && reduced.matches
-        if (!resting && video.played.length === 0 && couldPlay(video)) onBlocked()
+        if (video.played.length === 0 && couldPlay(video)) reportUnlessResting()
       }, START_PATIENCE_MS)
     }
 
@@ -97,12 +101,14 @@ export function useRobustAutoplay(
     const startSignals: Array<keyof HTMLMediaElementEventMap> = ['canplay', 'suspend']
     startSignals.forEach(event => video.addEventListener(event, restartCount))
     document.addEventListener('visibilitychange', restartCount)
+    video.addEventListener('error', reportUnlessResting)
 
     return () => {
       clearTimeout(patience)
       observer.disconnect()
       startSignals.forEach(event => video.removeEventListener(event, restartCount))
       document.removeEventListener('visibilitychange', restartCount)
+      video.removeEventListener('error', reportUnlessResting)
     }
   }, [videoRef, enabled, pauseOnReducedMotion, onBlocked])
 }
