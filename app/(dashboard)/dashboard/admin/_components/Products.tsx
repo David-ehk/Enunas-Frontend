@@ -4,12 +4,13 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, brandApi, FetchError } from '@/lib/api'
 import { requiredTextPatch } from '@/lib/productEdit'
 import SafetyIncomplete from './SafetyIncomplete'
+import ProductStatusCell, { useBrandStatuses } from './ProductStatusCell'
 import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import type { AdminApiProduct, ApiOrder, ApiProductImage, ApiProductVideo } from '@/types/api'
-import { PageHeader, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
+import { PageHeader, SectionCard, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Pencil, RotateCcw, X, Download } from 'lucide-react'
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
@@ -248,6 +249,7 @@ function QueueTab({
 export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [loading, setLoading]   = useState(true)
+  const brandStatuses = useBrandStatuses()
   const [prices, setPrices]     = useState<Map<string, AdminProductPrice | null>>(new Map())
   const [filter, setFilter]     = useState<Filter>('all')
   const [queue, setQueue]       = useState<Queue>('all')
@@ -598,7 +600,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                       ) : '—'}
                     </TD>
                     <TD className="text-[#6B6B6B] capitalize">{p.category}</TD>
-                    <TD><StatusBadge status={p.status} /></TD>
+                    <ProductStatusCell product={p} brandStatuses={brandStatuses} />
                     <TD>
                       {(() => {
                         const s = salesMap.get(String(p.id))

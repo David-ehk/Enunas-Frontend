@@ -20,6 +20,7 @@ const STATUS_DOT: Record<string, { color: string; label: string }> = {
   SUSPENDED:         { color: '#8B1E3F', label: 'Gesperrt' },
   DEACTIVATED:       { color: '#9B9B9B', label: 'Deaktiviert' },
   INACTIVE:          { color: '#9B9B9B', label: 'Deaktiviert' },
+  ARCHIVED:          { color: '#9B9B9B', label: 'Von Marke archiviert' },
   HIDDEN:            { color: '#9B9B9B', label: 'Versteckt' },
   FLAGGED:           { color: '#C05C1E', label: 'Markiert' },
   PAID:              { color: '#1A5A3C', label: 'Bezahlt' },

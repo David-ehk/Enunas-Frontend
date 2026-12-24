@@ -1,9 +1,10 @@
-import { it, expect, vi, afterEach } from 'vitest'
+import { it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Products from './Products'
 import { adminApi, brandApi } from '@/lib/api'
-import type { AdminApiProduct } from '@/types/api'
+import type { AdminApiProduct, AdminBrand } from '@/types/api'
 
+beforeEach(() => { vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([]) })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('counts blocked and active products in their tabs and lists them there', async () => {
@@ -35,4 +36,31 @@ it('offers to reactivate only the product an admin hid, not one the brand took o
   expect(await screen.findByRole('button', { name: 'Genehmigt (1)' })).toBeTruthy()
   expect(approve.mock.calls).toEqual([[1]])
   expect(inactive.getByText('Deaktiviert')).toBeTruthy()
+})
+
+it('says that a product of a suspended brand is not in the shop, also after it was reactivated', async () => {
+  const hint = 'Marke gesperrt, erst nach Freigabe der Marke sichtbar'
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([{ id: 7, status: 'SUSPENDED' }, { id: 8, status: 'ACTIVE' }] as unknown as AdminBrand[])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 1, name: 'Jacke Eins', brandName: 'Acme', brandId: 7, status: 'SUSPENDED', createdAt: '2026-12-01T10:00:00' },
+    { id: 2, name: 'Hose Zwei', brandName: 'Bolt', brandId: 8, status: 'SUSPENDED', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  vi.spyOn(adminApi.products, 'approve').mockResolvedValue(undefined as never)
+  render(<Products orders={[]} />)
+  const blocked = within((await screen.findByText('Jacke Eins')).closest('tr')!)
+  expect(await blocked.findByText(hint)).toBeTruthy()
+  expect(within(screen.getByText('Hose Zwei').closest('tr')!).queryByText(hint)).toBeNull()
+  fireEvent.click(blocked.getByTitle('Reaktivieren'))
+  expect(await blocked.findByText('Genehmigt')).toBeTruthy()
+  expect(blocked.getByText(hint)).toBeTruthy()
+})
+
+it('names a product the brand archived in German, apart from the tab "Archiviert"', async () => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 4, name: 'Rock Vier', brandName: 'Acme', status: 'ARCHIVED', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  render(<Products orders={[]} />)
+  expect(within((await screen.findByText('Rock Vier')).closest('tr')!).getByText('Von Marke archiviert')).toBeTruthy()
 })
