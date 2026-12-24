@@ -197,7 +197,7 @@ function WithdrawalFlow() {
         {step === 'summary' && (
           <div className="space-y-6">
             <p className="text-sm text-enunas-gray-medium leading-relaxed">{page.summary}</p>
-            <dl className="m-0 space-y-3">
+            <dl className="m-0 space-y-3 pb-6">
               {[
                 { label: page.nameLabel, value: lookup?.customerName },
                 { label: page.orderLabel, value: lookup?.orderNumber },
