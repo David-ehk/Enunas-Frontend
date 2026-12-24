@@ -7,6 +7,8 @@ import BackgroundVideo from './BackgroundVideo'
 
 describe('BackgroundVideo on a phone that refuses autoplay', () => {
   beforeEach(() => {
+    // Missing in jsdom.
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('blocked', 'NotAllowedError'))
   })

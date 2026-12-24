@@ -22,7 +22,8 @@ const couldPlay = (video: HTMLVideoElement) =>
  * - `onBlocked` reports that the browser refused to play (not merely that loading was
  *   interrupted), so the caller can show something that needs no permission. Keep it stable.
  *   Some phones never answer play() at all, so a video that could play and still has not moved
- *   after START_PATIENCE_MS counts as refused too.
+ *   after START_PATIENCE_MS counts as refused too. Only time the visitor could have seen it
+ *   counts: Safari itself waits until a video is on screen, and a hidden tab plays nothing.
  */
 export function useRobustAutoplay(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -55,19 +56,7 @@ export function useRobustAutoplay(
       }
     }
 
-    let patience: ReturnType<typeof setTimeout> | undefined
-    const watchStart = () => {
-      clearTimeout(patience)
-      patience = setTimeout(() => {
-        const resting = document.hidden || (pauseOnReducedMotion && reduced.matches)
-        if (!resting && video.played.length === 0 && couldPlay(video)) onBlocked?.()
-      }, START_PATIENCE_MS)
-    }
-    const startSignals: Array<keyof HTMLMediaElementEventMap> = ['canplay', 'suspend']
-
     sync()
-    watchStart()
-    startSignals.forEach(event => video.addEventListener(event, watchStart))
     reduced.addEventListener('change', sync)
 
     // Only a finger lifting or a click counts as permission to play. The listeners stay on, so a
@@ -79,10 +68,41 @@ export function useRobustAutoplay(
     events.forEach(event => document.addEventListener(event, resume, { capture: true, passive: true }))
 
     return () => {
-      clearTimeout(patience)
-      startSignals.forEach(event => video.removeEventListener(event, watchStart))
       reduced.removeEventListener('change', sync)
       events.forEach(event => document.removeEventListener(event, resume, { capture: true }))
+    }
+  }, [videoRef, enabled, pauseOnReducedMotion, onBlocked])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !enabled || !onBlocked) return
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let onScreen = false
+    let patience: ReturnType<typeof setTimeout> | undefined
+    const restartCount = () => {
+      clearTimeout(patience)
+      if (!onScreen || document.hidden) return
+      patience = setTimeout(() => {
+        const resting = pauseOnReducedMotion && reduced.matches
+        if (!resting && video.played.length === 0 && couldPlay(video)) onBlocked()
+      }, START_PATIENCE_MS)
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      onScreen = entries[entries.length - 1].isIntersecting
+      restartCount()
+    }, { threshold: 0.1 }) // touching the edge of the screen is not being on it
+    observer.observe(video)
+    const startSignals: Array<keyof HTMLMediaElementEventMap> = ['canplay', 'suspend']
+    startSignals.forEach(event => video.addEventListener(event, restartCount))
+    document.addEventListener('visibilitychange', restartCount)
+
+    return () => {
+      clearTimeout(patience)
+      observer.disconnect()
+      startSignals.forEach(event => video.removeEventListener(event, restartCount))
+      document.removeEventListener('visibilitychange', restartCount)
     }
   }, [videoRef, enabled, pauseOnReducedMotion, onBlocked])
 }
