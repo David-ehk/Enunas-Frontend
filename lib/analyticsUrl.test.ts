@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anonymousPath, withoutPersonalUrls } from './analyticsUrl'
+import { anonymousPath, withoutPersonalData } from './analyticsUrl'
 
 describe('anonymousPath', () => {
   it('drops the query and the hash, which can hold an e-mail or an order number', () => {
@@ -18,37 +18,43 @@ describe('anonymousPath', () => {
   })
 })
 
-describe('withoutPersonalUrls', () => {
-  it('cleans every address in an event, also the ones PostHog adds itself', () => {
+describe('withoutPersonalData', () => {
+  it('sends only what the privacy policy names, with clean addresses', () => {
     const event = {
-      event: '$pageleave',
+      event: 'search',
       properties: {
+        token: 'phc_test',
+        distinct_id: 'random',
+        $browser: 'Safari',
         $current_url: 'https://enunas.com/account?bestellung=ENS-1',
         $pathname: '/orders/ENS-1/confirmation',
-        $session_entry_url: 'https://enunas.com/sendungsverfolgung?tracking=123',
-        $prev_pageview_pathname: '/orders/ENS-1/confirmation',
-        $referrer: 'https://enunas.com/widerruf?order=ENS-1',
         term: 'mantel?',
         price: 5,
+        gclid: 'ad-click',
+        utm_source: null,
+        ph_keyword: 'mantel',
+        $referrer: 'https://enunas.com/widerruf?order=ENS-1',
+        $session_entry_url: 'https://enunas.com/sendungsverfolgung?tracking=123',
+        $something_new: 'added by a later version of the library',
       },
-      $set_once: { $initial_current_url: 'https://enunas.com/account?bestellung=ENS-1' },
+      $set: { email: 'a@b.de' },
+      $set_once: { $initial_gclid: 'ad-click' },
     }
-    expect(withoutPersonalUrls(event)).toEqual({
-      event: '$pageleave',
+    expect(withoutPersonalData(event)).toEqual({
+      event: 'search',
       properties: {
+        token: 'phc_test',
+        distinct_id: 'random',
+        $browser: 'Safari',
         $current_url: 'https://enunas.com/account',
         $pathname: '/orders/_/confirmation',
-        $session_entry_url: 'https://enunas.com/sendungsverfolgung',
-        $prev_pageview_pathname: '/orders/_/confirmation',
-        $referrer: 'https://enunas.com/widerruf',
         term: 'mantel?',
         price: 5,
       },
-      $set_once: { $initial_current_url: 'https://enunas.com/account' },
     })
   })
 
   it('passes a dropped event on', () => {
-    expect(withoutPersonalUrls(null)).toBeNull()
+    expect(withoutPersonalData(null)).toBeNull()
   })
 })

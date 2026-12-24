@@ -52,7 +52,8 @@ export default function CookieRichtlinienPage() {
             </p>
             <p>
               Wir setzen keine Analyse- oder Werbe-Cookies ein. Falls wir die Nutzung der Website messen,
-              speichern wir dafür nichts auf Ihrem Gerät.
+              speichern wir dafür keine Angaben auf Ihrem Gerät. Es wird nur beim Start ein Testwert
+              geschrieben und sofort wieder gelöscht, um zu prüfen, ob der Speicher verfügbar ist.
             </p>
           </div>
 

@@ -51,7 +51,7 @@ beforeEach(() => {
     value: (url: string, body: unknown) => { void record(url, body); return true },
   })
   Object.defineProperty(document, 'referrer', {
-    configurable: true, value: 'http://localhost:3000/widerruf?order=ENS-2026-1',
+    configurable: true, value: 'https://www.google.com/search?q=searched-words&order=ENS-2026-1',
   })
   // jsdom loads no scripts and reports nothing. A browser reports the failure, and the library
   // then asks for the config as JSON.
@@ -68,7 +68,7 @@ beforeEach(() => {
     fail(node)
     return insert.call(this, node, child) as T
   })
-  window.history.replaceState(null, '', '/orders/ENS-2026-1/confirmation?email=a@b.de')
+  window.history.replaceState(null, '', '/orders/ENS-2026-1/confirmation?email=a@b.de&gclid=ad-click-1&fbclid=ad-click-2&utm_source=ad-campaign')
 })
 
 afterEach(() => {
@@ -77,7 +77,7 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-it('sends neither the order number nor the e-mail of the start address in any request', async () => {
+it('sends no order number, e-mail, advertising id or origin of the visit, and leaves nothing on the device', async () => {
   const { PostHogProvider } = await import('./providers')
   render(<PostHogProvider><p>Shop</p></PostHogProvider>)
   // Longer than the batch interval of the library (3 s), so that queued events go out too.
@@ -89,5 +89,8 @@ it('sends neither the order number nor the e-mail of the start address in any re
   expect(sent.some(request => request.includes('$pageview'))).toBe(true)
   expect(sent.some(request => request.includes('$pageleave'))).toBe(true)
   expect(sent.filter(request => /ENS-2026-1|a(@|%40)b\.de/.test(request))).toEqual([])
+  // The policy names what is sent. Origin and campaign are not on that list, not even as empty fields.
+  expect(sent.filter(request => /ad-click|ad-campaign|searched-words|google|gclid|fbclid|utm_|ph_keyword|search_engine|session_entry|referr/i.test(request))).toEqual([])
   expect(sent.map(request => new URL(request.split(' ')[0]).pathname).filter(path => path !== '/e/' && path !== '/i/v0/e/')).toEqual([])
+  expect([localStorage.length, sessionStorage.length, document.cookie]).toEqual([0, 0, ''])
 }, 15000)
