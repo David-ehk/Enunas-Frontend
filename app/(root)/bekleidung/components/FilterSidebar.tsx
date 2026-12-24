@@ -335,7 +335,7 @@ export default function FilterSidebar({
             : 'opacity 100ms ease',
         }}>
           <span style={{
-            fontFamily: "'League Spartan', sans-serif",
+            fontFamily: 'var(--font-league-spartan)',
             fontSize: 11,
             letterSpacing: '0.24em',
             textTransform: 'uppercase',

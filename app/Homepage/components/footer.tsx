@@ -26,7 +26,7 @@ const css = `
   background: var(--foot-bg);
   color: var(--fg);
   padding: 92px 64px 30px;
-  font-family: 'League Spartan', system-ui, sans-serif;
+  font-family: var(--font-league-spartan);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

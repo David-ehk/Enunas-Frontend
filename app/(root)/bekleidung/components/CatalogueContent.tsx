@@ -110,7 +110,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
     setOpenSections(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id])
 
   return (
-    <div style={{ background: '#fff', fontFamily: "'League Spartan', sans-serif", color: '#0A0A0A', minHeight: '100vh' }}>
+    <div style={{ background: '#fff', fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A', minHeight: '100vh' }}>
 
       {/* ── Coloured hero — "ENUNAS CATALOGUE" + title + tagline ── */}
       <section
@@ -138,7 +138,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
             alignItems: 'center',
             gap: 8,
             color: 'rgba(255,255,255,0.55)',
-            fontFamily: "'League Spartan', sans-serif",
+            fontFamily: 'var(--font-league-spartan)',
             fontSize: 10,
             letterSpacing: '0.3em',
             textTransform: 'uppercase',
@@ -159,7 +159,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
           display: 'block',
           marginBottom: 28,
           color: 'rgba(255,255,255,0.5)',
-          fontFamily: "'League Spartan', sans-serif",
+          fontFamily: 'var(--font-league-spartan)',
           fontSize: 10,
           letterSpacing: '0.45em',
           textTransform: 'uppercase',
@@ -170,7 +170,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
         {/* Title */}
         <h1 style={{
           color: '#fff',
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: isMobile ? 'clamp(52px, 16vw, 80px)' : 'clamp(68px, 10vw, 116px)',
           fontWeight: 300,
           lineHeight: 1,
@@ -183,7 +183,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
         {/* Tagline */}
         <p style={{
           color: 'rgba(255,255,255,0.78)',
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: isMobile ? 16 : 19,
           fontStyle: 'italic',
           lineHeight: 1.55,
@@ -206,7 +206,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
           <span style={{ display: 'block', height: 1, width: 40, background: 'rgba(255,255,255,0.22)' }} />
           <span style={{
             color: 'rgba(255,255,255,0.45)',
-            fontFamily: "'League Spartan', sans-serif",
+            fontFamily: 'var(--font-league-spartan)',
             fontSize: 10,
             letterSpacing: '0.25em',
             textTransform: 'uppercase',
@@ -329,7 +329,7 @@ export default function CatalogueContent({ initialProducts, config }: Props) {
         {visibleProducts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '100px 0 140px' }}>
             <p style={{
-              fontFamily: "'Cormorant Garamond', serif",
+              fontFamily: 'var(--font-Cormorant-Garamond)',
               fontStyle: 'italic',
               fontSize: 30,
               fontWeight: 300,

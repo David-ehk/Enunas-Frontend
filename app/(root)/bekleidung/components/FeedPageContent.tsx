@@ -162,7 +162,7 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
     setOpenSections(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id])
 
   return (
-    <div style={{ background: '#fff', fontFamily: "'League Spartan', sans-serif", color: '#0A0A0A', minHeight: '100vh' }}>
+    <div style={{ background: '#fff', fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A', minHeight: '100vh' }}>
 
       <HeroComponent count={visibleProducts.length} loading={loading} />
 
@@ -256,7 +256,7 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
           <div style={{ textAlign: 'center', padding: '100px 0 140px' }}>
             {emptyStateMessage && activeFilterCount === 0 && activeCat === 'alle' && gender.length === 0 ? (
               <p style={{
-                fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic',
+                fontFamily: 'var(--font-Cormorant-Garamond)', fontStyle: 'italic',
                 fontSize: 26, fontWeight: 300, color: '#0A0A0A',
                 margin: '0 0 32px', letterSpacing: '0.01em', maxWidth: 420, marginLeft: 'auto', marginRight: 'auto',
               }}>
@@ -265,7 +265,7 @@ export default function FeedPageContent({ basePath, HeroComponent, brandFilter, 
             ) : (
               <>
                 <p style={{
-                  fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic',
+                  fontFamily: 'var(--font-Cormorant-Garamond)', fontStyle: 'italic',
                   fontSize: 30, fontWeight: 300, color: '#0A0A0A',
                   margin: '0 0 12px', letterSpacing: '0.01em',
                 }}>

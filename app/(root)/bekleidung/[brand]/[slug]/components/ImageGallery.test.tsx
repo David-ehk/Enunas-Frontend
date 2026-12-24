@@ -43,13 +43,14 @@ describe('ImageGallery product video', () => {
     expect(container.querySelector('video')).toBeNull()
   })
 
-  it('shows the video second, loading nothing and not playing by itself', () => {
+  it('shows the video second, loading nothing before it is on screen and without player controls', () => {
     const { container } = render(<ImageGallery images={['/a.jpg', '/b.jpg']} productName="Jacke" video={video} />)
     expect(slides(container)).toEqual(['IMG', 'VIDEO', 'IMG'])
     const el = container.querySelector('video')!
     expect(el.getAttribute('preload')).toBe('none')
     expect(el.getAttribute('poster')).toBe('/p.jpg')
-    expect(el.hasAttribute('controls')).toBe(true)
+    expect(el.hasAttribute('src')).toBe(false)
+    expect(el.hasAttribute('controls')).toBe(false)
     expect(el.hasAttribute('playsinline')).toBe(true)
     expect(el.hasAttribute('autoplay')).toBe(false)
   })

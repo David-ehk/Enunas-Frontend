@@ -269,8 +269,8 @@ const MEGA_CSS = `
 .mn-mega {
   --mn-ease:    cubic-bezier(0.16, 1, 0.3, 1);
   --mn-ease-q:  cubic-bezier(0.25, 1, 0.5, 1);
-  --mn-serif:   'Cormorant Garamond', Garamond, Georgia, serif;
-  --mn-sans:    'League Spartan', system-ui, sans-serif;
+  --mn-serif:   var(--font-Cormorant-Garamond);
+  --mn-sans:    var(--font-league-spartan);
   --mn-rail-bg:     #0A0A0A;
   --mn-rail-fg:     #EFEDE7;
   --mn-rail-muted:  rgba(255,255,255,0.42);
@@ -338,7 +338,7 @@ const MEGA_CSS = `
 .mn-rail-head { display: flex; border-bottom: 1px solid var(--mn-rail-hair); }
 .mn-mark {
   /* Same face, weight and tracking as the navbar logo. */
-  font-family: var(--font-Cormorant-Garamond, var(--mn-serif)); font-size: 26px;
+  font-family: var(--mn-serif); font-size: 26px;
   font-weight: 400; letter-spacing: 0.025em; line-height: 1;
 }
 .mn-rail-close, .mn-sub-mobile-close {
@@ -512,13 +512,8 @@ const MEGA_CSS = `
 .mn-sub-highlights { display: flex; flex-direction: column; gap: 10px; }
 .mn-sub-highlight {
   background: none; border: 0; text-align: left; padding: 0; cursor: pointer;
-  /* var(--mn-serif)'s literal 'Cormorant Garamond' string doesn't match the internal family
-     name Next's local-font loader actually registers, so it was silently falling through to
-     the system's installed "Garamond" — visibly heavier/larger than the real webfont used
-     everywhere else (e.g. Subscribe.tsx's font-cormorant). var(--font-Cormorant-Garamond) is
-     the same variable Subscribe.tsx resolves through; --text-lg matches its actual rendered
-     size (a fluid clamp, not a flat 18px). */
-  font-family: var(--font-Cormorant-Garamond, var(--mn-serif)); font-style: italic; font-weight: 400; font-size: var(--text-lg);
+  /* --text-lg matches the size of the serif lines on the homepage (a fluid clamp). */
+  font-family: var(--mn-serif); font-style: italic; font-weight: 400; font-size: var(--text-lg);
   color: var(--mn-pane-muted); width: fit-content; line-height: 1.1;
   transition: color 240ms cubic-bezier(0.25,1,0.5,1);
 }

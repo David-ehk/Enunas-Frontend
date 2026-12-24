@@ -35,7 +35,7 @@ const HeroTrendy = ({ count, loading = false }: { count?: number; loading?: bool
 
         {/* Eyebrow */}
         <p style={{
-          fontFamily: "'League Spartan', sans-serif",
+          fontFamily: 'var(--font-league-spartan)',
           fontSize: 10,
           letterSpacing: '0.44em',
           textTransform: 'uppercase',
@@ -48,7 +48,7 @@ const HeroTrendy = ({ count, loading = false }: { count?: number; loading?: bool
 
         {/* Main title */}
         <h1 style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: 'clamp(64px, 11vw, 122px)',
           fontWeight: 300,
           letterSpacing: '-0.01em',
@@ -61,7 +61,7 @@ const HeroTrendy = ({ count, loading = false }: { count?: number; loading?: bool
 
         {/* Tagline */}
         <p style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontStyle: 'italic',
           fontSize: 'clamp(15px, 1.4vw, 18px)',
           fontWeight: 400,
@@ -77,7 +77,7 @@ const HeroTrendy = ({ count, loading = false }: { count?: number; loading?: bool
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span style={{ display: 'block', height: 1, width: 36, background: 'rgba(255,255,255,0.22)' }} />
           <span style={{
-            fontFamily: "'League Spartan', sans-serif",
+            fontFamily: 'var(--font-league-spartan)',
             fontSize: 10,
             letterSpacing: '0.26em',
             textTransform: 'uppercase',

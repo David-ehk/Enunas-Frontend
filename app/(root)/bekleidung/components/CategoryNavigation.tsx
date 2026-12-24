@@ -76,7 +76,7 @@ export default function CategoryNavigation({ basePath = '/bekleidung' }: { baseP
               padding: '18px 20px',
               whiteSpace: 'nowrap',
               fontWeight: isActive ? 500 : 400,
-              fontFamily: "'League Spartan', sans-serif",
+              fontFamily: 'var(--font-league-spartan)',
               display: 'inline-flex',
               alignItems: 'center',
               transition: 'color 300ms cubic-bezier(0.16,1,0.3,1)',

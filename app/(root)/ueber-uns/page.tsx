@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import HorizontalHero from './components/HorizontalHero'
 import CurationBand from './components/CurationBand'
+import { ABOUT_FILM } from '@/app/constants/videos'
 
 const values = [
   {
@@ -210,12 +211,13 @@ export default function UeberUnsPage() {
       <section className="pb-24 lg:pb-32">
         <div className="max-w-[1800px] mx-auto px-6 lg:px-12">
           <video
-            src="https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbpJX24hROCwcgFKdqleIRySxzn6ZXroN0M3Ha"
+            poster="/assets/video-poster/about-film.webp"
             controls
             playsInline
-            preload="metadata"
+            preload="none"
             className="block w-full aspect-[3840/1608] bg-enunas-off-white object-cover"
           >
+            <source src={ABOUT_FILM} />
             Dein Browser unterstützt dieses Video nicht.
           </video>
         </div>

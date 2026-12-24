@@ -159,7 +159,7 @@ function BekleidungContent() {
   const pageTitle = searchQuery ? `Suchergebnisse für „${searchQuery}"` : 'Bekleidung'
 
   return (
-    <div style={{ background: '#fff', fontFamily: "'League Spartan', sans-serif", color: '#0A0A0A', minHeight: '100vh' }}>
+    <div style={{ background: '#fff', fontFamily: 'var(--font-league-spartan)', color: '#0A0A0A', minHeight: '100vh' }}>
 
       {/* ── Editorial header ── */}
       <section style={{ textAlign: 'center', padding: isMobile ? '40px 20px 36px' : '72px 24px 56px', borderBottom: '1px solid #E8E8E8' }}>
@@ -177,7 +177,7 @@ function BekleidungContent() {
           </p>
         )}
         <h1 style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: 'clamp(36px, 10vw, 88px)',
           fontWeight: 300,
           letterSpacing: searchQuery ? '0.01em' : '0.06em',
@@ -190,7 +190,7 @@ function BekleidungContent() {
         </h1>
         {!searchQuery && (
           <p style={{
-            fontFamily: "'Cormorant Garamond', serif",
+            fontFamily: 'var(--font-Cormorant-Garamond)',
             fontStyle: 'italic',
             fontSize: 'clamp(15px, 1.5vw, 18px)',
             fontWeight: 400,
@@ -340,7 +340,7 @@ function BekleidungContent() {
         ) : visibleProducts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '100px 0 140px' }}>
             <p style={{
-              fontFamily: "'Cormorant Garamond', serif",
+              fontFamily: 'var(--font-Cormorant-Garamond)',
               fontStyle: 'italic',
               fontSize: 30,
               fontWeight: 300,
