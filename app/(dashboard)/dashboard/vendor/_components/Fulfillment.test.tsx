@@ -298,6 +298,16 @@ describe('a dialog replaced by the same dialog for another order', () => {
   })
 })
 
+describe('a paid order that was cancelled later', () => {
+  it('stays in the list, newest orders first, with nothing left to do', async () => {
+    const { loads } = backend([item('1', 'Mantel', { withdrawn: true }), item('2', 'Schal')], undefined, { status: 'CANCELLED' })
+    render(<Fulfillment />)
+    expect(await screen.findByText('EN-9')).toBeTruthy()
+    expect(loads()[0][0]).toContain('sort=createdAt,desc')
+    for (const name of [/Versenden/, /versendet/i, /Problem/]) expect(screen.queryByRole('button', { name })).toBeNull()
+  })
+})
+
 describe('opened from a task on the overview', () => {
   it('shows only that order', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/brandpartner/me')

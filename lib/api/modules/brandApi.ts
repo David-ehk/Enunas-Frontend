@@ -1,6 +1,5 @@
 import type { ChartKind, ProductFit } from '@/lib/sizeChart'
 import { fetcher } from '../fetcher'
-import { isRevenueOrder } from '@/lib/brandRevenue'
 import type { ProductStatus, ApiBrandPartner, ManufacturerContact, SellerIdentity, AdminApiProduct, AdminApiVariant, ApiOrder, ApiListing, ApiProductImage, ApiProductVideo, AdminPayout } from '@/types/api'
 
 export interface CreateProductVariantDto {
@@ -194,11 +193,8 @@ export const brandApi = {
 
   orders: {
     async getAll(): Promise<ApiOrder[]> {
-      // A brand only ever sees orders that were actually paid. /brand/orders still returns PENDING
-      // checkouts and the CANCELLED ones the expiry job leaves behind when payment never came —
-      // nothing for a brand to act on. Filtered here so every vendor view (Übersicht, Bestellungen,
-      // Analytics) agrees, until the backend filters it itself.
-      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/brand/orders?page=0&size=100')).filter(isRevenueOrder)
+      // The backend leaves out orders that were never paid. A CANCELLED one here was paid first.
+      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/brand/orders?page=0&size=100&sort=createdAt,desc'))
     },
     // Mirrors backend ShipmentConfirmationDto: { carrier, trackingNumber, note?, withdrawnItemsShipped? }
     // Without withdrawnItemsShipped the backend answers 409 while withdrawn items are unanswered.

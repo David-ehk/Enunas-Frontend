@@ -25,6 +25,20 @@ describe('open tasks and withdrawals', () => {
     expect(onPickOrder).toHaveBeenCalledWith('EN-3')
   })
 
+  it('has no task for a cancelled order and does not count it as a sale', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/brandpartner/me')) return json({ id: 7 })
+      if (url.includes('/brand/orders')) return json([order('3', {}), { ...order('4', { variantSku: 'A', lineTotal: 777 }), status: 'CANCELLED', createdAt: new Date().toISOString() }])
+      if (url.includes('/products/my')) return json([{ id: 1, name: 'Mantel', status: 'APPROVED', variants: [{ id: 1, sku: 'A', stockQuantity: 9 }] }])
+      return json([])
+    }))
+    render(<Overview onNavigate={vi.fn()} />)
+    expect(await screen.findByText('Bestellung EN-3')).toBeTruthy()
+    expect(screen.queryByText('Bestellung EN-4')).toBeNull()
+    expect(screen.queryByText(/777/)).toBeNull()
+  })
+
   it('lists only orders with something to answer or to ship, each with its own wording', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
