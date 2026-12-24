@@ -16,8 +16,9 @@ const sections: LegalSection[] = [
     id: 's2', num: '§ 2', label: 'Vertragsschluss', title: 'Vertragsschluss',
     paras: [
       'Die Darstellung der Produkte im Online-Shop stellt kein rechtlich bindendes Angebot dar, sondern eine unverbindliche Aufforderung zur Bestellung.',
-      'Durch Anklicken des Buttons „Jetzt kaufen" gibt der Kunde ein verbindliches Angebot ab. Der Kaufvertrag kommt erst mit Versand der Auftragsbestätigung per E-Mail zustande.',
-      'Enunas kann Bestellungen ohne Angabe von Gründen ablehnen.',
+      'Mit dem Klick auf „Jetzt kaufen“ oder auf die Schaltfläche „Kaufen mit Apple Pay“ geben Sie ein verbindliches Angebot ab. Vorher können Sie alle Eingaben im Bestellvorgang prüfen und ändern.',
+      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Auftragsbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten, auch für die Banküberweisung. Erhalten Sie innerhalb von 24 Stunden keine Auftragsbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
+      'Vertragssprache ist Deutsch. Den Inhalt Ihrer Bestellung speichern wir. Sie finden ihn in der Auftragsbestätigung und in Ihrem Kundenkonto.',
     ],
   },
   {
@@ -25,14 +26,18 @@ const sections: LegalSection[] = [
     paras: [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
       ['Akzeptierte Zahlungsarten', 'Kreditkarte (Visa, Mastercard), PayPal, Klarna und Apple Pay.'],
-      'Der Rechnungsbetrag ist mit Bestellabschluss fällig. Bei Zahlung über Klarna gelten ergänzend die Bedingungen von Klarna.',
+      'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
+      ['Banküberweisung', 'Bitte überweisen Sie den Betrag innerhalb von 7 Tagen nach Zugang der Auftragsbestätigung. Ist die Zahlung 12 Tage nach Zugang der Auftragsbestätigung nicht eingegangen, endet der Vertrag, ohne dass Ihnen Kosten entstehen. Eine spätere Zahlung erstatten wir vollständig.'],
+      ['Andere Zahlungsarten', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
     ],
   },
   {
     id: 's4', num: '§ 4', label: 'Lieferung & Versand', title: 'Lieferung und Versand',
     paras: [
-      `Lieferungen erfolgen derzeit ausschließlich innerhalb Deutschlands. Eine Lieferung in weitere Länder ist künftig möglich. Die Lieferzeit hängt von der jeweiligen Marke ab und beträgt in der Regel ${SERVICE_FACTS.deliveryDays} Werktage; bei Artikeln, die auf Bestellung angefertigt werden, kann sie länger dauern. Eine Expresslieferung wird nicht angeboten. Die Versandkosten werden pro Marke berechnet und dir vor Abschluss der Bestellung gesondert ausgewiesen.`,
-      'Die Lieferfrist beginnt am Tag nach Vertragsschluss. Ist ein Artikel nicht vorrätig, wird der Kunde umgehend informiert und kann die Bestellung kostenfrei stornieren.',
+      'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
+      `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
+      'Die Lieferzeit beginnt bei Banküberweisung am Tag nach Ihrem Zahlungsauftrag an Ihre Bank, bei allen anderen Zahlungsarten am Tag nach dem Vertragsschluss.',
+      'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },
   {
@@ -87,8 +92,8 @@ export default function AgbsPage() {
     <LegalPage
       kicker="Rechtliches — AGB"
       title={<>Allgemeine<br />Geschäfts&shy;bedingungen</>}
-      lede="Klare Spielregeln schaffen Vertrauen — für Sie als Kund:in und für uns als Plattform."
-      meta={['Fassung 2.1', 'Gültig ab Dezember 2026']}
+      lede="Diese Regeln gelten, wenn Sie bei Enunas einkaufen."
+      meta={['Fassung 3.0', 'Gültig ab 24. Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Etwas unklar? Wir erklären jeden Paragrafen gern in einfachen Worten.',
