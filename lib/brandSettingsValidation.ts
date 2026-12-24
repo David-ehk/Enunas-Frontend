@@ -128,13 +128,17 @@ function fieldApplies(k: IdentityField, form: IdentityForm): boolean {
 
 export const IDENTITY_FIELDS: IdentityField[] = ['sellerType', 'dateOfBirth', 'taxIdentificationNumber', 'businessRegistrationNumber']
 
-/** Body with the filled fields that differ from `original` (default: nothing stored, i.e. every filled field). */
+/**
+ * Body with the fields that differ from `original` (default: nothing stored, i.e. every filled field).
+ * An emptied number goes along as '', or the server would keep it. Type and birth date cannot be emptied there.
+ */
 export function identityPatch(form: IdentityForm, original: IdentityForm = EMPTY_IDENTITY): IdentityBody {
   const out: IdentityBody = {}
   for (const k of IDENTITY_FIELDS) {
     if (!fieldApplies(k, form)) continue
     const v = form[k].trim()
-    if (v && v !== original[k].trim()) Object.assign(out, { [k]: v })
+    const canBeEmptied = k === 'taxIdentificationNumber' || k === 'businessRegistrationNumber'
+    if ((v || canBeEmptied) && v !== original[k].trim()) Object.assign(out, { [k]: v })
   }
   return out
 }

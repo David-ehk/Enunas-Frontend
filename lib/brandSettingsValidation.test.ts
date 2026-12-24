@@ -116,6 +116,12 @@ describe('identityPatch', () => {
     expect(identityPatch({ ...orig }, orig)).toEqual({})
   })
 
+  it('sends an emptied number as empty, because the server keeps a field that is left out', () => {
+    const orig = { ...empty, sellerType: 'ENTITY', taxIdentificationNumber: '123', businessRegistrationNumber: 'HRB 1' } as const
+    expect(identityPatch({ ...orig, taxIdentificationNumber: '', businessRegistrationNumber: ' ' }, orig))
+      .toEqual({ taxIdentificationNumber: '', businessRegistrationNumber: '' })
+  })
+
   it('sends only filled fields on onboarding', () => {
     expect(identityPatch({ ...empty })).toEqual({})
     expect(identityPatch({ ...empty, sellerType: 'ENTITY', businessRegistrationNumber: ' HRB 1 ' }, EMPTY_IDENTITY))

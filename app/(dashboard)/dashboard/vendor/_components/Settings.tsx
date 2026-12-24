@@ -222,8 +222,9 @@ export default function SettingsTab({
         addressPostalCode: postalCode.trim(),
         addressCity: city.trim(),
         addressCountry: country,
-        ...(vatId.trim() ? { vatId: normalizeVatId(vatId) } : { vatId: undefined }),
-        ...(taxNumber.trim() ? { taxNumber: taxNumber.trim() } : { taxNumber: undefined }),
+        // Empty is sent as empty: the backend keeps the old value of a field that is left out.
+        vatId: normalizeVatId(vatId),
+        taxNumber: taxNumber.trim(),
       })
       onUpdate(updated)
       resetAddress(updated)

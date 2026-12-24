@@ -84,3 +84,20 @@ describe('checks before saving', () => {
     expect(update).not.toHaveBeenCalled()
   })
 })
+
+describe('emptying a stored number', () => {
+  const stored = {
+    ...initial, legalName: 'Acme GmbH', addressStreet: 'Weg 1', addressPostalCode: '8001', addressCity: 'Zürich', addressCountry: 'CH',
+    taxNumber: '12/345/67890', vatId: 'CHE123456789', sellerType: 'ENTITY', businessRegistrationNumber: 'CHE-1.2.3',
+  } as ApiBrandPartner
+
+  it('sends the empty tax number and VAT id, because the server keeps a field that is left out', () => {
+    const update = vi.spyOn(brandApi, 'updateMe').mockResolvedValue(stored)
+    render(<SettingsTab brand={stored} onUpdate={() => {}} />)
+    fireEvent.change(screen.getByDisplayValue('CHE123456789'), { target: { value: '' } })
+    const taxNumber = screen.getByDisplayValue('12/345/67890')
+    fireEvent.change(taxNumber, { target: { value: '' } })
+    fireEvent.click([...taxNumber.closest('.p-6')!.querySelectorAll('button')].find(b => b.textContent === 'Speichern')!)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ taxNumber: '', vatId: '' }))
+  })
+})
