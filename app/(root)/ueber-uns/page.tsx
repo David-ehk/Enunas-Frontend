@@ -217,8 +217,7 @@ export default function UeberUnsPage() {
             preload="none"
             className="block w-full aspect-[3840/1608] bg-enunas-off-white object-cover"
           >
-            {ABOUT_FILM.phone && <source src={ABOUT_FILM.phone} media="(max-width: 767px)" />}
-            <source src={ABOUT_FILM.wide} />
+            <source src={ABOUT_FILM} />
             Dein Browser unterstützt dieses Video nicht.
           </video>
         </div>
