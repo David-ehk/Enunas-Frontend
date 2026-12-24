@@ -214,7 +214,7 @@ export default function UeberUnsPage() {
             poster="/assets/video-poster/about-film.webp"
             controls
             playsInline
-            preload="metadata"
+            preload="none"
             className="block w-full aspect-[3840/1608] bg-enunas-off-white object-cover"
           >
             {ABOUT_FILM.phone && <source src={ABOUT_FILM.phone} media="(max-width: 767px)" />}
