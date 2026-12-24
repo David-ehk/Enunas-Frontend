@@ -1,4 +1,4 @@
-import type { ApiOrder } from '@/types/api'
+import type { ApiOrder, ReturnSummary } from '@/types/api'
 import { backendTime } from './backendTime'
 import { isRevenueOrder, itemGross, toCents } from './brandRevenue'
 import { ADMIN_ORDERS_PAGE } from './api/modules/adminApi'
@@ -22,12 +22,16 @@ export function saleAmount(order: ApiOrder): number {
   return Math.max(0, toCents((order.total ?? order.totalAmount ?? 0) - refunded - cancelled))
 }
 
+/** The backend sets the amount before it asks Mollie, and takes it back when Mollie refuses. */
+function isRefundUnclear(ret: ReturnSummary): boolean {
+  if (ret.status === 'REFUNDED') return ret.refundAmount == null
+  return ret.refundAmount != null && ret.refundState !== 'FAILED'
+}
+
 /** False when the order does not tell how much was paid back, so that `saleAmount` may be wrong. */
 export function isSaleAmountExact(order: ApiOrder): boolean {
   const items = order.items ?? []
-  const refundUnclear = items.some(i => i.cancellationState === 'PENDING')
-    || (order.returns ?? []).some(r => r.refundState === 'PENDING' || (r.status === 'REFUNDED' && r.refundAmount == null))
-  if (refundUnclear) return false
+  if (items.some(i => i.cancellationState === 'PENDING') || (order.returns ?? []).some(isRefundUnclear)) return false
   if (!items.some(i => i.cancellationState === 'CANCELLED')) return true
   // A brand's last item takes its shipping along, but items carry no brand. Discounts are not given per item.
   return order.shippingSnapshots?.length === 1 && !order.discountAmount

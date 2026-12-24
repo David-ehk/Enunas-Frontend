@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { saleAmount, countedSales, berlinDayOf, lastBerlinDays, ledgerRanges, mayMissOrders, monthsForYear, yearToDate } from './platformRevenue'
+import { isSaleAmountExact, saleAmount, countedSales, berlinDayOf, lastBerlinDays, ledgerRanges, mayMissOrders, monthsForYear, yearToDate } from './platformRevenue'
 import { berlinMonth, type OverviewMonth } from './business'
 import type { ApiOrder } from '@/types/api'
 
@@ -96,5 +96,17 @@ describe('ledgerRanges', () => {
   it('is empty when nothing was sold yet', () => {
     expect(ledgerRanges(null, '2026-12')).toEqual([])
     expect(ledgerRanges('2027-01', '2026-12')).toEqual([])
+  })
+})
+
+describe('isSaleAmountExact', () => {
+  const withReturn = (ret: object) => isSaleAmountExact(order({ status: 'RETURN_RECEIVED', returns: [{ status: 'RECEIVED', ...ret }] }))
+
+  it('is false while nobody knows whether Mollie paid the refund', () => {
+    expect(withReturn({ refundAmount: 50, refundState: null })).toBe(false)
+  })
+  it('is true for a return without a refund yet and for one Mollie refused', () => {
+    expect(withReturn({ refundAmount: null, refundState: null })).toBe(true)
+    expect(withReturn({ refundAmount: 50, refundState: 'FAILED' })).toBe(true)
   })
 })
