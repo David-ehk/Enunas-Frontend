@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { saleAmount, countedSales } from './platformRevenue'
+import { saleAmount, countedSales, berlinDayOf, monthsForYear, yearToDate } from './platformRevenue'
+import { berlinMonth, type OverviewMonth } from './business'
 import type { ApiOrder } from '@/types/api'
 
 const order = (patch: object) => ({ id: '1', status: 'PAID', total: 105, createdAt: '2026-12-20T10:00:00', items: [], ...patch }) as unknown as ApiOrder
@@ -36,5 +37,31 @@ describe('countedSales', () => {
       order({ id: '4' }), order({ id: '5', status: 'REFUNDED' }),
     ]
     expect(countedSales(orders, new Set(['4'])).map(o => o.id)).toEqual(['1', '5'])
+  })
+})
+
+describe('the current year', () => {
+  const month = (m: string, sales: number, commission: number) => ({ month: m, sales, commission }) as OverviewMonth
+  const months = [month('2026-11', 100.1, 10.1), month('2026-12', 200.2, 20.2), month('2027-01', 5, 0.5)]
+
+  it('still counts the whole old year on 31 December at 23:30 in Berlin', () => {
+    const now = berlinMonth(new Date('2026-12-31T22:30:00Z'))
+    expect(yearToDate(months.slice(0, 2), now)).toEqual({ sales: 300.3, commission: 30.3 })
+  })
+
+  it('starts again on 1 January at 00:30 in Berlin, while it is still December in UTC', () => {
+    const now = berlinMonth(new Date('2026-12-31T23:30:00Z'))
+    expect(yearToDate(months, now)).toEqual({ sales: 5, commission: 0.5 })
+  })
+
+  it('asks for the year from January, and in January also for the month before', () => {
+    expect(monthsForYear('2026-12')).toEqual({ from: '2026-01', to: '2026-12' })
+    expect(monthsForYear('2027-01')).toEqual({ from: '2026-12', to: '2027-01' })
+  })
+
+  it('puts an order into the Berlin day, the backend sends UTC without a zone', () => {
+    expect(berlinDayOf('2026-12-31T22:30:00')).toBe('2026-12-31')
+    expect(berlinDayOf('2026-12-31T23:30:00')).toBe('2027-01-01')
+    expect(berlinDayOf('2026-12-31T23:30:00Z')).toBe('2027-01-01')
   })
 })

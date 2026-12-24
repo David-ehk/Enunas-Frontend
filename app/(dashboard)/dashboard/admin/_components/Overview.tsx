@@ -1,19 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar,
-  XAxis, YAxis, Tooltip, CartesianGrid,
-} from 'recharts'
-import { PageHeader, KPIGrid, KPICell, HealthBar, SectionCard, fmtEur, StatusBadge } from './shared'
+import { PageHeader, HealthBar, SectionCard, fmtEur, StatusBadge } from './shared'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
 import { awaitsApproval } from '@/lib/brandStatus'
-import { berlinMonth } from '@/lib/business'
-import { countedSales, saleAmount, sumSales } from '@/lib/platformRevenue'
-import CommissionSection from './CommissionSection'
-import { usePlatformFigures } from './usePlatformFigures'
+import { berlinDate, berlinMonth } from '@/lib/business'
+import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
+import PlatformFigures from './PlatformFigures'
+import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
 interface Props {
   orders: ApiOrder[]
@@ -27,10 +23,6 @@ interface Props {
 
 // Presentational helpers — hoisted to module scope so they aren't recreated on every
 // render of Overview (react-hooks/static-components).
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return <SectionCard title={title}><div className="px-4 sm:px-6 py-5">{children}</div></SectionCard>
-}
-
 function ResultSection({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {
   return (
     <div>
@@ -60,16 +52,8 @@ function ResultRow({ primary, secondary, badge, mono }: {
   )
 }
 
-function dayKey(iso: string) { return iso?.slice(0, 10) ?? '' }
-function last30() {
-  return Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - (29 - i)); return d.toISOString().slice(0, 10)
-  })
-}
-function isToday(iso: string) { return dayKey(iso) === new Date().toISOString().slice(0, 10) }
 function inLast(iso: string, days: number) { return new Date(iso) >= new Date(Date.now() - days * 86400000) }
 const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
-const NONE_EXCLUDED: ReadonlySet<string> = new Set()
 
 function relativeTime(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()
@@ -80,9 +64,6 @@ function relativeTime(iso: string) {
   if (day < 7) return `${day}d`
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
 }
-
-const PURPLE = '#370E4D'
-const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
 
 const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   PENDING:          { title: 'Neue Bestellung',     dot: '#7A5C1E' },
@@ -96,59 +77,21 @@ const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   RETURN_APPROVED:  { title: 'Rückgabe genehmigt',  dot: '#0284C7' },
 }
 
-const CustomTooltip = ({ active, payload, label }: {
-  active?: boolean; payload?: { value: number; name: string }[]; label?: string
-}) => {
-  if (!active || !payload?.length) return null
-  return (
-    <div className="bg-white border border-[#EBEBEB] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] px-3.5 py-2.5">
-      <p className="text-[#6B6B6B] mb-1.5 text-[12px] uppercase tracking-[0.08em]"
-        style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
-      {payload.map(p => (
-        <div key={p.name} className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full" style={{ background: PURPLE }} />
-          <span className="text-[13px] text-[#0A0A0A] font-medium">
-            {typeof p.value === 'number' && p.name === 'Umsatz' ? fmtEur(p.value) : p.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function Overview({ orders, brands, products, customers, alerts, onNavigate }: Props) {
-  const days = last30()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
 
-  const { months, totals, excludedIds } = usePlatformFigures()
-  const excluded = excludedIds.kind === 'ready' ? excludedIds.data : NONE_EXCLUDED
-  const sales = useMemo(() => countedSales(orders, excluded), [orders, excluded])
-
-  // ── Trend chart data ──
-  const trendData = useMemo(() => days.map(date => {
-    const dayOrders = sales.filter(o => dayKey(o.createdAt) === date)
-    return {
-      date: date.slice(5).replace('-', '/'),
-      Umsatz: sumSales(dayOrders),
-      Bestellungen: dayOrders.length,
-    }
-  }), [sales, days])
+  const { months, totals } = usePlatformFigures()
+  const { sales, note } = useCountedSales(orders)
 
   // ── KPI values ──
-  const salesToday = sales.filter(o => isToday(o.createdAt))
-  const sales7d    = sales.filter(o => inLast(o.createdAt, 7))
-  const sales30d   = sales.filter(o => inLast(o.createdAt, 30))
-  const revenue30d = sumSales(sales30d)
+  const salesToday = sales.filter(o => berlinDayOf(o.createdAt) === berlinDate())
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
   const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const activeBrands    = brands.filter(b => ['APPROVED', 'ACTIVE'].includes(b.status)).length
   const activeCustomers = customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length
-  // Refunded orders bring no money, so they do not pull the average down either.
-  const keptSales30d = sales30d.filter(o => saleAmount(o) > 0).length
-  const aov = keptSales30d > 0 ? revenue30d / keptSales30d : 0
   const approvedProducts = products.filter(p => isProductLive(p.status)).length
   const deliveredOrders  = orders.filter(o => o.status === 'DELIVERED').length
   const orders30d        = orders.filter(o => inLast(o.createdAt, 30)).length
@@ -357,46 +300,13 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       </section>
 
       {/* ── Revenue ── */}
-      <CommissionSection months={months} totals={totals} onDetails={() => onNavigate('business')} />
-
-      <div className="space-y-2">
-        <KPIGrid>
-          <KPICell label="Heute"   value={fmtEur(sumSales(salesToday))} sub={orderCount(salesToday.length)} />
-          <KPICell label="7 Tage"  value={fmtEur(sumSales(sales7d))}    sub={orderCount(sales7d.length)} />
-          <KPICell label="30 Tage" value={fmtEur(revenue30d)}           sub={orderCount(sales30d.length)} />
-          <KPICell label="Ø Bestellwert, 30 Tage" value={keptSales30d > 0 ? fmtEur(aov) : '–'} sub="nach Erstattungen" />
-        </KPIGrid>
-        <p className="text-[13px] leading-snug text-[#6B6B6B]">
-          Umsatz inkl. USt und Versand, nur bezahlte Bestellungen. Stornierte zählen nicht, Erstattungen sind am Tag der Bestellung abgezogen.
-          {excludedIds.kind === 'failed' && ' Ausgeschlossene Testbestellungen konnten nicht geladen werden und sind hier evtl. enthalten.'}
-        </p>
-      </div>
-
-      {/* ── Charts ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-        <ChartCard title="Umsatz, letzte 30 Tage">
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#EFEFEA" vertical={false} />
-              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={6} />
-              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={52} tickFormatter={v => `€ ${v}`} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line type="monotone" dataKey="Umsatz" stroke={PURPLE} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: PURPLE, strokeWidth: 0 }} animationEasing="ease-out" animationDuration={800} />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Bestellungen pro Tag">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#EFEFEA" vertical={false} />
-              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={9} />
-              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(55,14,77,0.05)' }} />
-              <Bar dataKey="Bestellungen" fill={PURPLE} animationEasing="ease-out" animationDuration={800} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
+      <PlatformFigures
+        months={months}
+        totals={totals}
+        today={{ amount: fmtEur(sumSales(salesToday)), orders: orderCount(salesToday.length) }}
+        note={note}
+        onDetails={() => onNavigate('business')}
+      />
 
       {/* ── Brands + activity ── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">

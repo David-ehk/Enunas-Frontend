@@ -85,3 +85,17 @@ describe('new brands', () => {
     expect(screen.getByText('Marke gesperrt').parentElement!.textContent).toContain('Aus')
   })
 })
+
+describe('the current year', () => {
+  it('shows sales and commission since 1 January, and leaves 7 and 30 days to Analytics', async () => {
+    const year = thisMonth.slice(0, 4)
+    vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [month(`${Number(year) - 1}-12`, 999), month(`${year}-01`, 40), month(thisMonth, 2.5)] } as unknown as BusinessOverview)
+    vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+    show()
+    expect(await screen.findByText('€ 425,00')).toBeTruthy()
+    expect(within(cell(`Umsatz ${year}`)).getByText('€ 425,00')).toBeTruthy()
+    expect(within(cell(`Provision (netto) ${year}`)).getByText('€ 42,50')).toBeTruthy()
+    expect(screen.queryByText('7 Tage')).toBeNull()
+    expect(screen.queryByText('30 Tage')).toBeNull()
+  })
+})
