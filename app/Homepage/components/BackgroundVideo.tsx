@@ -48,7 +48,6 @@ export default function BackgroundVideo({ src, fallbackSrc, fallbackPortraitSrc,
     return (
       <picture className="contents">
         {fallbackPortraitSrc && <source srcSet={fallbackPortraitSrc} media="(max-aspect-ratio: 3/4)" />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img {...rest} style={{ ...rest.style, ...still }} src={fallbackSrc} alt="" fetchPriority={priority ? 'high' : 'auto'} />
       </picture>
     )
