@@ -14,6 +14,17 @@ const order = (id: string, item: object) => ({
 const json = (body: unknown) => new Response(JSON.stringify(body))
 
 describe('open tasks and withdrawals', () => {
+  it('hands over which order the button belongs to', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      json(url.includes('/brandpartner/me') ? { id: 7 } : url.includes('/brand/orders') ? [order('1', {}), order('3', {})] : [])))
+    const onPickOrder = vi.fn()
+    render(<Overview onNavigate={vi.fn()} onPickOrder={onPickOrder} />)
+    const task = (await screen.findByText('Bestellung EN-3')).closest('li')!
+    fireEvent.click(within(task).getByRole('button', { name: /Versenden/ }))
+    expect(onPickOrder).toHaveBeenCalledWith('EN-3')
+  })
+
   it('lists only orders with something to answer or to ship, each with its own wording', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {

@@ -25,7 +25,11 @@ function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export default function Overview({ onNavigate }: { onNavigate: (tab: string) => void }) {
+export default function Overview({ onNavigate, onPickOrder }: {
+  onNavigate: (tab: string) => void
+  /** Called before moving to the orders, with the number of the order the task is about. */
+  onPickOrder?: (orderNumber: string) => void
+}) {
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [orders, setOrders]     = useState<ApiOrder[]>([])
   // Needed to pick this brand's own shipping snapshot and its own returns off a shared order.
@@ -186,7 +190,7 @@ export default function Overview({ onNavigate }: { onNavigate: (tab: string) => 
                 <Task key={o.id}
                       title={`Bestellung ${o.orderNumber ?? `#${String(o.id).slice(0, 8).toUpperCase()}`}`}
                       detail={withdrawal ? withdrawalCopy.brand.answerNeeded : `${fmtEurExact(o.total ?? o.totalAmount ?? 0)}, bezahlt und versandbereit`}
-                      action={withdrawal ? 'Beantworten' : 'Versenden'} onClick={() => onNavigate('orders')} />
+                      action={withdrawal ? 'Beantworten' : 'Versenden'} onClick={() => { onPickOrder?.(o.orderNumber ?? String(o.id)); onNavigate('orders') }} />
               )
             })}
             {lowStock.map(row => (

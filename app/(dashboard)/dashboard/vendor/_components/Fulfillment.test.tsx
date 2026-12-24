@@ -297,3 +297,14 @@ describe('a dialog replaced by the same dialog for another order', () => {
     expect(screen.queryByText('Ungültig.')).toBeNull()
   })
 })
+
+describe('opened from a task on the overview', () => {
+  it('shows only that order', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/brandpartner/me')
+      ? json({ id: 7 })
+      : json([order([item('1', 'Mantel')]), order([item('2', 'Schal')], { id: '10', orderNumber: 'EN-10' })])))
+    render(<Fulfillment initialSearch="EN-10" />)
+    expect(await screen.findByText('EN-10')).toBeTruthy()
+    expect(screen.queryByText('EN-9')).toBeNull()
+  })
+})

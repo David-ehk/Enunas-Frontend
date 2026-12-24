@@ -604,12 +604,12 @@ function StatsRow({ orders, brandId }: { orders: ApiOrder[]; brandId: string | n
 }
 
 // ─── Main Fulfillment component ───────────────────────────────────────────────
-export default function Fulfillment() {
+export default function Fulfillment({ initialSearch = '' }: { initialSearch?: string }) {
   const [orders, setOrders]         = useState<ApiOrder[]>([])
   const [loading, setLoading]       = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [filter, setFilter]         = useState('ALL')
-  const [search, setSearch]         = useState('')
+  const [search, setSearch]         = useState(initialSearch)
   const [dialog, setDialog]         = useState<{ action: OrderAction; order: ApiOrder } | null>(null)
   const [toast, setToast]           = useState<{ message: string; error: boolean } | null>(null)
   // `/brand/orders` returns the GLOBAL order status; this brand's own progress lives in
