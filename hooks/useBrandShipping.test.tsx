@@ -37,4 +37,22 @@ describe('useBrandProfiles', () => {
     expect(result.current.byBrand.Slow).toEqual({ kind: 'loaded', value: shipping })
     expect(get).toHaveBeenCalledTimes(2)
   })
+
+  // The backend answers 404 for a product that was taken offline; the brand still sells the others.
+  it('finds the brand through its next product when the first is gone', async () => {
+    vi.spyOn(publicBrandApi, 'getShippingOrNull').mockImplementation(async id => (id === '4' ? shipping : null))
+    const { result } = renderHook(() => useBrandProfiles([
+      { brand: 'Mixed', productId: '3' }, { brand: 'Mixed', productId: '4' },
+    ]))
+    await waitFor(() => expect(result.current.byBrand.Mixed).toEqual({ kind: 'loaded', value: shipping }))
+  })
+
+  it('fails only after every product of the brand was asked', async () => {
+    const get = vi.spyOn(publicBrandApi, 'getShippingOrNull').mockResolvedValue(null)
+    const { result } = renderHook(() => useBrandProfiles([
+      { brand: 'Gone', productId: '5' }, { brand: 'Gone', productId: '6' },
+    ]))
+    await waitFor(() => expect(result.current.byBrand.Gone).toEqual({ kind: 'failed' }))
+    expect(get.mock.calls).toEqual([['5'], ['6']])
+  })
 })

@@ -4,14 +4,13 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { publicBrandApi } from '@/lib/api/modules/publicBrandApi'
 import type { Loadable } from '@/lib/loadable'
 import { shippingEstimate, type BrandShipping, type ShippingEstimate } from '@/lib/pricing'
+import { withTimeout } from '@/lib/withTimeout'
 
 // Module-scope store shared by the product page, the cart and the checkout: one request per brand,
 // and a retry on one of them updates all.
 type Profiles = Readonly<Record<string, Loadable<BrandShipping>>>
-/** Any product of the brand: the brand is looked up through it. */
+/** A product of the brand: the brand is looked up through its products. */
 interface BrandItem { brand: string; productId: string }
-// A request that hangs must end, or the order would stay blocked without a way to try again.
-const TIMEOUT_MS = 15_000
 const NONE: Profiles = {}
 let profiles: Profiles = NONE
 const listeners = new Set<() => void>()
@@ -26,14 +25,25 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener) }
 }
 
+/** Asks through one product after the other: one that was taken offline no longer names its brand. */
+async function shippingThroughAny(productIds: Iterable<string>): Promise<BrandShipping | null> {
+  for (const productId of productIds) {
+    const shipping = await publicBrandApi.getShippingOrNull(productId)
+    if (shipping) return shipping
+  }
+  return null
+}
+
 /** Loads what is neither there nor on its way. */
 function load(items: BrandItem[]) {
-  for (const { brand, productId } of items) {
+  for (const brand of new Set(items.map(item => item.brand))) {
     const kind = profiles[brand]?.kind
     if (kind === 'loading' || kind === 'loaded') continue
     setProfile(brand, { kind: 'loading' })
-    const timeout = new Promise<null>(resolve => setTimeout(resolve, TIMEOUT_MS, null))
-    Promise.race([publicBrandApi.getShippingOrNull(productId), timeout])
+    const productIds = new Set(items.filter(item => item.brand === brand).map(item => item.productId))
+    // A request that hangs must end, or the order would stay blocked without a way to try again.
+    withTimeout(shippingThroughAny(productIds))
+      .catch(() => null)
       .then(value => setProfile(brand, value ? { kind: 'loaded', value } : { kind: 'failed' }))
   }
 }
