@@ -193,7 +193,7 @@ export default function BrandFinancialPanel({
           </SectionCard>
 
           {/* ── Bestellverlauf ── */}
-          <SectionCard title="Bestellverlauf" count={brandOrders.length} note={ordersNote}>
+          <SectionCard title="Bestellverlauf" count={orders ? brandOrders.length : undefined} note={ordersNote}>
             {brandOrders.length === 0 ? <EmptyState message={noOrdersText} /> : (
               <table className="w-full">
                 <thead>
@@ -240,7 +240,7 @@ export default function BrandFinancialPanel({
           </SectionCard>
 
           {/* ── Auszahlungen ── */}
-          <SectionCard title="Auszahlungen" count={brandPayouts.length}>
+          <SectionCard title="Auszahlungen" count={payouts ? brandPayouts.length : undefined}>
             {brandPayouts.length === 0 ? <EmptyState message={payouts ? 'Keine Auszahlungen vorhanden.' : 'Auszahlungen konnten nicht geladen werden.'} /> : (
               <table className="w-full">
                 <thead>

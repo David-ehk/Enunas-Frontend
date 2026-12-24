@@ -14,7 +14,7 @@ import BrandIdentityRows from './BrandIdentityRows'
 import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import { brandProductSales } from '@/lib/adminProductColumns'
 import { totalsOfBrand } from '@/lib/platformRevenue'
-import { amountText } from './loadable'
+import { amountText, NOT_AVAILABLE } from './loadable'
 import { useBrandTotals } from './usePlatformFigures'
 import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
@@ -146,6 +146,9 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
       brandSpark:     dailyCounts(brands.filter(b => !!b.createdAt) as { createdAt: string }[]),
     }
   }, [brands, products, payouts])
+  const payoutsKpi = payouts
+    ? { value: fmtEur(kpiData.payoutsMTD), delta: kpiData.payoutsDelta, spark: kpiData.payoutSpark }
+    : { value: loading ? '…' : NOT_AVAILABLE }
 
   const visible = brands.filter(b => {
     const q = search.toLowerCase()
@@ -255,11 +258,9 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
         />
         <KPICell
           label="Payouts MTD"
-          value={fmtEur(kpiData.payoutsMTD)}
+          {...payoutsKpi}
           sub="Genehmigt + bezahlt"
-          delta={kpiData.payoutsDelta}
           period="vs. Vormonat"
-          spark={kpiData.payoutSpark}
         />
       </KPIGrid>
 

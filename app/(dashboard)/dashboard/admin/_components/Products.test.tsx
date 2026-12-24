@@ -64,3 +64,14 @@ it('names a product the brand archived in German, apart from the tab "Archiviert
   render(<Products orders={[]} />)
   expect(within((await screen.findByText('Rock Vier')).closest('tr')!).getByText('Von Marke archiviert')).toBeTruthy()
 })
+
+it('does not show a product as unsold when the orders could not be loaded', async () => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 1, name: 'Jacke Eins', brandName: 'Acme', status: 'ACTIVE', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  render(<Products orders={null} />)
+  const row = within((await screen.findByText('Jacke Eins')).closest('tr')!)
+  expect(row.getByText('nicht verfügbar')).toBeTruthy()
+})

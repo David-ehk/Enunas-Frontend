@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, brandApi, FetchError } from '@/lib/api'
 import { requiredTextPatch } from '@/lib/productEdit'
 import SafetyIncomplete from './SafetyIncomplete'
+import ProductSalesCell from './ProductSalesCell'
 import ProductStatusCell, { useBrandStatuses } from './ProductStatusCell'
 import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
@@ -246,7 +247,7 @@ function QueueTab({
   )
 }
 
-export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
+export default function Products({ orders }: { orders: ApiOrder[] | null }) {
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [loading, setLoading]   = useState(true)
   const brandStatuses = useBrandStatuses()
@@ -314,7 +315,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     [...new Set(products.map(p => p.brandName))].filter(Boolean).sort()
   , [products])
 
-  const salesMap = useMemo(() => adminProductSales(orders, products), [orders, products])
+  const salesMap = useMemo(() => orders && adminProductSales(orders, products), [orders, products])
 
   const visible = useMemo(() => {
     const result = products.filter(p => {
@@ -337,7 +338,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       if (sortBy === 'price_desc') return (prices.get(String(b.id))?.amount ?? 0) - (prices.get(String(a.id))?.amount ?? 0)
       if (sortBy === 'price_asc')  return (prices.get(String(a.id))?.amount ?? 0) - (prices.get(String(b.id))?.amount ?? 0)
       if (sortBy === 'name')       return a.name.localeCompare(b.name, 'de')
-      if (sortBy === 'sales_desc') return (salesMap.get(String(b.id))?.count ?? 0) - (salesMap.get(String(a.id))?.count ?? 0)
+      if (sortBy === 'sales_desc') return (salesMap?.get(String(b.id))?.count ?? 0) - (salesMap?.get(String(a.id))?.count ?? 0)
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
   }, [products, search, filter, queue, brandFilter, catFilter, sortBy, archivedIds, salesMap, prices])
@@ -601,17 +602,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                     </TD>
                     <TD className="text-[#6B6B6B] capitalize">{p.category}</TD>
                     <ProductStatusCell product={p} brandStatuses={brandStatuses} />
-                    <TD>
-                      {(() => {
-                        const s = salesMap.get(String(p.id))
-                        return s ? (
-                          <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <span className="text-[13px] font-medium text-[#0A0A0A]">{s.count}×</span>
-                            <span className="text-[12px] text-[#6B6B6B] ml-1">{fmtEur(s.revenue)}</span>
-                          </div>
-                        ) : <span className="text-[12px] text-[#767676]">—</span>
-                      })()}
-                    </TD>
+                    <ProductSalesCell product={p} sales={salesMap} />
                     <TD className="text-[#6B6B6B]">{fmt(p.createdAt)}</TD>
                     <TD>
                       <div className="flex items-center gap-1">

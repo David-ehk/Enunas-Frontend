@@ -156,3 +156,45 @@ describe('the finance panel of a brand', () => {
     expect((await stat('Ausstehend')).getByText('nicht verfügbar')).toBeTruthy()
   })
 })
+
+describe('payouts of this month', () => {
+  const payoutsMtd = () => within(screen.getByText('Payouts MTD').parentElement!)
+  beforeEach(() => { vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500')) })
+
+  it('are not available when the payouts could not be loaded', async () => {
+    vi.spyOn(adminApi.payouts, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Brands orders={[]} />)
+    expect(payoutsMtd().getByText('…')).toBeTruthy()
+    await row('Acme')
+    expect(payoutsMtd().getByText('nicht verfügbar')).toBeTruthy()
+    expect(payoutsMtd().queryByText('€ 0,00')).toBeNull()
+  })
+
+  it('are 0 when there are none', async () => {
+    render(<Brands orders={[]} />)
+    await row('Acme')
+    expect(payoutsMtd().getByText('€ 0,00')).toBeTruthy()
+  })
+})
+
+describe('the lists of the finance panel', () => {
+  const heading = async (title: string) => (await screen.findByRole('heading', { name: new RegExp(`^${title}`) })).textContent
+  const openPanel = async (orders: ApiOrder[] | null) => {
+    vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+    render(<Brands orders={orders} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme' }))
+  }
+
+  it('have no number when they could not be loaded', async () => {
+    vi.spyOn(adminApi.payouts, 'getAll').mockRejectedValue(new Error('500'))
+    await openPanel(null)
+    expect(await heading('Bestellverlauf')).toBe('Bestellverlauf')
+    expect(await heading('Auszahlungen')).toBe('Auszahlungen')
+  })
+
+  it('have the number 0 when they are empty', async () => {
+    await openPanel([])
+    expect(await heading('Bestellverlauf')).toBe('Bestellverlauf0')
+    expect(await heading('Auszahlungen')).toBe('Auszahlungen0')
+  })
+})
