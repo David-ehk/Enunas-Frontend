@@ -19,6 +19,10 @@ export interface PublicBrand {
   shipping?: BrandShipping
 }
 
+/** The slug rule of the backend for brands, which turns an umlaut or "&" into a hyphen. */
+const storedSlug = (brandName: string): string =>
+  brandName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
 export const publicBrandApi = {
   /** null when no ACTIVE brand has that slug (404). Other failures are rethrown. */
   async getBySlug(slug: string): Promise<PublicBrand | null> {
@@ -33,8 +37,13 @@ export const publicBrandApi = {
   /** The brand's shipping block, or null when it cannot be determined (error, 404, old backend). */
   async getShippingOrNull(brandName: string): Promise<BrandShipping | null> {
     try {
-      const brand = await publicBrandApi.getBySlug(generateSlug(brandName))
-      return brand?.shipping ?? null
+      for (const slug of new Set([generateSlug(brandName), storedSlug(brandName)])) {
+        const brand = await publicBrandApi.getBySlug(slug)
+        // The first spelling can belong to another brand: "Mueller" when asked for "Müller".
+        const isOther = brand && brand.brandName !== brandName && storedSlug(brand.brandName ?? '') === slug
+        if (brand && !isOther) return brand.shipping ?? null
+      }
+      return null
     } catch {
       return null
     }
