@@ -65,7 +65,9 @@ interface RecentOrderProps {
 }
 
 export default function RecentOrder({ order, onSeeAll }: RecentOrderProps) {
-  const statusMeta = order ? (STATUS_META[order.status] ?? { label: order.status, toneClass: 'text-enunas-gray-medium' }) : null
+  const statusMeta = order?.status === 'PENDING' && order.awaitingBankTransfer === true
+    ? { label: 'Wartet auf Überweisung', toneClass: 'text-enunas-warning' }
+    : order ? (STATUS_META[order.status] ?? { label: order.status, toneClass: 'text-enunas-gray-medium' }) : null
   const orderNumber = order ? (order.orderNumber ?? 'ENU-' + String(order.id).slice(-6).toUpperCase()) : null
   const total = order ? (order.total ?? order.totalAmount) : null
 

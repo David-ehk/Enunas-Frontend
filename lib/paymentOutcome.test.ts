@@ -19,6 +19,14 @@ describe('paymentOutcome', () => {
     expect(paymentOutcome('PENDING')).toBe('processing')
   })
 
+  it('separates a waiting bank transfer from a payment still being checked', () => {
+    expect(paymentOutcome('PENDING', null, true)).toBe('awaiting-transfer')
+    expect(paymentOutcome('PENDING', null, false)).toBe('processing')
+    // null: the answer to POST /orders does not know yet.
+    expect(paymentOutcome('PENDING', null, null)).toBe('processing')
+    expect(paymentOutcome('PAID', '2026-12-24T10:00:00Z', true)).toBe('confirmed')
+  })
+
   it('treats a cancelled order as a payment that did not go through', () => {
     expect(paymentOutcome('CANCELLED')).toBe('failed')
   })

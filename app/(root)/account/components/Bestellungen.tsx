@@ -63,6 +63,9 @@ const RETURN_REASONS: { value: ReturnReason; label: string }[] = [
   { value: 'OTHER',             label: 'Sonstiges' },
 ]
 
+// A transfer order is placed; only the money is still on its way.
+const AWAITING_TRANSFER_META = { label: 'Wartet auf Überweisung', toneClass: 'text-enunas-warning' }
+
 function getStatusMeta(status: string) {
   return STATUS_META[status] ?? { label: status, toneClass: 'text-enunas-gray-medium' }
 }
@@ -98,7 +101,8 @@ function OrderRow({
   const [returnLoading, setReturnLoading] = useState(false)
   const [returnError, setReturnError] = useState<string | null>(null)
 
-  const statusMeta = getStatusMeta(String(order.status))
+  const awaitingTransfer = order.status === 'PENDING' && order.awaitingBankTransfer === true
+  const statusMeta = awaitingTransfer ? AWAITING_TRANSFER_META : getStatusMeta(String(order.status))
   const total = order.total ?? order.totalAmount
 
   async function submitReturn(e: React.FormEvent) {
@@ -184,13 +188,13 @@ function OrderRow({
 
           {/* A failed payment initiation now leaves a real PENDING order behind — the backend
               commits the order before calling the payment provider so a payment can never exist
-              without one. There is no checkout URL to resume; an expiry job cancels it within
-              30 minutes and emails the customer. Say so rather than offering a dead action. */}
+              without one. There is no checkout URL to resume; the backend cancels it once Mollie
+              ends the payment, and emails the customer. Say so rather than offering a dead action. */}
           {order.status === 'PENDING' && (
             <p className="mb-4 pb-3 border-b border-enunas-gray-light font-league-spartan text-xs text-enunas-gray-medium leading-relaxed">
-              Diese Bestellung wartet noch auf den Zahlungsabschluss. Falls die Zahlung nicht
-              zustande kommt, wird sie innerhalb von 30 Minuten automatisch storniert — du musst
-              nichts weiter tun.
+              {awaitingTransfer
+                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} innerhalb von 7 Tagen nach deiner Bestellung mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern.`
+                : 'Diese Bestellung wartet noch auf den Zahlungsabschluss. Kommt die Zahlung nicht zustande, stornieren wir die Bestellung automatisch und du musst nichts weiter tun.'}
             </p>
           )}
 

@@ -14,6 +14,7 @@ import OfferConfirmation from './components/OfferConfirmation'
 import PrimaryLink from './components/PrimaryLink'
 import {
   isChargedCheckout,
+  isPendingCheckout,
   markCartEmptied,
   paymentOutcome,
   takePendingCheckout,
@@ -210,7 +211,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
       if (cancelled) return
       setMainOrder(order)
       setMainOrderLoading(false)
-      if (paymentOutcome(order?.status, order?.paidAt) !== 'processing') return
+      if (paymentOutcome(order?.status, order?.paidAt, order?.awaitingBankTransfer) !== 'processing') return
       attempt += 1
       if (attempt < PAYMENT_POLL_ATTEMPTS) timer = setTimeout(check, PAYMENT_POLL_INTERVAL_MS)
       else setPollExhausted(true)
@@ -222,7 +223,9 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     }
   }, [orderNumber, recheckSignal])
 
-  const outcome = mainOrderLoading ? null : paymentOutcome(mainOrder?.status, mainOrder?.paidAt)
+  const outcome = mainOrderLoading
+    ? null
+    : paymentOutcome(mainOrder?.status, mainOrder?.paidAt, mainOrder?.awaitingBankTransfer)
 
   // Clears the cart only for the checkout that was actually handed to Mollie, and only once it is
   // settled: paid → empty the cart; cancelled (unpaid) → forget the hand-off but keep the items.
@@ -250,6 +253,12 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     if (chargedPending && markCartEmptied(offerOrderNumber)) clearCart()
   }, [chargedPending, offerOrderNumber, clearCart])
 
+  // A transfer order is placed and only waits for the money: keep it from being ordered twice.
+  useEffect(() => {
+    if (outcome !== 'awaiting-transfer') return
+    if (isPendingCheckout(offerOrderNumber) && markCartEmptied(offerOrderNumber)) clearCart()
+  }, [outcome, offerOrderNumber, clearCart])
+
   // The backend rolls once per paid order and repeats its answer, so asking again is harmless.
   useEffect(() => {
     if (outcome !== 'confirmed') return
@@ -276,6 +285,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     const heading =
       stillChecking ? 'Zahlung wird geprüft…'
       : chargedPending ? 'Bestellung eingegangen.'
+      : outcome === 'awaiting-transfer' ? 'Wir warten auf deine Überweisung.'
       : outcome === 'failed' ? 'Zahlung nicht abgeschlossen.'
       : outcome === 'refunded' ? 'Bestellung storniert'
       : outcome === 'processing' ? 'Zahlung noch nicht bestätigt.'
@@ -283,10 +293,11 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     const body =
       stillChecking ? 'Einen Moment bitte — wir warten auf die Bestätigung deiner Zahlung.'
       : chargedPending ? 'Wir bestätigen noch deine Zahlung und schicken dir eine E-Mail, sobald sie eingegangen ist. Bitte bezahle nicht erneut.'
+      : outcome === 'awaiting-transfer' ? `Deine Bestellung ist eingegangen. Bitte überweise ${mainOrder?.total != null ? formatEuro(mainOrder.total) : 'den Betrag'} innerhalb von 7 Tagen mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Sobald das Geld da ist, bekommst du eine E-Mail. Bitte bestelle nicht noch einmal.`
       : outcome === 'failed' && cartEmptied ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht.'
       : outcome === 'failed' ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht, und deine Artikel liegen weiterhin im Warenkorb.'
       : outcome === 'refunded' ? 'Deine Bestellung wurde storniert. Die Zahlung ist eingegangen, die Bestellung konnte aber nicht erfüllt werden. Der vollständige Betrag wird auf deine ursprüngliche Zahlungsmethode erstattet (5–10 Werktage).'
-      : outcome === 'processing' ? 'Falls du die Zahlung abgebrochen hast, wird die Bestellung innerhalb von 30 Minuten automatisch storniert — es wird nichts abgebucht und du musst nichts weiter tun. Deine Artikel liegen weiterhin im Warenkorb.'
+      : outcome === 'processing' ? 'Hast du Banküberweisung gewählt, ist deine Bestellung eingegangen. Überweise den Betrag dann bitte mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden, und bestelle nicht noch einmal. Falls du die Zahlung abgebrochen hast, stornieren wir die Bestellung, sobald der Zahlungsanbieter die Zahlung beendet. Dann wird nichts abgebucht und du musst nichts weiter tun.'
       : 'Wir konnten den Status deiner Bestellung gerade nicht laden. Unter „Meine Bestellungen” siehst du, ob die Zahlung eingegangen ist.'
 
     return (
@@ -314,14 +325,14 @@ export default function ConfirmationClient({ orderNumber }: Props) {
 
             {!stillChecking && (
               <div className="flex flex-col items-center gap-5 pt-4 pb-4">
-                {outcome === 'unknown' || chargedPending ? (
+                {outcome === 'unknown' || outcome === 'awaiting-transfer' || chargedPending ? (
                   <PrimaryLink href={accountOrderHref(offerOrderNumber)}>Meine Bestellungen</PrimaryLink>
                 ) : cartEmptied ? (
                   <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
                 ) : (
                   <PrimaryLink href="/cart">Zum Warenkorb</PrimaryLink>
                 )}
-                {outcome === 'processing' || outcome === 'unknown' ? (
+                {outcome === 'processing' || outcome === 'awaiting-transfer' || outcome === 'unknown' ? (
                   <button
                     type="button"
                     onClick={() => {
