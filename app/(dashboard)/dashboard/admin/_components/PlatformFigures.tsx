@@ -8,11 +8,13 @@ import type { Loadable } from './usePlatformFigures'
 
 const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
 
+const NOT_AVAILABLE = 'nicht verfügbar'
+
 /** A backend amount as text. A failed request is never shown as 0,00 €. */
 function amountText<T>(source: Loadable<T>, pick: (data: T) => number | undefined): string {
   if (source.kind === 'loading') return '…'
   const amount = source.kind === 'ready' ? pick(source.data) : undefined
-  return amount === undefined ? 'nicht verfügbar' : fmtEur(amount)
+  return amount === undefined ? NOT_AVAILABLE : fmtEur(amount)
 }
 
 const monthName = (month: string, style: 'long' | 'short') =>
@@ -49,7 +51,8 @@ function MonthChart({ title, name, data }: { title: string; name: string; data: 
 export default function PlatformFigures({ months, totals, today, note, onDetails }: {
   months: Loadable<OverviewMonth[]>
   totals: Loadable<Totals>
-  today: { amount: string; orders: string }
+  /** undefined when the orders could not be loaded. */
+  today: { amount: string; orders: string } | undefined
   /** Extra remark about what the figure of today counts. */
   note?: string
   onDetails: () => void
@@ -68,7 +71,7 @@ export default function PlatformFigures({ months, totals, today, note, onDetails
       >
         <KPICell label="Gesamtumsatz" value={amountText(totals, t => t.sales)} sub={range} />
         <KPICell label={`Umsatz ${year}`} value={amountText(months, rows => yearToDate(rows, current).sales)} sub="seit 1. Januar" />
-        <KPICell label="Heute" value={today.amount} sub={today.orders} />
+        <KPICell label="Heute" value={today?.amount ?? NOT_AVAILABLE} sub={today?.orders} />
       </Figures>
       <Figures
         title="Provision von Enunas"

@@ -6,6 +6,9 @@ function unpage<T>(res: Page<T> | T[]): T[] {
   return Array.isArray(res) ? res : (res.content ?? []);
 }
 
+/** Orders per request, the most the backend sends at once. Newest first. */
+export const ADMIN_ORDERS_PAGE = 100;
+
 export const adminApi = {
   brands: {
     async getAll(): Promise<AdminBrand[]> {
@@ -125,7 +128,7 @@ export const adminApi = {
 
   orders: {
     async getAll(): Promise<ApiOrder[]> {
-      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>('/admin/orders?page=0&size=100&sort=createdAt,desc'));
+      return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>(`/admin/orders?page=0&size=${ADMIN_ORDERS_PAGE}&sort=createdAt,desc`));
     },
     async getByStatus(status: string): Promise<ApiOrder[]> {
       return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>(`/admin/orders/status/${status}?page=0&size=100`));

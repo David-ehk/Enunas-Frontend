@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { PageHeader, HealthBar, SectionCard, fmtEur, StatusBadge } from './shared'
+import { PageHeader, HealthBar, SectionCard, fmtEur, orderCount, StatusBadge } from './shared'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
@@ -11,8 +11,11 @@ import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
 import PlatformFigures from './PlatformFigures'
 import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
+const NO_ORDERS: ApiOrder[] = []
+
 interface Props {
-  orders: ApiOrder[]
+  /** null when they could not be loaded. */
+  orders: ApiOrder[] | null
   brands: AdminBrand[]
   products: AdminApiProduct[]
   customers: AdminCustomer[]
@@ -53,7 +56,6 @@ function ResultRow({ primary, secondary, badge, mono }: {
 }
 
 function inLast(iso: string, days: number) { return new Date(iso) >= new Date(Date.now() - days * 86400000) }
-const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
 
 function relativeTime(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()
@@ -77,15 +79,16 @@ const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   RETURN_APPROVED:  { title: 'Rückgabe genehmigt',  dot: '#0284C7' },
 }
 
-export default function Overview({ orders, brands, products, customers, alerts, onNavigate }: Props) {
+export default function Overview({ orders: loadedOrders, brands, products, customers, alerts, onNavigate }: Props) {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
 
   const { months, totals } = usePlatformFigures()
-  const { sales, note } = useCountedSales(orders)
+  const orders = loadedOrders ?? NO_ORDERS
+  const { sales, note } = useCountedSales(loadedOrders, berlinDate())
 
   // ── KPI values ──
-  const salesToday = sales.filter(o => berlinDayOf(o.createdAt) === berlinDate())
+  const salesToday = sales?.filter(o => berlinDayOf(o.createdAt) === berlinDate())
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
   const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
@@ -303,7 +306,7 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       <PlatformFigures
         months={months}
         totals={totals}
-        today={{ amount: fmtEur(sumSales(salesToday)), orders: orderCount(salesToday.length) }}
+        today={salesToday && { amount: fmtEur(sumSales(salesToday)), orders: orderCount(salesToday.length) }}
         note={note}
         onDetails={() => onNavigate('business')}
       />

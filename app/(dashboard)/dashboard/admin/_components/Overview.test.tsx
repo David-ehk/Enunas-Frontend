@@ -64,6 +64,14 @@ describe('sales figures', () => {
     expect(within(cell('Heute')).getByText('1 Bestellung')).toBeTruthy()
   })
 
+  it('of today are not available when the orders could not be loaded, never 0,00 €', () => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+    render(<Overview orders={null} brands={[]} products={[]} customers={[]} alerts={0} onNavigate={vi.fn()} />)
+    expect(within(cell('Heute')).getByText('nicht verfügbar')).toBeTruthy()
+    expect(within(cell('Heute')).queryByText(/€|Bestellung/)).toBeNull()
+  })
+
   it('takes the sales per brand from the backend', async () => {
     vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [month(thisMonth, 1, [{ brandId: 7, brandName: 'Acme', sales: 321 }])] } as unknown as BusinessOverview)
     vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))

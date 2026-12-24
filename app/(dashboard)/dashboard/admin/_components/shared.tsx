@@ -269,6 +269,8 @@ export function TrendIndicator({
   )
 }
 
+export const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
+
 export function KPICell({
   label, value, unit, sub, accent,
   delta, period, spark, inverseTrend,

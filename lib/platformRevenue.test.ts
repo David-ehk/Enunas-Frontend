@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { saleAmount, countedSales, berlinDayOf, monthsForYear, yearToDate } from './platformRevenue'
+import { saleAmount, countedSales, berlinDayOf, lastBerlinDays, mayMissOrders, monthsForYear, yearToDate } from './platformRevenue'
 import { berlinMonth, type OverviewMonth } from './business'
 import type { ApiOrder } from '@/types/api'
 
@@ -20,6 +20,12 @@ describe('saleAmount', () => {
     expect(saleAmount(order({ items }))).toBe(55)
   })
 
+  it('takes a cancelled item off at what the customer paid for it, after the discount', () => {
+    const items = [{ lineTotal: 100, cancellationState: 'CANCELLED' }, { lineTotal: 100, cancellationState: 'ACTIVE' }]
+    // 2 x 100 with a 10 % code: 180 paid, 90 paid back.
+    expect(saleAmount(order({ total: 180, subtotal: 200, discountAmount: 20, items }))).toBe(90)
+  })
+
   it('leaves nothing of a fully refunded order, even when no return says how much', () => {
     expect(saleAmount(order({ status: 'REFUNDED' }))).toBe(0)
     expect(saleAmount(order({ status: 'REFUNDED', returns: [{ status: 'REFUNDED', refundAmount: 105 }] }))).toBe(0)
@@ -37,6 +43,22 @@ describe('countedSales', () => {
       order({ id: '4' }), order({ id: '5', status: 'REFUNDED' }),
     ]
     expect(countedSales(orders, new Set(['4'])).map(o => o.id)).toEqual(['1', '5'])
+  })
+})
+
+describe('the last days', () => {
+  it('has every calendar day once when the clocks change', () => {
+    // Summer time ends on 25 Oct 2026 (a 25-hour day) and starts on 28 Mar 2027 (23 hours).
+    expect(lastBerlinDays(3, new Date('2026-10-25T22:30:00Z'))).toEqual(['2026-10-23', '2026-10-24', '2026-10-25'])
+    expect(lastBerlinDays(3, new Date('2027-03-28T22:30:00Z'))).toEqual(['2027-03-27', '2027-03-28', '2027-03-29'])
+  })
+
+  it('may miss orders only when the page was full and still ends inside the days asked for', () => {
+    const page = (n: number, oldest: string) => Array.from({ length: n }, (_, i) => order({ createdAt: i === n - 1 ? oldest : '2026-12-20T10:00:00' }))
+    expect(mayMissOrders(page(100, '2026-12-01T10:00:00'), '2026-12-01')).toBe(true)
+    expect(mayMissOrders(page(100, '2026-11-30T10:00:00'), '2026-12-01')).toBe(false)
+    expect(mayMissOrders(page(99, '2026-12-05T10:00:00'), '2026-12-01')).toBe(false)
+    expect(mayMissOrders([], '2026-12-01')).toBe(false)
   })
 })
 

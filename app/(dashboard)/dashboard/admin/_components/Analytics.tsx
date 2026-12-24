@@ -35,7 +35,7 @@ import React from 'react'
 import type { ApiOrder } from '@/types/api'
 import SalesLast30Days from './SalesLast30Days'
 
-export default function Analytics({ orders }: { orders: ApiOrder[] }) {
+export default function Analytics({ orders }: { orders: ApiOrder[] | null }) {
   return (
     <div className="space-y-8">
       <SalesLast30Days orders={orders} />

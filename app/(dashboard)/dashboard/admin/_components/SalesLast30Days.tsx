@@ -1,20 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
-import { berlinDate } from '@/lib/business'
-import { berlinDayOf, saleAmount, sumSales } from '@/lib/platformRevenue'
+import { berlinDayOf, lastBerlinDays, saleAmount, sumSales } from '@/lib/platformRevenue'
 import type { ApiOrder } from '@/types/api'
-import { KPICell, SectionCard, fmtEur } from './shared'
+import { KPICell, SectionCard, fmtEur, orderCount } from './shared'
 import { useCountedSales } from './usePlatformFigures'
 
 const PURPLE = '#370E4D'
 const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
-const DAY_MS = 86_400_000
-
-const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
-const lastDays = (n: number) => Array.from({ length: n }, (_, i) => berlinDate(new Date(Date.now() - (n - 1 - i) * DAY_MS)))
 
 const CustomTooltip = ({ active, payload, label }: {
   active?: boolean; payload?: { value: number; name: string }[]; label?: string
@@ -37,9 +32,15 @@ const CustomTooltip = ({ active, payload, label }: {
 }
 
 /** Sales of the last 7 and 30 days, today included. */
-export default function SalesLast30Days({ orders }: { orders: ApiOrder[] }) {
-  const { sales, note } = useCountedSales(orders)
-  const trend = useMemo(() => lastDays(30).map(day => {
+export default function SalesLast30Days({ orders }: { orders: ApiOrder[] | null }) {
+  const [days] = useState(() => lastBerlinDays(30))
+  const { sales, note } = useCountedSales(orders, days[0])
+  if (!sales) return <p className="text-[13px] text-[#6B6B6B]">Umsatz der letzten 30 Tage: nicht verfügbar.</p>
+  return <SalesFigures days={days} sales={sales} note={note} />
+}
+
+function SalesFigures({ days, sales, note }: { days: string[]; sales: ApiOrder[]; note: string }) {
+  const trend = useMemo(() => days.map(day => {
     const daySales = sales.filter(o => berlinDayOf(o.createdAt) === day)
     return {
       date: `${day.slice(8)}.${day.slice(5, 7)}.`,
@@ -47,7 +48,7 @@ export default function SalesLast30Days({ orders }: { orders: ApiOrder[] }) {
       Bestellungen: daySales.length,
       orders: daySales,
     }
-  }), [sales])
+  }), [days, sales])
 
   const sales30d = trend.flatMap(d => d.orders)
   const sales7d = trend.slice(-7).flatMap(d => d.orders)

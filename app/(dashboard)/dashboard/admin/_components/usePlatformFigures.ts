@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { berlinMonth, type OverviewMonth, type Totals } from '@/lib/business'
-import { countedSales, monthsForYear } from '@/lib/platformRevenue'
+import { countedSales, mayMissOrders, monthsForYear } from '@/lib/platformRevenue'
+import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import type { ApiOrder } from '@/types/api'
 
 export type Loadable<T> = { kind: 'loading' } | { kind: 'ready'; data: T } | { kind: 'failed' }
@@ -30,14 +31,18 @@ export function usePlatformFigures() {
   return { months, totals }
 }
 
-/** The loaded orders that count as sales. `note` says so when test orders could not be told apart. */
-export function useCountedSales(orders: ApiOrder[]) {
+/**
+ * The loaded orders that count as sales, null when they could not be loaded. `note` says what may be
+ * wrong with the figures from `firstDay` on.
+ */
+export function useCountedSales(orders: ApiOrder[] | null, firstDay: string) {
   const excludedIds: Loadable<ReadonlySet<string>> = useRequest(() =>
     businessApi.listExcluded().then(rows => new Set(rows.map(r => String(r.orderId)))))
   const excluded = excludedIds.kind === 'ready' ? excludedIds.data : NONE_EXCLUDED
-  const sales = useMemo(() => countedSales(orders, excluded), [orders, excluded])
-  const note = excludedIds.kind === 'failed'
-    ? 'Ausgeschlossene Testbestellungen konnten nicht geladen werden und sind evtl. enthalten.'
-    : undefined
+  const sales = useMemo(() => orders && countedSales(orders, excluded), [orders, excluded])
+  const note = [
+    excludedIds.kind === 'failed' && 'Ausgeschlossene Testbestellungen konnten nicht geladen werden und sind evtl. enthalten.',
+    orders && mayMissOrders(orders, firstDay) && `Es wurden nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen geladen, der Umsatz kann höher sein.`,
+  ].filter(Boolean).join(' ')
   return { sales, note }
 }

@@ -1,5 +1,6 @@
 import type { ApiOrder } from '@/types/api'
 import { isRevenueOrder, itemGross, toCents } from './brandRevenue'
+import { ADMIN_ORDERS_PAGE } from './api/modules/adminApi'
 import { berlinDate, lastMonths, type OverviewMonth } from './business'
 
 /**
@@ -11,9 +12,12 @@ export function saleAmount(order: ApiOrder): number {
   // An older refund without a return row: nothing says how much, but the order was paid back.
   if (order.status === 'REFUNDED' && refundedReturns.length === 0) return 0
   const refunded = refundedReturns.reduce((sum, r) => sum + (r.refundAmount ?? 0), 0)
+  // lineTotal is the price before the code, but only what was paid is refunded. The share is exact when the
+  // code covers the whole order. An order with several brands does not say which items a brand's code covers.
+  const paidShare = order.subtotal ? 1 - (order.discountAmount ?? 0) / order.subtotal : 1
   const cancelled = (order.items ?? [])
     .filter(i => i.cancellationState === 'CANCELLED')
-    .reduce((sum, i) => sum + itemGross(i), 0)
+    .reduce((sum, i) => sum + toCents(itemGross(i) * paidShare), 0)
   return Math.max(0, toCents((order.total ?? order.totalAmount ?? 0) - refunded - cancelled))
 }
 
@@ -27,6 +31,18 @@ export const sumSales = (orders: ApiOrder[]) => toCents(orders.reduce((sum, o) =
 /** The Berlin day of a backend timestamp, which is UTC even when it carries no zone. */
 export function berlinDayOf(iso: string): string {
   return berlinDate(new Date(/Z$|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`))
+}
+
+/** The last `n` days in Berlin, today included. Counts calendar days: with the clock change one lasts 23 or 25 hours. */
+export function lastBerlinDays(n: number, now: Date = new Date()): string[] {
+  const today = Date.parse(berlinDate(now))
+  return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10))
+}
+
+/** The newest orders come as one page. True when it is full and still ends on or after `firstDay`. */
+export function mayMissOrders(orders: ApiOrder[], firstDay: string): boolean {
+  const oldest = orders.at(-1)
+  return oldest !== undefined && orders.length >= ADMIN_ORDERS_PAGE && berlinDayOf(oldest.createdAt) >= firstDay
 }
 
 /** The months to ask for: the year so far, and always the previous month for the comparison. */

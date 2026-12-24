@@ -10,6 +10,20 @@ const order = (id: string, status: string, total: number, daysAgo: number) =>
   ({ id, status, total, items: [], createdAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString() }) as unknown as ApiOrder
 const cell = (label: string) => screen.getByText(label).parentElement!
 
+it('says when the orders could not be loaded, never 0,00 €', () => {
+  vi.spyOn(businessApi, 'listExcluded').mockResolvedValue([])
+  render(<Analytics orders={null} />)
+  expect(screen.getByText(/nicht verfügbar/)).toBeTruthy()
+  expect(screen.queryByText(/€ 0,00/)).toBeNull()
+})
+
+it('says when only a part of the last 30 days was loaded', () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.spyOn(businessApi, 'listExcluded').mockResolvedValue([])
+  render(<Analytics orders={Array.from({ length: 100 }, (_, i) => order(String(i), 'PAID', 1, 2))} />)
+  expect(screen.getByText(/nur die neuesten 100 Bestellungen/)).toBeTruthy()
+})
+
 it('shows the 7 and 30 day sales that used to be on the overview, paid orders only', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   vi.spyOn(businessApi, 'listExcluded').mockResolvedValue([])

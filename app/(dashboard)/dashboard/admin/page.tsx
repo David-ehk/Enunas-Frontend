@@ -84,6 +84,8 @@ function ComingSoon({ title }: { title: string }) {
   )
 }
 
+const NO_ORDERS: ApiOrder[] = []
+
 export default function AdminPage() {
   const { user, logout, isLoading } = useAuth()
   const router = useRouter()
@@ -91,7 +93,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [brands, setBrands]       = useState<AdminBrand[]>([])
   const [products, setProducts]   = useState<AdminApiProduct[]>([])
-  const [orders, setOrders]       = useState<ApiOrder[]>([])
+  const [orders, setOrders]       = useState<ApiOrder[] | null>(null)
   const [customers, setCustomers] = useState<AdminCustomer[]>([])
   const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[]>([])
   const [loading, setLoading]     = useState(true)
@@ -102,7 +104,7 @@ export default function AdminPage() {
     Promise.all([
       adminApi.brands.getAll().catch(() => []),
       adminApi.products.getAll().catch(() => []),
-      adminApi.orders.getAll().catch(() => []),
+      adminApi.orders.getAll().catch(() => null),
       adminApi.customers.getAll().catch(() => []),
       paymentAlertsApi.list().catch(() => []),
     ]).then(([b, p, o, c, a]) => {
@@ -129,7 +131,8 @@ export default function AdminPage() {
 
   const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
-  const pendingReturns  = orders.filter(o => o.status === 'RETURN_REQUESTED').length
+  const loadedOrders    = orders ?? NO_ORDERS
+  const pendingReturns  = loadedOrders.filter(o => o.status === 'RETURN_REQUESTED').length
   const openPaymentAlerts = paymentAlerts.length
   const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev.filter(a => a.id !== id))
 
@@ -168,17 +171,17 @@ export default function AdminPage() {
           </button>
         )}
         {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={setActiveTab} />}
-        {activeTab === 'customers' && <Customers orders={orders} />}
+        {activeTab === 'customers' && <Customers orders={loadedOrders} />}
         {activeTab === 'brands'    && <Brands />}
-        {activeTab === 'products'  && <Products orders={orders} />}
+        {activeTab === 'products'  && <Products orders={loadedOrders} />}
         {activeTab === 'orders'    && <Orders customers={customers} />}
         {activeTab === 'returns'   && <Returns customers={customers} />}
         {activeTab === 'withdrawals' && <Withdrawals />}
         {activeTab === 'refunds'   && <Refunds />}
         {activeTab === 'discounts'   && <Discounts />}
-        {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={orders} />}
+        {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={loadedOrders} />}
         {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
-        {activeTab === 'business'    && <Business orders={orders} onNavigate={setActiveTab} />}
+        {activeTab === 'business'    && <Business orders={loadedOrders} onNavigate={setActiveTab} />}
         {activeTab === 'analytics'   && <Analytics orders={orders} />}
         {activeTab === 'storefront'  && <Storefront products={products} />}
         {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}
