@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import { RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import { cn } from '@/lib/utils'
 import { orderApi, FetchError } from '@/lib/api'
 import { useAuth } from '@/app/context/AuthContext'
@@ -402,11 +403,11 @@ function OrderRow({
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
-                {isPostageReimbursable(returnReason) && (
-                  <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
-                    Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.
-                  </p>
-                )}
+                <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
+                  {isPostageReimbursable(returnReason)
+                    ? 'Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.'
+                    : 'Die Kosten der Rücksendung trägst du.'}
+                </p>
               </div>
               <div>
                 <label className="font-league-spartan text-[11px] text-enunas-gray-medium mb-1 block">
@@ -493,9 +494,9 @@ function OrderRow({
                     So sendest du zurück
                   </p>
                   <ol className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed list-decimal pl-4 space-y-1">
-                    <li>Artikel ungetragen, ungewaschen und mit Originaletiketten einpacken — nach Möglichkeit im Originalkarton.</li>
+                    <li>Artikel einpacken. {RETURN_CONDITION}</li>
                     <li>Die Retourennummer außen am Paket vermerken oder gut sichtbar beilegen.</li>
-                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. Die unmittelbaren Kosten der Rücksendung trägst du selbst — bei beschädigter, defekter oder abweichender Ware erstatten wir sie dir.</li>
+                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. {RETURN_POSTAGE}</li>
                     <li>Sendungsnummer hier eintragen und den Einlieferungsbeleg bis zum Abschluss der Erstattung aufbewahren.</li>
                   </ol>
                   <p className="font-league-spartan text-[11px] text-enunas-gray-medium mt-2">

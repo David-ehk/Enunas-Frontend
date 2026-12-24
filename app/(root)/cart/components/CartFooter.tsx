@@ -30,7 +30,7 @@ export default function CartFooter() {
               Lieferung &amp; Rückgabe
             </p>
             <p className="font-cormorant text-[17px] sm:text-[22px] font-light leading-[1.45] text-white/95">
-              Keine Zollgebühren bei deiner Bestellung. 14 Tage Rückgaberecht. Die Kosten der Rücksendung trägst du.
+              Wir liefern innerhalb Deutschlands. 14 Tage Widerrufsrecht. Die Kosten der Rücksendung trägst du.
             </p>
           </div>
 

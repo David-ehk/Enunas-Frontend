@@ -671,7 +671,7 @@ export default function ProductDetails({
                 {brandShipping?.deliveryDays ? (
                   <>Voraussichtlich bei dir: <span className="font-semibold">{formatDeliveryDate(deliveryDate(new Date(), brandShipping.deliveryDays))}</span></>
                 ) : (
-                  <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
+                  <>Lieferzeit: {SERVICE_FACTS.deliveryDays} Werktage</>
                 )}
                 {arrivalShipping && <span className="block mt-1 text-[11px] text-enunas-gray-medium">
                     {arrivalShipping[1]}
