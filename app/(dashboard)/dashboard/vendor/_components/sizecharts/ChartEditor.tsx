@@ -143,14 +143,14 @@ export default function ChartEditor({ initial, chartId, warnings = [], confidenc
               {rows.map((r, i) => (
                 <tr key={i} className="border-t border-[#F5F5F0]">
                   <td className="py-1.5 pr-2">
-                    <input aria-label={`Größe, Zeile ${i + 1}`} className={`${INPUT} !py-1.5 !px-2 w-20`} value={r.size} maxLength={MAX_SIZE_LENGTH} onChange={e => setCell(i, 'size', e.target.value)} />
+                    <input aria-label={`Größe, Zeile ${i + 1}`} className={`${INPUT} !py-1.5 !px-2 min-w-20`} value={r.size} maxLength={MAX_SIZE_LENGTH} onChange={e => setCell(i, 'size', e.target.value)} />
                   </td>
                   {COLUMNS.map(c => (
                     <td key={c.key} className="py-1.5 pr-2">
                       <input
                         aria-label={`${c.label}, Zeile ${i + 1}`}
                         inputMode="decimal"
-                        className={`${INPUT} !py-1.5 !px-2 w-16 tabular-nums`}
+                        className={`${INPUT} !py-1.5 !px-2 min-w-16 tabular-nums`}
                         value={r[c.key]}
                         onChange={e => setCell(i, c.key, e.target.value)}
                       />
