@@ -7,10 +7,13 @@ import ProductVideo from './ProductVideo'
 
 let report: (ratio: number) => void
 let refuses: boolean
+/** play() is never answered: the picture stands still although nobody said no. */
+let hangs: boolean
 let playing: boolean
 
 beforeEach(() => {
   refuses = false
+  hangs = false
   playing = false
   vi.stubGlobal('IntersectionObserver', class {
     constructor(callback: IntersectionObserverCallback) {
@@ -20,12 +23,18 @@ beforeEach(() => {
     observe() {}
     disconnect() {}
   })
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+    if (hangs) return new Promise(() => {})
+    if (this.error) return Promise.reject(new DOMException('no source', 'NotSupportedError'))
     if (refuses) return Promise.reject(new DOMException('blocked', 'NotAllowedError'))
     playing = true
+    this.dispatchEvent(new Event('playing'))
     return Promise.resolve()
   })
-  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => { playing = false })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+    if (playing) this.dispatchEvent(new Event('pause'))
+    playing = false
+  })
 })
 
 afterEach(() => {
@@ -121,6 +130,39 @@ describe('ProductVideo', () => {
 
     fireEvent.click(video)
     expect(playing).toBe(true)
+  })
+
+  it('offers to start while the phone does not answer, and one tap is enough', () => {
+    hangs = true
+    show()
+    report(1)
+    expect(stopButton()).toBeNull()
+
+    hangs = false
+    fireEvent.click(startButton()!)
+    expect(playing).toBe(true)
+    expect(stopButton()).not.toBeNull()
+  })
+
+  it('offers to start after the download broke off, and one tap loads it again', () => {
+    const video = show()
+    report(1)
+    let error: object | null = { code: 2 }
+    Object.defineProperty(video, 'error', { get: () => error })
+    vi.spyOn(video, 'load').mockImplementation(() => { error = null })
+    playing = false
+    fireEvent.error(video)
+    expect(stopButton()).toBeNull()
+
+    fireEvent.click(startButton()!)
+    expect(playing).toBe(true)
+    expect(stopButton()).not.toBeNull()
+  })
+
+  it('does not fetch the whole file for a visitor who prefers reduced motion', () => {
+    const video = show({ reducedMotion: true })
+    report(1)
+    expect(video.getAttribute('preload')).toBe('none')
   })
 
   it('starts from one tap on the button after a refusal', async () => {
