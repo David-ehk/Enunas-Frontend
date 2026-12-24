@@ -17,11 +17,10 @@ import PflegeAccordionContent from './PflegeAccordionContent'
 import StickyAddToCart from './StickyAddToCart'
 import { onlySize } from '@/lib/onlySize'
 import SizeSheet from '@/components/SizeSheet'
-import { useBrandShipping } from '@/hooks/useBrandShipping'
+import { useBrandProfiles } from '@/hooks/useBrandShipping'
 import { shippingLines } from '@/lib/shippingNote'
 import InfoHint from '@/components/InfoHint'
-import { deliveryDate, formatDeliveryDate } from '@/lib/deliveryDate'
-import { SERVICE_FACTS } from '@/app/constants'
+import DeliveryEstimate from './DeliveryEstimate'
 import { isSizeUnavailable } from '@/lib/sizeAvailability'
 import { garmentKind } from '@/lib/fitFinder'
 import { usePdpSnap } from '@/hooks/use-pdp-snap'
@@ -273,8 +272,9 @@ export default function ProductDetails({
       ? Math.round((1 - priceView.current / priceView.original) * 100)
       : 0
   const hasDiscount = formattedOriginalPrice != null
-  const brandShipping = useBrandShipping([product.brandName])[product.brandName]
-  const shipping = shippingLines(brandShipping, priceView.current)
+  const { byBrand, retry: retryBrandProfile } = useBrandProfiles([{ brand: product.brandName, productId: String(product.id) }])
+  const brandProfile = byBrand[product.brandName]
+  const shipping = shippingLines(brandProfile.kind === 'loaded' ? brandProfile.value : undefined, priceView.current)
   // The "i" is raised behind the amount (or behind "Versandkosten" when there is none yet).
   const arrivalShipping = shipping.atArrival?.match(/^(.*?(?:€|Versandkosten))(.*)$/)
   const priceNote = ['inkl. MwSt.', shipping.atPrice].filter(Boolean).join(', ')
@@ -668,11 +668,7 @@ export default function ProductDetails({
             {/* 11. Expected arrival, from the brand's own delivery time */}
             {!livePreview && effectiveAvailable && !showsSoldOut && (
               <p className="w-full max-w-[540px] -mt-2 mb-7 text-center text-[13px] text-enunas-purple font-league-spartan">
-                {brandShipping?.deliveryDays ? (
-                  <>Voraussichtlich bei dir: <span className="font-semibold">{formatDeliveryDate(deliveryDate(new Date(), brandShipping.deliveryDays))}</span></>
-                ) : (
-                  <>Lieferzeit in der Regel {SERVICE_FACTS.deliveryDays} Werktage</>
-                )}
+                <DeliveryEstimate profile={brandProfile} onRetry={retryBrandProfile} />
                 {arrivalShipping && <span className="block mt-1 text-[11px] text-enunas-gray-medium">
                     {arrivalShipping[1]}
                     <InfoHint label="Info zum Versand">Jede Marke versendet selbst, daher Versand pro Marke.</InfoHint>

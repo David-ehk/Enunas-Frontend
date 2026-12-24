@@ -1,8 +1,10 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 
-type ParaItem = string | string[]
+/** A paragraph, a labelled block (label first, then its lines) or a link on its own line. */
+type ParaItem = string | string[] | { href: string; label: string }
 
 export interface LegalSection {
   id: string
@@ -198,10 +200,18 @@ export default function LegalPage({ kicker, title, lede, meta, sections, contact
                         </p>
                       ))}
                     </div>
-                  ) : (
+                  ) : typeof p === 'string' ? (
                     <p key={pi} className="text-[15px] font-light leading-[1.8] text-[#3A3A3A] m-0">
                       {p}
                     </p>
+                  ) : (
+                    <Link
+                      key={pi}
+                      href={p.href}
+                      className="w-fit text-[15px] leading-[1.8] text-enunas-purple underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+                    >
+                      {p.label}
+                    </Link>
                   )
                 )}
               </div>

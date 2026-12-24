@@ -1,4 +1,7 @@
 import { SERVICE_FACTS } from '@/app/constants'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
+import { paymentMethodsText } from '@/lib/paymentMethods'
+import { WITHDRAWAL_CONSEQUENCES, WITHDRAWAL_RIGHT } from '@/lib/legal/withdrawalInstruction'
 import LegalPage from '../components/LegalPage'
 import type { LegalSection } from '../components/LegalPage'
 
@@ -14,23 +17,28 @@ const sections: LegalSection[] = [
     id: 's2', num: '§ 2', label: 'Vertragsschluss', title: 'Vertragsschluss',
     paras: [
       'Die Darstellung der Produkte im Online-Shop stellt kein rechtlich bindendes Angebot dar, sondern eine unverbindliche Aufforderung zur Bestellung.',
-      'Durch Anklicken des Buttons „Jetzt kaufen" gibt der Kunde ein verbindliches Angebot ab. Der Kaufvertrag kommt erst mit Versand der Auftragsbestätigung per E-Mail zustande.',
-      'Enunas kann Bestellungen ohne Angabe von Gründen ablehnen.',
+      'Mit dem Klick auf „Jetzt kaufen“ oder auf die Schaltfläche „Kaufen mit Apple Pay“ geben Sie ein verbindliches Angebot ab. Vorher können Sie alle Eingaben im Bestellvorgang prüfen und ändern.',
+      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Auftragsbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten, auch für die Banküberweisung. Erhalten Sie innerhalb von 24 Stunden keine Auftragsbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
+      'Vertragssprache ist Deutsch. Den Inhalt Ihrer Bestellung speichern wir. Sie finden ihn in der Auftragsbestätigung und in Ihrem Kundenkonto.',
     ],
   },
   {
     id: 's3', num: '§ 3', label: 'Preise & Zahlung', title: 'Preise und Zahlung',
     paras: [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
-      ['Akzeptierte Zahlungsarten', 'Kreditkarte (Visa, Mastercard), PayPal, Klarna und Apple Pay.'],
-      'Der Rechnungsbetrag ist mit Bestellabschluss fällig. Bei Zahlung über Klarna gelten ergänzend die Bedingungen von Klarna.',
+      ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay ist nur auf Geräten verfügbar, die es unterstützen.`],
+      'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
+      ['Banküberweisung', `Bitte überweisen Sie den Betrag innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Zugang der Auftragsbestätigung. Bis dahin und bis zum Ende des Vertrags legen wir die Artikel für Sie zurück. Die Marke erhält Ihre Bestellung erst, wenn Ihre Zahlung eingegangen ist. Geht keine Zahlung ein, endet der Vertrag, sobald wir Ihnen die Stornierung per E-Mail mitteilen, frühestens ${SERVICE_FACTS.transferEndDays} Tage nach Zugang der Auftragsbestätigung. Ihnen entstehen keine Kosten. Eine spätere Zahlung erstatten wir vollständig.`],
+      ['Andere Zahlungsarten', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
     ],
   },
   {
     id: 's4', num: '§ 4', label: 'Lieferung & Versand', title: 'Lieferung und Versand',
     paras: [
-      `Lieferungen erfolgen derzeit ausschließlich innerhalb Deutschlands. Eine Lieferung in weitere Länder ist künftig möglich. Die Lieferzeit hängt von der jeweiligen Marke ab und beträgt in der Regel ${SERVICE_FACTS.deliveryDays} Werktage; bei Artikeln, die auf Bestellung angefertigt werden, kann sie länger dauern. Eine Expresslieferung wird nicht angeboten. Die Versandkosten werden pro Marke berechnet und dir vor Abschluss der Bestellung gesondert ausgewiesen.`,
-      'Die Lieferfrist beginnt am Tag nach Vertragsschluss. Ist ein Artikel nicht vorrätig, wird der Kunde umgehend informiert und kann die Bestellung kostenfrei stornieren.',
+      'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
+      `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
+      'Bei Banküberweisung beginnt die Lieferzeit am Tag nach dem Eingang Ihrer Zahlung bei uns. Den Eingang bestätigen wir Ihnen per E-Mail. Bei allen anderen Zahlungsarten beginnt sie am Tag nach dem Zugang der Auftragsbestätigung.',
+      'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },
   {
@@ -42,11 +50,12 @@ const sections: LegalSection[] = [
   {
     id: 's6', num: '§ 6', label: 'Widerrufsrecht', title: 'Widerrufsrecht',
     paras: [
-      'Verbrauchern steht ein gesetzliches Widerrufsrecht zu. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem der Kunde oder ein benannter Dritter die Waren in Besitz genommen hat.',
-      'Zur Ausübung genügt eine eindeutige Erklärung — etwa per E-Mail an info@enunas.com oder über das Online-Rückgabeformular. Zur Fristwahrung reicht die rechtzeitige Absendung der Mitteilung.',
-      'Die Kunden haben die Waren unverzüglich und in jedem Fall spätestens binnen vierzehn Tagen ab dem Tag, an dem sie Enunas über den Widerruf unterrichten, zurückzusenden. Nach dem Antrag werden die Rücksendeadresse der jeweiligen Marke sowie eine Retourennummer im Kundenkonto angezeigt; die Rücksendung erfolgt an diese Adresse.',
-      'Die Kunden tragen die unmittelbaren Kosten der Rücksendung der Waren. Ein vorfrankiertes Retourenlabel wird nicht bereitgestellt. Ist die Ware mangelhaft (beschädigt, defekt oder nicht wie beschrieben), erstattet Enunas die nachgewiesenen Rücksendekosten; die Kunden geben diese zusammen mit der Sendungsnummer im Kundenkonto an.',
-      'Im Falle eines wirksamen Widerrufs erstattet Enunas alle Zahlungen innerhalb von vierzehn Tagen zurück, sofern die Ware eingegangen ist oder deren Rücksendung nachgewiesen wurde.',
+      'Verbraucherinnen und Verbraucher haben ein gesetzliches Widerrufsrecht. Es gilt die folgende Widerrufsbelehrung.',
+      ['Widerrufsrecht', ...WITHDRAWAL_RIGHT],
+      ['Folgen des Widerrufs', ...WITHDRAWAL_CONSEQUENCES],
+      { href: LEGAL_LINKS.withdrawalInstruction, label: 'Widerrufsbelehrung mit Muster-Widerrufsformular' },
+      { href: LEGAL_LINKS.withdraw, label: 'Vertrag online widerrufen' },
+      ['Ergänzende Hinweise', 'Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Ist die Ware mangelhaft, tragen wir die Kosten der Rücksendung. Bitte geben Sie diese Kosten zusammen mit der Sendungsnummer im Kundenkonto an.'],
     ],
   },
   {
@@ -84,8 +93,8 @@ export default function AgbsPage() {
     <LegalPage
       kicker="Rechtliches — AGB"
       title={<>Allgemeine<br />Geschäfts&shy;bedingungen</>}
-      lede="Klare Spielregeln schaffen Vertrauen — für Sie als Kund:in und für uns als Plattform."
-      meta={['Fassung 2.1', 'Gültig ab Dezember 2026']}
+      lede="Diese Regeln gelten, wenn Sie bei Enunas einkaufen."
+      meta={['Fassung 3.0', 'Gültig ab 24. Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Etwas unklar? Wir erklären jeden Paragrafen gern in einfachen Worten.',

@@ -1,6 +1,8 @@
 'use client'
 
 import { SERVICE_FACTS } from '@/app/constants'
+import { paymentMethodsText } from '@/lib/paymentMethods'
+import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import Link from 'next/link'
@@ -16,7 +18,7 @@ const faqs = [
       },
       {
         q: 'Kann ich meine Bestellung nach der Aufgabe ändern?',
-        a: 'Achtung: Sobald deine Bestellung versendet wurde, können wir sie nicht mehr ändern oder stornieren. Kontaktieren Sie bitte umgehend unseren Kundenservice.',
+        a: 'Schreib uns bitte so schnell wie möglich. Sobald deine Bestellung versendet wurde, können wir sie nicht mehr ändern oder stornieren. Dein Widerrufsrecht bleibt bestehen.',
       },
       {
         q: 'Welche Größen sind verfügbar?',
@@ -30,11 +32,11 @@ const faqs = [
     items: [
       {
         q: 'Welche Zahlungsmethoden akzeptieren Sie?',
-        a: 'Wir akzeptieren Kreditkarten (Visa, Mastercard, Amex), PayPal, Klarna und Sofortüberweisung.',
+        a: `Du kannst mit diesen Zahlungsarten bezahlen: ${paymentMethodsText()}. Apple Pay siehst du nur auf Geräten, die es unterstützen.`,
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: 'Der Rechnungsbetrag wird mit Abschluss Ihrer Bestellung fällig und zu diesem Zeitpunkt abgebucht. Bitte beachten Sie, dass bei einigen Zahlungsarten (z.B. SEPA-Lastschrift) eine Abbuchung auch nach der Autorisierung noch fehlschlagen kann.',
+        a: `Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Mit Karte, PayPal oder Apple Pay bezahlst du sofort. Bei Banküberweisung überweist du bitte innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung. Fehlt das Geld nach etwa ${SERVICE_FACTS.transferReminderDays} Tagen noch, erinnern wir dich per E-Mail. Bis dein Geld da ist, legen wir die Artikel für dich zurück. Danach bekommt die Marke deine Bestellung, und deine Lieferzeit beginnt am Tag nach dem Geldeingang. Kommt kein Geld an, stornieren wir die Bestellung frühestens nach ${SERVICE_FACTS.transferEndDays} Tagen und schreiben dir eine E-Mail.`,
       },
       {
         q: 'Ist meine Zahlung sicher?',
@@ -52,7 +54,7 @@ const faqs = [
       },
       {
         q: 'Wie lange dauert die Lieferung?',
-        a: `Die Lieferzeit hängt vom jeweiligen Brandpartner ab. In der Regel rechnen wir mit ${SERVICE_FACTS.deliveryDays} Werktagen innerhalb Deutschlands. Bei einzelnen Partnern, zum Beispiel bei Artikeln, die auf Bestellung angefertigt werden, kann es auch länger dauern. Eine Expresslieferung bieten wir nicht an. Sollte es zu Verzögerungen oder Komplikationen kommen, informieren wir dich selbstverständlich sofort.`,
+        a: `Die Lieferzeit hängt von der Marke ab. Sie steht beim Artikel und vor dem Absenden der Bestellung. Steht dort nichts anderes, dauert es ${SERVICE_FACTS.deliveryDays} Werktage innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an.`,
       },
       {
         q: 'Wie viel kostet der Versand?',
@@ -78,7 +80,7 @@ const faqs = [
       },
       {
         q: 'Wie kann ich meine persönlichen Daten ändern?',
-        a: 'In Ihrem Konto unter „Einstellungen" können Sie Ihre persönlichen Daten, Lieferadressen und Zahlungsmethoden jederzeit anpassen.',
+        a: 'In deinem Konto unter „Einstellungen“ kannst du deine persönlichen Daten ändern. Die Lieferadresse wählst du bei jeder Bestellung in der Kasse. Zahlungsdaten speichern wir nicht.',
       },
     ],
   },
@@ -88,15 +90,19 @@ const faqs = [
     items: [
       {
         q: 'Wie initiiere ich eine Rücksendung?',
-        a: 'Melden Sie sich in Ihrem Konto an, wählen Sie die betreffende Bestellung und klicken Sie auf „Rücksendung einleiten". Sie erhalten dann alle weiteren Informationen zur Rücksendung per E-Mail.',
+        a: 'Melde dich in deinem Konto an, wähle die Bestellung und klicke auf „Retoure einleiten“. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite. Danach nennen wir dir die Rücksendeadresse der Marke und eine Retourennummer.',
       },
       {
         q: 'Wie lange habe ich Zeit für eine Rücksendung?',
-        a: 'Sie haben 14 Tage nach Erhalt der Ware Zeit, eine Rücksendung einzuleiten. Artikel müssen ungetragen und mit Originaletiketten zurückgesandt werden.',
+        a: `Du kannst deine Bestellung innerhalb von 14 Tagen nach Erhalt der letzten Ware widerrufen. Danach hast du 14 Tage Zeit, die Ware zurückzusenden. ${RETURN_CONDITION}`,
+      },
+      {
+        q: 'Wer bezahlt die Rücksendung?',
+        a: RETURN_POSTAGE,
       },
       {
         q: 'Wann erhalte ich meine Rückerstattung?',
-        a: `Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von ${SERVICE_FACTS.refundDays} Tagen über die ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde. Geben Sie Artikel zurück und fällt der Bestellwert einer Marke dadurch unter ihre Grenze für kostenlosen Versand, berechnen wir den Versand nicht nachträglich.`,
+        a: `${REFUND_TIME} Gibst du Artikel zurück und fällt der Bestellwert einer Marke dadurch unter ihre Grenze für kostenlosen Versand, berechnen wir den Versand nicht nachträglich.`,
       },
     ],
   },

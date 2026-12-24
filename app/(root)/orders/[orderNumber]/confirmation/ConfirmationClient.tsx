@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Navbar from '@/app/Homepage/components/navbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
@@ -14,15 +14,18 @@ import OfferConfirmation from './components/OfferConfirmation'
 import PrimaryLink from './components/PrimaryLink'
 import {
   isChargedCheckout,
+  isPendingCheckout,
   markCartEmptied,
   paymentOutcome,
   takePendingCheckout,
   wasCartEmptied,
 } from '@/lib/paymentOutcome'
+import { unconfirmedView } from './unconfirmedView'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { shippingAddressLines } from '@/lib/orderAddress'
 import { itemGross } from '@/lib/brandRevenue'
 import { formatEuro } from '@/lib/format'
+import { checkPendingPayment } from '@/lib/paymentCheck'
 import { accountOrderHref } from '@/lib/account'
 
 // Mollie's webhook usually lands before the customer is redirected back, but not always. Re-check
@@ -195,6 +198,7 @@ export default function ConfirmationClient({ orderNumber }: Props) {
   const [pollExhausted, setPollExhausted] = useState(false)
   const [recheckSignal, setRecheckSignal] = useState(0)
   const [upsell, setUpsell] = useState<LiveOffer | null>(null)
+  const askedAboutPayment = useRef(new Set<string>())
 
   useEffect(() => {
     let cancelled = false
@@ -208,9 +212,11 @@ export default function ConfirmationClient({ orderNumber }: Props) {
         // Treated as "could not load" below — never as a confirmed order.
       }
       if (cancelled) return
+      if (order) order = (await checkPendingPayment(order, askedAboutPayment.current)) ?? order
+      if (cancelled) return
       setMainOrder(order)
       setMainOrderLoading(false)
-      if (paymentOutcome(order?.status, order?.paidAt) !== 'processing') return
+      if (paymentOutcome(order?.status, order?.paidAt, order?.awaitingBankTransfer) !== 'processing') return
       attempt += 1
       if (attempt < PAYMENT_POLL_ATTEMPTS) timer = setTimeout(check, PAYMENT_POLL_INTERVAL_MS)
       else setPollExhausted(true)
@@ -222,7 +228,9 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     }
   }, [orderNumber, recheckSignal])
 
-  const outcome = mainOrderLoading ? null : paymentOutcome(mainOrder?.status, mainOrder?.paidAt)
+  const outcome = mainOrderLoading
+    ? null
+    : paymentOutcome(mainOrder?.status, mainOrder?.paidAt, mainOrder?.awaitingBankTransfer)
 
   // Clears the cart only for the checkout that was actually handed to Mollie, and only once it is
   // settled: paid → empty the cart; cancelled (unpaid) → forget the hand-off but keep the items.
@@ -250,6 +258,12 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     if (chargedPending && markCartEmptied(offerOrderNumber)) clearCart()
   }, [chargedPending, offerOrderNumber, clearCart])
 
+  // A transfer order is placed and only waits for the money: keep it from being ordered twice.
+  useEffect(() => {
+    if (outcome !== 'awaiting-transfer') return
+    if (isPendingCheckout(offerOrderNumber) && markCartEmptied(offerOrderNumber)) clearCart()
+  }, [outcome, offerOrderNumber, clearCart])
+
   // The backend rolls once per paid order and repeats its answer, so asking again is harmless.
   useEffect(() => {
     if (outcome !== 'confirmed') return
@@ -273,21 +287,10 @@ export default function ConfirmationClient({ orderNumber }: Props) {
     const stillChecking = outcome === null || (outcome === 'processing' && !pollExhausted)
     // With an emptied cart there is nothing to go back to.
     const cartEmptied = chargedPending || wasCartEmptied(offerOrderNumber)
-    const heading =
-      stillChecking ? 'Zahlung wird geprüft…'
-      : chargedPending ? 'Bestellung eingegangen.'
-      : outcome === 'failed' ? 'Zahlung nicht abgeschlossen.'
-      : outcome === 'refunded' ? 'Bestellung storniert'
-      : outcome === 'processing' ? 'Zahlung noch nicht bestätigt.'
-      : 'Status nicht verfügbar.'
-    const body =
-      stillChecking ? 'Einen Moment bitte — wir warten auf die Bestätigung deiner Zahlung.'
-      : chargedPending ? 'Wir bestätigen noch deine Zahlung und schicken dir eine E-Mail, sobald sie eingegangen ist. Bitte bezahle nicht erneut.'
-      : outcome === 'failed' && cartEmptied ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht.'
-      : outcome === 'failed' ? 'Diese Bestellung wurde storniert, weil die Zahlung nicht zustande kam. Es wurde nichts abgebucht, und deine Artikel liegen weiterhin im Warenkorb.'
-      : outcome === 'refunded' ? 'Deine Bestellung wurde storniert. Die Zahlung ist eingegangen, die Bestellung konnte aber nicht erfüllt werden. Der vollständige Betrag wird auf deine ursprüngliche Zahlungsmethode erstattet (5–10 Werktage).'
-      : outcome === 'processing' ? 'Falls du die Zahlung abgebrochen hast, wird die Bestellung innerhalb von 30 Minuten automatisch storniert — es wird nichts abgebucht und du musst nichts weiter tun. Deine Artikel liegen weiterhin im Warenkorb.'
-      : 'Wir konnten den Status deiner Bestellung gerade nicht laden. Unter „Meine Bestellungen” siehst du, ob die Zahlung eingegangen ist.'
+    const view = unconfirmedView(stillChecking ? 'checking' : chargedPending ? 'charged' : outcome, {
+      total: mainOrder?.total,
+      cartEmptied,
+    })
 
     return (
       <>
@@ -305,23 +308,23 @@ export default function ConfirmationClient({ orderNumber }: Props) {
                 className="font-cormorant text-4xl lg:text-5xl font-light text-enunas-black"
                 style={{ letterSpacing: '0.02em', lineHeight: 1.05 }}
               >
-                {heading}
+                {view.heading}
               </h1>
               <p className="font-league-spartan text-sm text-enunas-gray-medium mt-5 leading-relaxed">
-                {body}
+                {view.body}
               </p>
             </div>
 
             {!stillChecking && (
               <div className="flex flex-col items-center gap-5 pt-4 pb-4">
-                {outcome === 'unknown' || chargedPending ? (
+                {view.next === 'orders' ? (
                   <PrimaryLink href={accountOrderHref(offerOrderNumber)}>Meine Bestellungen</PrimaryLink>
                 ) : cartEmptied ? (
                   <PrimaryLink href="/bekleidung">Weiter einkaufen</PrimaryLink>
                 ) : (
                   <PrimaryLink href="/cart">Zum Warenkorb</PrimaryLink>
                 )}
-                {outcome === 'processing' || outcome === 'unknown' ? (
+                {view.canRecheck ? (
                   <button
                     type="button"
                     onClick={() => {

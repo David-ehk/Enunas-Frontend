@@ -20,7 +20,12 @@ export interface WithdrawalLookupItem {
   returnStatus: ReturnStatus | null
 }
 
-export interface WithdrawalLookup { orderNumber: string; items: WithdrawalLookupItem[] }
+export interface WithdrawalLookup {
+  orderNumber: string
+  /** The buyer's name, for the customer to confirm (§ 356a (2) no. 1 BGB). Not sent by the backend yet. */
+  customerName?: string | null
+  items: WithdrawalLookupItem[]
+}
 
 export interface WithdrawalReceipt {
   declarationId: number

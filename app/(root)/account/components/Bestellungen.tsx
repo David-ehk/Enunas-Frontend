@@ -2,11 +2,14 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import { RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import { cn } from '@/lib/utils'
 import { orderApi, FetchError } from '@/lib/api'
+import { checkPendingPayment } from '@/lib/paymentCheck'
 import { useAuth } from '@/app/context/AuthContext'
 import type { ApiOrder, ReturnReason } from '@/types/api'
 import { formatDateLong } from '@/lib/account'
+import { SERVICE_FACTS } from '@/app/constants'
 import { describeShipment } from '@/lib/orderShipments'
 import { isItemActive } from '@/lib/orderItemCancellation'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
@@ -20,6 +23,7 @@ import { isPostageReimbursable } from '@/lib/returnShipment'
 import { canWithdrawOrder } from '@/lib/canWithdrawOrder'
 import { withdrawalCopy } from '@/lib/withdrawalCopy'
 import SortDropdown from '@/app/(root)/bekleidung/components/SortDropdown'
+import { awaitsTransfer } from '@/lib/paymentOutcome'
 import {
   ORDER_FILTERS, ORDER_SORTS, ORDERS_PER_PAGE, applyOrderView, orderFilterCounts, pageOf,
   type OrderFilterId, type OrderSortId,
@@ -62,6 +66,9 @@ const RETURN_REASONS: { value: ReturnReason; label: string }[] = [
   { value: 'OTHER',             label: 'Sonstiges' },
 ]
 
+// A transfer order is placed; only the money is still on its way.
+const AWAITING_TRANSFER_META = { label: 'Wartet auf Überweisung', toneClass: 'text-enunas-warning' }
+
 function getStatusMeta(status: string) {
   return STATUS_META[status] ?? { label: status, toneClass: 'text-enunas-gray-medium' }
 }
@@ -71,17 +78,23 @@ function getStatusMeta(status: string) {
 function OrderRow({
   order,
   onUpdated,
+  onOpened,
   focusReturn = null,
   focused = false,
 }: {
   order: ApiOrder
   onUpdated: (updated: ApiOrder) => void
+  /** Runs while the order is open; must be cheap to repeat. */
+  onOpened: (order: ApiOrder) => void
   /** Return to jump to from the overview reminder: opens this order and that return's tracking form. */
   focusReturn?: string | null
   /** The order the customer followed a link to: starts open and scrolled into view. */
   focused?: boolean
 }) {
   const [open, setOpen] = useState(focused || focusReturn != null)
+  useEffect(() => {
+    if (open) onOpened(order)
+  }, [open, order, onOpened])
   const rowRef = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!focused) return
@@ -97,7 +110,8 @@ function OrderRow({
   const [returnLoading, setReturnLoading] = useState(false)
   const [returnError, setReturnError] = useState<string | null>(null)
 
-  const statusMeta = getStatusMeta(String(order.status))
+  const awaitingTransfer = awaitsTransfer(order)
+  const statusMeta = awaitingTransfer ? AWAITING_TRANSFER_META : getStatusMeta(String(order.status))
   const total = order.total ?? order.totalAmount
 
   async function submitReturn(e: React.FormEvent) {
@@ -183,13 +197,13 @@ function OrderRow({
 
           {/* A failed payment initiation now leaves a real PENDING order behind — the backend
               commits the order before calling the payment provider so a payment can never exist
-              without one. There is no checkout URL to resume; an expiry job cancels it within
-              30 minutes and emails the customer. Say so rather than offering a dead action. */}
+              without one. There is no checkout URL to resume; the backend cancels it once Mollie
+              ends the payment, and emails the customer. Say so rather than offering a dead action. */}
           {order.status === 'PENDING' && (
             <p className="mb-4 pb-3 border-b border-enunas-gray-light font-league-spartan text-xs text-enunas-gray-medium leading-relaxed">
-              Diese Bestellung wartet noch auf den Zahlungsabschluss. Falls die Zahlung nicht
-              zustande kommt, wird sie innerhalb von 30 Minuten automatisch storniert — du musst
-              nichts weiter tun.
+              {awaitingTransfer
+                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommt die Marke deine Bestellung.`
+                : 'Diese Bestellung wartet noch auf den Zahlungsabschluss. Kommt die Zahlung nicht zustande, stornieren wir die Bestellung automatisch und du musst nichts weiter tun.'}
             </p>
           )}
 
@@ -402,11 +416,11 @@ function OrderRow({
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
-                {isPostageReimbursable(returnReason) && (
-                  <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
-                    Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.
-                  </p>
-                )}
+                <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
+                  {isPostageReimbursable(returnReason)
+                    ? 'Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.'
+                    : 'Die Kosten der Rücksendung trägst du.'}
+                </p>
               </div>
               <div>
                 <label className="font-league-spartan text-[11px] text-enunas-gray-medium mb-1 block">
@@ -493,9 +507,9 @@ function OrderRow({
                     So sendest du zurück
                   </p>
                   <ol className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed list-decimal pl-4 space-y-1">
-                    <li>Artikel ungetragen, ungewaschen und mit Originaletiketten einpacken — nach Möglichkeit im Originalkarton.</li>
+                    <li>Artikel einpacken. {RETURN_CONDITION}</li>
                     <li>Die Retourennummer außen am Paket vermerken oder gut sichtbar beilegen.</li>
-                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. Die unmittelbaren Kosten der Rücksendung trägst du selbst — bei beschädigter, defekter oder abweichender Ware erstatten wir sie dir.</li>
+                    <li>Paket über einen Versanddienst deiner Wahl an die Rücksendeadresse schicken. {RETURN_POSTAGE}</li>
                     <li>Sendungsnummer hier eintragen und den Einlieferungsbeleg bis zum Abschluss der Erstattung aufbewahren.</li>
                   </ol>
                   <p className="font-league-spartan text-[11px] text-enunas-gray-medium mt-2">
@@ -557,11 +571,17 @@ export default function Bestellungen({ focusReturn = null, focusOrder = null }: 
   const view = useMemo(() => pageOf(applyOrderView(orders, filter, sort), page), [orders, filter, sort, page])
   const visibleFilters = ORDER_FILTERS.filter((f) => f.id === 'alle' || f.id === filter || counts[f.id] > 0)
 
-  const handleUpdated = (updated: ApiOrder) => {
+  const handleUpdated = useCallback((updated: ApiOrder) => {
     setOrders((prev) =>
       prev.map((o) => String(o.id) === String(updated.id) ? mergeOrderUpdate(o, updated) : o)
     )
-  }
+  }, [])
+
+  const askedAboutPayment = useRef(new Set<string>())
+  const handleOpened = useCallback(async (order: ApiOrder) => {
+    const updated = await checkPendingPayment(order, askedAboutPayment.current)
+    if (updated) handleUpdated(updated)
+  }, [handleUpdated])
 
   return (
     <section>
@@ -659,6 +679,7 @@ export default function Bestellungen({ focusReturn = null, focusOrder = null }: 
                 key={order.id}
                 order={order}
                 onUpdated={handleUpdated}
+                onOpened={handleOpened}
                 focused={focusOrder != null && order.orderNumber === focusOrder}
                 focusReturn={(order.returns ?? []).some((r) => r.returnNumber === focusReturn) ? focusReturn : null}
               />

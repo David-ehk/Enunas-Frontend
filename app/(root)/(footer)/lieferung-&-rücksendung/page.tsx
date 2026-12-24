@@ -1,6 +1,8 @@
 import { SERVICE_FACTS } from '@/app/constants'
 import Image from 'next/image'
 import Link from 'next/link'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
+import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import HorizontalHero from '@/app/(root)/ueber-uns/components/HorizontalHero'
 import CurationBand from '@/app/(root)/ueber-uns/components/CurationBand'
 
@@ -11,20 +13,20 @@ const BANNER_IMAGE = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUFTrjg0CkowKO0cMZU
 const serif = { fontFamily: 'var(--font-Cormorant-Garamond)', fontVariantNumeric: 'lining-nums' as const }
 
 const heroSummary = [
-  `Innerhalb von Deutschland ist deine Bestellung in der Regel in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir. Bei Artikeln, die auf Bestellung angefertigt werden, kann es länger dauern.`,
-  'Nach Erhalt der Ware hast du 14 Tage Zeit für eine Rücksendung.',
-  `Im Falle eines Widerrufs erstatten wir innerhalb von ${SERVICE_FACTS.refundDays} Tagen über deine ursprüngliche Zahlungsmethode.`,
+  `Innerhalb von Deutschland ist deine Bestellung in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir, wenn beim Artikel nichts anderes steht. Bei Banküberweisung zählt die Zeit ab dem Tag nach dem Geldeingang.`,
+  'Nach Erhalt der letzten Ware deiner Bestellung hast du 14 Tage Zeit für den Widerruf. Die Kosten der Rücksendung trägst du.',
+  REFUND_TIME,
 ]
 
 const deliveryTimes = [
-  { region: 'Deutschland', time: `${SERVICE_FACTS.deliveryDays} Werktage, je nach Marke` },
+  { region: 'Deutschland', time: `${SERVICE_FACTS.deliveryDays} Werktage, wenn beim Artikel nichts anderes steht` },
 ]
 
 const returnSteps = [
   {
     n: '01',
     title: 'Rücksendung beantragen',
-    body: 'Melde dich in deinem Konto an und wähle die entsprechende Bestellung aus.',
+    body: 'Wähle in deinem Konto die Bestellung aus. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite.',
   },
   {
     n: '02',
@@ -34,7 +36,7 @@ const returnSteps = [
   {
     n: '03',
     title: 'Selbst versenden',
-    body: 'Du organisierst die Rücksendung über einen Versanddienst deiner Wahl und trägst die unmittelbaren Kosten selbst. Ist die Ware beschädigt, defekt oder nicht wie beschrieben, erstatten wir dir die Rücksendekosten. Trage die Sendungsnummer in deinem Konto ein und bewahre den Einlieferungsbeleg bis zum Abschluss der Erstattung auf.',
+    body: 'Du organisierst die Rücksendung über einen Versanddienst deiner Wahl und trägst die Kosten der Rücksendung. Ist die Ware beschädigt, defekt oder nicht wie beschrieben, tragen wir sie. Trage die Sendungsnummer in deinem Konto ein und bewahre den Einlieferungsbeleg bis zum Abschluss der Erstattung auf.',
   },
 ]
 
@@ -117,8 +119,19 @@ export default function LieferungRuecksendungPage() {
           className="max-w-[720px] mx-auto text-center font-light italic leading-[1.55] text-[#2D2D2D] m-0 mt-12 lg:mt-16"
           style={{ ...serif, fontSize: 'clamp(1.3rem, 2vw, 1.75rem)' }}
         >
-          Rücksendungen sind innerhalb von 14 Tagen nach Erhalt der Ware möglich. Artikel müssen
-          ungetragen, ungewaschen und mit Originaletiketten zurückgesendet werden.
+          Du kannst deine Bestellung innerhalb von 14 Tagen nach Erhalt der letzten Ware widerrufen.
+          Danach hast du 14 Tage Zeit, die Ware zurückzusenden. {RETURN_POSTAGE}
+        </p>
+        <p className="max-w-[720px] mx-auto text-center text-[15px] font-light leading-[1.8] text-[#2D2D2D] m-0 mt-8">
+          {RETURN_CONDITION}
+        </p>
+        <p className="text-center text-[15px] m-0 mt-8">
+          <Link
+            href={LEGAL_LINKS.withdrawalInstruction}
+            className="text-enunas-purple underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+          >
+            Widerrufsbelehrung und Muster-Widerrufsformular
+          </Link>
         </p>
       </section>
       <CurationBand steps={returnSteps} image={BAND_IMAGE} marquee="Rücksendung" interval={12000} />
@@ -130,8 +143,7 @@ export default function LieferungRuecksendungPage() {
           className="max-w-[720px] mx-auto text-center font-light italic leading-[1.55] text-[#2D2D2D] m-0 mt-12 lg:mt-16"
           style={{ ...serif, fontSize: 'clamp(1.3rem, 2vw, 1.75rem)' }}
         >
-          Im Falle eines Widerrufs erfolgt die Rückerstattung innerhalb von {SERVICE_FACTS.refundDays} Tagen über die
-          ursprüngliche Zahlungsmethode, sobald die Ware eingegangen ist oder die Rücksendung nachgewiesen wurde.
+          {REFUND_TIME}
         </p>
       </section>
 

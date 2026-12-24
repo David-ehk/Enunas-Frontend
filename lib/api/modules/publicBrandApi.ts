@@ -1,6 +1,6 @@
 import { fetcher, FetchError } from '../fetcher'
-import { generateSlug } from '@/lib/product'
-import { DEFAULT_BRAND_SHIPPING, type BrandShipping } from '@/lib/pricing'
+import type { RawProductResponse } from '../productResponseAdapter'
+import type { BrandShipping } from '@/lib/pricing'
 
 // Mirrors backend BrandPublicProfileDto — GET /brands/slug/{slug}/public-profile (no auth),
 // the slug twin of /brands/{id}/public-profile. ACTIVE brands only; no email/address/VAT data.
@@ -30,18 +30,21 @@ export const publicBrandApi = {
     }
   },
 
-  /** The brand's shipping block, or null when it cannot be determined (error, 404, old backend). */
-  async getShippingOrNull(brandName: string): Promise<BrandShipping | null> {
+  /**
+   * The shipping block of the brand that sells this product, or null when it cannot be determined
+   * (error, 404, old backend). Goes through the product because it names the brand's id; a cart
+   * only holds the brand's name.
+   */
+  async getShippingOrNull(productId: string): Promise<BrandShipping | null> {
     try {
-      const brand = await publicBrandApi.getBySlug(generateSlug(brandName))
-      return brand?.shipping ?? null
+      const { brandId } = await fetcher<Pick<RawProductResponse, 'brandId'>>(
+        `/products/${encodeURIComponent(productId)}`, { auth: false },
+      )
+      if (brandId == null) return null
+      const brand = await fetcher<PublicBrand>(`/brands/${brandId}/public-profile`, { auth: false })
+      return brand.shipping ?? null
     } catch {
       return null
     }
-  },
-
-  /** The brand's shipping rate and free-shipping threshold; the standard rate when unknown. */
-  async getShipping(brandName: string): Promise<BrandShipping> {
-    return (await publicBrandApi.getShippingOrNull(brandName)) ?? DEFAULT_BRAND_SHIPPING
   },
 }

@@ -262,9 +262,9 @@ export default function Einstellungen() {
           verknüpfte Anmeldedienste werden unwiderruflich gelöscht.
         </p>
         <p className="font-league-spartan text-sm text-enunas-gray-medium leading-relaxed mb-6">
-          Deine Bestellhistorie bewahren wir aufgrund der gesetzlichen Aufbewahrungspflicht
-          (§ 257 HGB) zehn Jahre auf. Solange noch Bestellungen offen sind, ist die Löschung
-          nicht möglich.
+          Deine Bestelldaten bewahren wir auf, solange das Gesetz es verlangt
+          (§ 147 AO, § 257 HGB). Solange noch Bestellungen offen sind und bis 14 Tage
+          nach der Lieferung ist die Löschung nicht möglich.
         </p>
 
         {!deleteOpen ? (

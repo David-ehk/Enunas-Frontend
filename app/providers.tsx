@@ -2,28 +2,25 @@
 
 import posthog from 'posthog-js'
 import { PostHogProvider as PHProvider, usePostHog } from 'posthog-js/react'
-import { Suspense, useEffect } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
+import { withoutPersonalData } from '@/lib/analyticsUrl'
 
 function PostHogPageView() {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const ph = usePostHog()
 
   useEffect(() => {
     if (pathname && ph) {
-      let url = window.origin + pathname
-      const search = searchParams.toString()
-      if (search) url += '?' + search
-      ph.capture('$pageview', { '$current_url': url })
+      ph.capture('$pageview', { '$current_url': window.origin + pathname })
     }
-  }, [pathname, searchParams, ph])
+  }, [pathname, ph])
 
   return null
 }
 
-// Cookieless analytics: `persistence: 'memory'` keeps no cookies and writes nothing to
-// localStorage, so no consent banner is required under TTDSG/GDPR for basic pageview/funnel
+// Cookieless analytics: `persistence: 'memory'` keeps no cookies and leaves nothing in localStorage
+// (at start the library writes a test key and removes it at once; it has no option against that), so no consent banner is required under TTDSG/GDPR for basic pageview/funnel
 // measurement. Trade-off: no cross-session identity. Do NOT add cookie-setting persistence or
 // third-party tags here. Runs at import, not in an effect: child effects would capture too early.
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
@@ -34,15 +31,21 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
     capture_pageleave: true,
     persistence: 'memory',
     disable_session_recording: true,
+    // Clicked texts can hold names or order numbers; the privacy policy lists every event we send.
+    autocapture: false,
+    save_campaign_params: false,
+    before_send: withoutPersonalData,
+    // Requests that are no events skip before_send: /flags/ would carry the full start address. This
+    // also stops the remote config, so the PostHog dashboard cannot switch on surveys, heatmaps,
+    // recordings or web vitals. We use no feature flags.
+    advanced_disable_flags: true,
   })
 }
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   return (
     <PHProvider client={posthog}>
-      <Suspense fallback={null}>
-        <PostHogPageView />
-      </Suspense>
+      <PostHogPageView />
       {children}
     </PHProvider>
   )

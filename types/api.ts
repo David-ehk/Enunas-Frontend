@@ -467,6 +467,8 @@ export interface ApiOrder {
   trackingNumber?: string;
   createdAt: string;
   updatedAt?: string;
+  /** true: unpaid, and the customer chose a bank transfer. null in brand views and in the answer to POST /orders. */
+  awaitingBankTransfer?: boolean | null;
   // Backend canonical fields
   orderNumber?: string;
   buyerId?: string;

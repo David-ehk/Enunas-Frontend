@@ -3,17 +3,30 @@
  *
  * Mollie redirects back after EVERY outcome — paid, cancelled, failed, expired — and the backend
  * only moves the order out of PENDING once the webhook lands. A cancelled or failed payment is
- * NOT cancelled immediately: the order stays PENDING until the expiry job cancels it ~30 minutes
- * later. So PENDING can mean "webhook still on its way" or "customer gave up", and the page must
+ * NOT cancelled immediately: the order stays PENDING until the payment provider ends the payment
+ * (minutes for a card, about 12 days for a bank transfer). So PENDING can mean "webhook still on its way" or "customer gave up", and the page must
  * not say "Bestellung bestätigt" for it.
  *
  * `paidAt` distinguishes between a never-charged cancelled order (failed) and one that was
  * charged then admin-cancelled (refunded).
+ *
+ * `awaitingBankTransfer` is true once the backend knows that the customer chose a bank transfer. It
+ * can learn that up to half an hour late, so "processing" may still be a transfer.
  */
-export type PaymentOutcome = 'confirmed' | 'processing' | 'failed' | 'refunded' | 'unknown'
+export type PaymentOutcome = 'confirmed' | 'processing' | 'awaiting-transfer' | 'failed' | 'refunded' | 'unknown'
 
-export function paymentOutcome(status: string | null | undefined, paidAt?: string | null): PaymentOutcome {
+/** True while a placed order only waits for the customer's bank transfer. */
+export function awaitsTransfer(order: { status?: string | null; awaitingBankTransfer?: boolean | null }): boolean {
+  return order.status === 'PENDING' && order.awaitingBankTransfer === true
+}
+
+export function paymentOutcome(
+  status: string | null | undefined,
+  paidAt?: string | null,
+  awaitingBankTransfer?: boolean | null,
+): PaymentOutcome {
   if (!status) return 'unknown'
+  if (awaitsTransfer({ status, awaitingBankTransfer })) return 'awaiting-transfer'
   if (status === 'PENDING') return 'processing'
   if (status === 'CANCELLED') {
     if (paidAt) return 'refunded'
@@ -39,6 +52,15 @@ export function rememberPendingCheckout(orderNumber: string, storage?: ReadWrite
     (storage ?? localStorage).setItem(PENDING_CHECKOUT_STORAGE_KEY, orderNumber)
   } catch {
     // Storage unavailable (private mode, blocked site data) — the cart simply stays filled.
+  }
+}
+
+/** Whether `orderNumber` is the checkout that was handed off, without forgetting it. */
+export function isPendingCheckout(orderNumber: string, storage?: ReadWriteStorage): boolean {
+  try {
+    return (storage ?? localStorage).getItem(PENDING_CHECKOUT_STORAGE_KEY) === orderNumber
+  } catch {
+    return false
   }
 }
 

@@ -1,0 +1,302 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { FetchError } from '@/lib/api'
+import CheckoutPage from './page'
+
+// What the customer must see, true and complete, before "Jetzt kaufen" orders anything (§ 312j BGB).
+
+const api = vi.hoisted(() => ({ create: vi.fn(), preview: vi.fn() }))
+const products = vi.hoisted(() => ({ getById: vi.fn() }))
+const brands = vi.hoisted(() => ({ getShippingOrNull: vi.fn() }))
+const shop = vi.hoisted(() => ({
+  cart: { cartItems: [] as object[], itemCount: 1, totalPrice: 80 },
+  auth: { isAuthenticated: true, isLoading: false, user: { email: 'a@b.de' } },
+}))
+
+vi.mock('@/lib/api', async (load) => ({ ...(await load<object>()), orderApi: api, productApi: products }))
+vi.mock('@/lib/api/modules/publicBrandApi', () => ({ publicBrandApi: brands }))
+vi.mock('@/app/context/CartContext', () => ({ useCart: () => shop.cart }))
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => shop.auth }))
+vi.mock('@/app/(root)/cart/components/CheckoutNavbar', () => ({ default: () => null }))
+vi.mock('@/app/(root)/cart/components/CartFooter', () => ({ default: () => null }))
+vi.mock('@/components/legal/WarrantyNotice', () => ({ default: () => null }))
+vi.mock('./components/CheckoutAuthModal', () => ({ default: () => null }))
+vi.mock('./components/SavedAddressSelector', async () => {
+  const { useEffect } = await import('react')
+  return {
+    default: function Selector({ onChange }: { onChange: (s: unknown) => void }) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      useEffect(() => onChange({ mode: 'saved', id: 3 }), [])
+      return null
+    },
+  }
+})
+
+const FINAL = 'Gesamtpreis inkl. MwSt. und Versand'
+const shipping = (deliveryDays: number | null) => ({ cost: 5, freeShippingThreshold: null, deliveryDays })
+const price = (total: number) => ({
+  items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: total - 80, total, currency: 'EUR',
+})
+const euro = (text: string) => new RegExp(`${text}\\s€`)
+const soldOutAtOrder = new FetchError(409, 'x', 'Insufficient stock for variant 17')
+const buy = () => fireEvent.click(screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0])
+const priced = () => waitFor(() => expect(screen.getAllByText(FINAL).length).toBe(2))
+const settled = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 600)) })
+
+// Brand profiles are cached for the whole visit, so every test gets its own brand.
+let visit = 0
+function putInCart(quantity = 1) {
+  shop.cart = {
+    cartItems: [{
+      id: '1', productId: '9', name: 'Mantel', brand: `Brand ${visit}`, size: 'M', price: 80, quantity,
+      defaultListingId: '5', productPath: '/bekleidung/brand/mantel',
+    }],
+    itemCount: quantity,
+    totalPrice: 80 * quantity,
+  }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  visit += 1
+  shop.auth = { ...shop.auth, isAuthenticated: true }
+  putInCart()
+  products.getById.mockResolvedValue({ id: '9', details: { material: '100 % Wolle' } })
+  brands.getShippingOrNull.mockResolvedValue(shipping(40))
+  api.create.mockResolvedValue({ id: 1, orderNumber: 'ENU-1' })
+  api.preview.mockResolvedValue(price(92.5))
+})
+
+describe('delivery time before the order', () => {
+  it('names the general delivery time when the brand has set none', async () => {
+    brands.getShippingOrNull.mockResolvedValue(shipping(null))
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText('Lieferzeit: 2–7 Werktage')).length).toBeGreaterThan(0)
+  })
+
+  it('promises nothing and orders nothing while the brand is loading', async () => {
+    brands.getShippingOrNull.mockReturnValue(new Promise(() => {}))
+    render(<CheckoutPage />)
+    await priced()
+    expect(screen.queryByText(/2–7/)).toBeNull()
+    expect(screen.getAllByText('Lieferzeit wird geladen …').length).toBeGreaterThan(0)
+    buy()
+    await settled()
+    expect(api.create).not.toHaveBeenCalled()
+    expect(screen.getAllByText('Die Lieferzeit wird noch geladen. Bitte einen Moment.').length).toBeGreaterThan(0)
+  })
+
+  it('says that it could not be loaded, and orders only after a retry has shown the real one', async () => {
+    brands.getShippingOrNull.mockResolvedValue(null)
+    render(<CheckoutPage />)
+    await priced()
+    const retry = await screen.findAllByRole('button', { name: 'Lieferzeit erneut laden' })
+    expect(screen.queryByText(/2–7/)).toBeNull()
+
+    brands.getShippingOrNull.mockResolvedValue(shipping(40))
+    fireEvent.click(retry[0])
+    expect((await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Lieferzeit erneut laden' })).toBeNull()
+    expect(api.create).not.toHaveBeenCalled()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not order when the delivery time could not be loaded', async () => {
+    brands.getShippingOrNull.mockResolvedValue(null)
+    render(<CheckoutPage />)
+    await priced()
+    await screen.findAllByRole('button', { name: 'Lieferzeit erneut laden' })
+    buy()
+    await settled()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('an item that is no longer sold', () => {
+  const GONE = /„Mantel \(M\)“ ist nicht mehr erhältlich\. Bitte entferne den Artikel aus dem Warenkorb\./
+  const refusal = new FetchError(409, 'Listing 5 is not active', 'Listing 5 is not active')
+
+  it('does not hide the delivery time of the other items of its brand, and is named', async () => {
+    const [gone] = shop.cart.cartItems
+    shop.cart = { ...shop.cart, cartItems: [gone, { ...gone, id: '2', productId: '10', name: 'Schal', defaultListingId: '6' }] }
+    brands.getShippingOrNull.mockImplementation(async (id: string) => (id === '10' ? shipping(40) : null))
+    api.preview.mockRejectedValue(refusal)
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(GONE)).length).toBe(2)
+  })
+
+  it('is named as the reason also when the delivery time cannot be loaded because of it', async () => {
+    brands.getShippingOrNull.mockResolvedValue(null)
+    api.preview.mockRejectedValue(refusal)
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText(GONE)).length).toBe(2)
+    expect(screen.queryByText(/Wir konnten die Lieferzeit nicht laden/)).toBeNull()
+    buy()
+    await settled()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('total at the order button', () => {
+  it('shows no estimate as the total and orders nothing until the backend has priced the order', async () => {
+    let answer: (value: unknown) => void = () => {}
+    api.preview.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    render(<CheckoutPage />)
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    await settled()
+    expect(screen.queryByText(FINAL)).toBeNull()
+    buy()
+    await act(async () => {})
+    expect(api.create).not.toHaveBeenCalled()
+    expect(screen.getAllByText('Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.').length).toBeGreaterThan(0)
+
+    await act(async () => answer(price(92.5)))
+    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('92,50'))
+    expect(screen.queryByText('Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.')).toBeNull()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+  })
+
+  it('withdraws the total as soon as the cart no longer matches it', async () => {
+    const page = render(<CheckoutPage />)
+    await priced()
+    api.preview.mockReturnValue(new Promise(() => {}))
+    putInCart(2)
+    page.rerender(<CheckoutPage />)
+    expect(screen.queryByText(FINAL)).toBeNull()
+    buy()
+    await settled()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('names the reason when pricing fails, and orders only after a retry', async () => {
+    api.preview.mockRejectedValue(new FetchError(409, 'Mantel ist ausverkauft.', 'x'))
+    render(<CheckoutPage />)
+    const retry = await screen.findAllByRole('button', { name: 'Gesamtpreis erneut berechnen' })
+    expect(screen.getAllByText(/Mantel ist ausverkauft\./).length).toBeGreaterThan(0)
+    expect(screen.queryByText(FINAL)).toBeNull()
+
+    api.preview.mockResolvedValue(price(92.5))
+    fireEvent.click(retry[0])
+    await priced()
+    expect(api.create).not.toHaveBeenCalled()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('discount code', () => {
+  const REFUSED = /Der Gutscheincode „WINTER“ wurde nicht angenommen\. Der Gesamtpreis ist ohne Rabatt\./
+  const enterCode = (code: string) => {
+    const field = screen.getAllByPlaceholderText('Gutscheincode')[0]
+    fireEvent.change(field, { target: { value: code } })
+    fireEvent.submit(field.closest('form')!)
+  }
+  const refuse = (message: string) => new FetchError(409, message, message)
+  const soldOut = refuse('Insufficient stock for: Mantel (Schwarz / M) — requested: 1, available: 0')
+
+  it('refused: says so at the button with the total without discount, and orders exactly that', async () => {
+    api.preview.mockImplementation(async (r: { discountCode?: string }) => {
+      if (r.discountCode) throw refuse('Discount code has expired')
+      return price(92.5)
+    })
+    render(<CheckoutPage />)
+    await priced()
+    enterCode('WINTER')
+    buy()
+    expect(api.create).not.toHaveBeenCalled()
+    expect((await screen.findAllByText(REFUSED, {}, { timeout: 3000 })).length).toBe(2)
+    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('92,50'))
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    expect(api.create.mock.calls[0][0]).not.toHaveProperty('discountCode')
+  })
+
+  it('is not blamed for a sold out item', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    api.preview.mockRejectedValue(soldOut)
+    enterCode('WINTER')
+    expect((await screen.findAllByText(/„Mantel \(Schwarz \/ M\)“ ist ausverkauft\./, {}, { timeout: 3000 })).length).toBe(2)
+    expect(screen.queryByText(/ungültig/)).toBeNull()
+    expect(screen.queryByText(REFUSED)).toBeNull()
+  })
+
+  it('valid: is sent again once the quantity was fixed', async () => {
+    api.preview.mockRejectedValue(soldOut)
+    putInCart(2)
+    const page = render(<CheckoutPage />)
+    enterCode('WINTER')
+    await screen.findAllByText(/ist ausverkauft\./, {}, { timeout: 3000 })
+
+    api.preview.mockResolvedValue({ ...price(82.5), discountAmount: 10 })
+    putInCart(1)
+    page.rerender(<CheckoutPage />)
+    await priced()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    expect(api.create.mock.calls[0][0]).toMatchObject({ discountCode: 'WINTER', items: [{ quantity: 1 }] })
+  })
+})
+
+describe('placing the order', () => {
+  it('orders once on a double click', async () => {
+    api.create.mockReturnValue(new Promise(() => {}))
+    render(<CheckoutPage />)
+    await priced()
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    const button = screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0]
+    act(() => {
+      button.click()
+      button.click()
+    })
+    expect(api.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('refused by the backend: asks for the price again, and orders only at the new total', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    api.create.mockRejectedValue(soldOutAtOrder)
+    api.preview.mockResolvedValue(price(99.5))
+    buy()
+    await waitFor(() => expect(screen.queryByText(FINAL)).toBeNull())
+    buy()
+    expect(api.create).toHaveBeenCalledTimes(1)
+    await priced()
+    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('99,50'))
+  })
+})
+
+describe('total for a guest', () => {
+  it('stays marked as expected, without an error, because pricing needs a login', async () => {
+    shop.auth = { ...shop.auth, isAuthenticated: false }
+    api.preview.mockRejectedValue(new FetchError(401, 'Deine Sitzung ist abgelaufen.', 'x'))
+    render(<CheckoutPage />)
+    await settled()
+    expect(screen.getAllByText('Voraussichtlicher Gesamtpreis').length).toBe(2)
+    expect(screen.queryByText(FINAL)).toBeNull()
+    expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()
+  })
+})
+
+describe('material before the order', () => {
+  it('says that it could not be loaded, links the article and offers a retry', async () => {
+    products.getById.mockRejectedValue(new Error('down'))
+    render(<CheckoutPage />)
+    const retry = await screen.findAllByRole('button', { name: 'Material erneut laden' })
+    expect(screen.getAllByRole('link', { name: 'Mantel ansehen' })[0].getAttribute('href')).toBe('/bekleidung/brand/mantel')
+
+    products.getById.mockResolvedValue({ id: '9', details: { material: '100 % Wolle' } })
+    fireEvent.click(retry[0])
+    expect((await screen.findAllByText('Material: 100 % Wolle')).length).toBeGreaterThan(0)
+  })
+
+  it('says so when the brand gave no material', async () => {
+    products.getById.mockResolvedValue({ id: '9', details: {} })
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText(/Material: keine Angabe der Marke/)).length).toBeGreaterThan(0)
+  })
+})

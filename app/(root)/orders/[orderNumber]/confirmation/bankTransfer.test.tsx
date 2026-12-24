@@ -1,0 +1,36 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import ConfirmationClient from './ConfirmationClient'
+import { rememberPendingCheckout } from '@/lib/paymentOutcome'
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), clearCart: vi.fn() }))
+
+vi.mock('@/lib/api', () => ({ orderApi: { getByOrderNumber: mocks.get, rollUpsellOffer: vi.fn() } }))
+vi.mock('@/app/context/CartContext', () => ({ useCart: () => ({ clearCart: mocks.clearCart }) }))
+vi.mock('@/app/Homepage/components/navbar', () => ({ default: () => null }))
+vi.mock('@/app/(root)/cart/components/CartFooter', () => ({ default: () => null }))
+
+beforeEach(() => {
+  localStorage.clear()
+  mocks.clearCart.mockClear()
+  mocks.get.mockResolvedValue({
+    id: 1, orderNumber: 'ENU-1', status: 'PENDING', awaitingBankTransfer: true, total: 85, items: [],
+  })
+})
+
+describe('confirmation of an order waiting for a bank transfer', () => {
+  it('says the order arrived, names the amount, and empties the cart it came from', async () => {
+    rememberPendingCheckout('ENU-1')
+    render(<ConfirmationClient orderNumber="ENU-1" />)
+    expect(await screen.findByRole('heading', { name: 'Wir warten auf deine Überweisung.' })).toBeTruthy()
+    expect(screen.getByText(/85,00\s€/)).toBeTruthy()
+    expect(screen.queryByText(/storniert/)).toBeNull()
+    expect(mocks.clearCart).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a newer cart alone when the page is opened later', async () => {
+    render(<ConfirmationClient orderNumber="ENU-1" />)
+    await screen.findByRole('heading', { name: 'Wir warten auf deine Überweisung.' })
+    expect(mocks.clearCart).not.toHaveBeenCalled()
+  })
+})

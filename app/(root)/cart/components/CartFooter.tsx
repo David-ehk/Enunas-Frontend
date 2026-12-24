@@ -1,16 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { withdrawalCopy } from '@/lib/withdrawalCopy';
+import { LEGAL_LINKS } from '@/lib/legal/seller';
+import { PAYMENT_METHODS } from '@/lib/paymentMethods';
 
-// Source and licence: public/assets/icons/payment/ATTRIBUTION.txt
-export const PAYMENT_METHODS = [
-  { file: 'visa', label: 'Visa' },
-  { file: 'mastercard', label: 'Mastercard' },
-  { file: 'american-express', label: 'American Express' },
-  { file: 'paypal', label: 'PayPal' },
-  { file: 'apple-pay', label: 'Apple Pay' },
-  { file: 'klarna', label: 'Klarna' },
-];
 
 /**
  * Enunas — Cart / Checkout footer strip.
@@ -37,7 +30,7 @@ export default function CartFooter() {
               Lieferung &amp; Rückgabe
             </p>
             <p className="font-cormorant text-[17px] sm:text-[22px] font-light leading-[1.45] text-white/95">
-              Keine Zollgebühren bei deiner Bestellung. 14 Tage Rückgaberecht. Die Kosten der Rücksendung trägst du.
+              Wir liefern innerhalb Deutschlands. 14 Tage Widerrufsrecht. Die Kosten der Rücksendung trägst du.
             </p>
           </div>
 
@@ -57,12 +50,20 @@ export default function CartFooter() {
           </div>
         </div>
 
-        <Link
-          href="/widerruf"
-          className="inline-block mb-6 sm:mb-9 font-league-spartan text-[11px] tracking-[0.28em] uppercase text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-        >
-          {withdrawalCopy.labels.action}
-        </Link>
+        <div className="flex flex-wrap gap-x-8 gap-y-3 mb-6 sm:mb-9">
+          <Link
+            href={LEGAL_LINKS.withdraw}
+            className="font-league-spartan text-[11px] tracking-[0.28em] uppercase text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            {withdrawalCopy.labels.action}
+          </Link>
+          <Link
+            href={LEGAL_LINKS.withdrawalInstruction}
+            className="font-league-spartan text-[11px] tracking-[0.28em] uppercase text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            Widerrufsbelehrung
+          </Link>
+        </div>
 
         {/* ─── Hairline divider ─── */}
         <div className="h-px bg-white/[0.18] mb-6 sm:mb-9" />

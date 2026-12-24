@@ -21,3 +21,26 @@ export function buildOrderRequest(
     ...(upsellOfferId != null ? { upsellOfferId } : code ? { discountCode: code } : {}),
   }
 }
+
+/** The order as far as the customer has got: ready to be priced, or the first thing that is missing. */
+export type OrderDraft =
+  | { kind: 'ready'; request: CreateOrderDto }
+  | { kind: 'empty' }
+  | { kind: 'sign-in' }
+  | { kind: 'address' }
+  | { kind: 'listing'; itemName: string }
+
+export function draftOrder({ isAuthenticated, items, address, discountCode, upsellOfferId }: {
+  isAuthenticated: boolean
+  items: { name: string; defaultListingId?: string; quantity: number }[]
+  address: AddressSelection | null
+  discountCode: string
+  upsellOfferId: number | null
+}): OrderDraft {
+  if (items.length === 0) return { kind: 'empty' }
+  if (!isAuthenticated) return { kind: 'sign-in' }
+  if (!address) return { kind: 'address' }
+  const unlisted = items.find((item) => !item.defaultListingId)
+  if (unlisted) return { kind: 'listing', itemName: unlisted.name }
+  return { kind: 'ready', request: buildOrderRequest(items, address, discountCode, upsellOfferId) }
+}

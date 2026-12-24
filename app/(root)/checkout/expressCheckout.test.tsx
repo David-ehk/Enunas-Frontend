@@ -4,11 +4,12 @@ import { FetchError } from '@/lib/api'
 import CheckoutPage from './page'
 
 const api = vi.hoisted(() => ({ create: vi.fn(), preview: vi.fn(), applePaySession: vi.fn() }))
+const products = vi.hoisted(() => ({ getById: vi.fn() }))
 
-vi.mock('@/lib/api', async (load) => ({ ...(await load<object>()), orderApi: api }))
+vi.mock('@/lib/api', async (load) => ({ ...(await load<object>()), orderApi: api, productApi: products }))
 vi.mock('@/app/context/CartContext', () => {
   const cart = {
-    cartItems: [{ id: '1', name: 'Mantel', brand: 'B', size: 'M', price: 80, quantity: 1, defaultListingId: '5' }],
+    cartItems: [{ id: '1', productId: '9', name: 'Mantel', brand: 'B', size: 'M', price: 80, quantity: 1, defaultListingId: '5' }],
     itemCount: 1,
     totalPrice: 80,
   }
@@ -17,7 +18,9 @@ vi.mock('@/app/context/CartContext', () => {
 vi.mock('@/app/context/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { email: 'a@b.de' } }),
 }))
-vi.mock('@/hooks/useBrandShipping', () => ({ useShippingEstimate: () => ({ total: 5 }) }))
+vi.mock('@/lib/api/modules/publicBrandApi', () => ({
+  publicBrandApi: { getShippingOrNull: async () => ({ cost: 5, freeShippingThreshold: null, deliveryDays: 4 }) },
+}))
 vi.mock('@/app/(root)/cart/components/CheckoutNavbar', () => ({ default: () => null }))
 vi.mock('@/app/(root)/cart/components/CartFooter', () => ({ default: () => null }))
 vi.mock('@/components/legal/WarrantyNotice', () => ({ default: () => null }))
@@ -49,13 +52,17 @@ class FakeSession {
   constructor() { FakeSession.count += 1; FakeSession.last = this }
 }
 
-const applePay = () => screen.queryByRole('button', { name: 'Mit Apple Pay bezahlen' })
-const paypal = () => screen.getByRole('button', { name: 'Mit PayPal bezahlen' })
+const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }))
+// Each button exists twice: below the form on large screens, below the summary on small ones.
+const applePay = () => screen.queryAllByRole('button', { name: 'Kaufen mit Apple Pay' })
+// Nothing can be ordered before the backend has named the total.
+const priced = () => waitFor(() => expect(screen.getAllByText('Gesamtpreis inkl. MwSt. und Versand').length).toBe(2))
 const buy = () => screen.getAllByRole('button', { name: /Jetzt kaufen|Bitte warten/ })[0]
 
 beforeEach(() => {
   vi.clearAllMocks()
   FakeSession.count = 0
+  products.getById.mockResolvedValue({ id: '9', details: { material: '100 % Wolle' } })
   api.create.mockResolvedValue({ id: 1, orderNumber: 'ENU-1' })
   api.preview.mockResolvedValue({
     items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: 5, total: 85, currency: 'EUR',
@@ -63,57 +70,113 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('express checkout', () => {
-  it('hides the Apple Pay button without ApplePaySession', () => {
+// § 312j BGB: only a button that says so may place an order. Choosing a payment method never does.
+describe('payment choice', () => {
+  it('offers no Apple Pay without ApplePaySession', () => {
     render(<CheckoutPage />)
-    expect(applePay()).toBeNull()
-    expect(paypal()).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /Apple Pay/ })).toBeNull()
+    expect(screen.getByRole('radio', { name: /PayPal/ })).toBeTruthy()
   })
 
-  it('sends neither payment field for the normal button', async () => {
+  it('sends neither payment field when nothing was chosen', async () => {
     render(<CheckoutPage />)
+    await priced()
     fireEvent.click(buy())
     await waitFor(() => expect(api.create).toHaveBeenCalled())
     expect(api.create.mock.calls[0][0]).toEqual({ items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3 })
   })
 
-  it('sends only paymentMethod for PayPal', async () => {
+  it('choosing PayPal orders nothing; "Jetzt kaufen" then sends only paymentMethod', async () => {
     render(<CheckoutPage />)
-    fireEvent.click(paypal())
-    await waitFor(() => expect(api.create).toHaveBeenCalled())
+    choose(/PayPal/)
+    await priced()
+    expect(api.create).not.toHaveBeenCalled()
+
+    fireEvent.click(buy())
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).toEqual({
       items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, paymentMethod: 'PAYPAL',
     })
   })
 
-  it('does not open the Apple Pay sheet until the total is priced, then disables every pay button', async () => {
+  it('replaces "Jetzt kaufen" by the Apple Pay buy button, which waits for the priced total', async () => {
     vi.stubGlobal('ApplePaySession', FakeSession)
     render(<CheckoutPage />)
-    fireEvent.click(applePay()!)
+    choose(/Apple Pay/)
+    expect(screen.queryByRole('button', { name: /Jetzt kaufen/ })).toBeNull()
+    fireEvent.click(applePay()[0])
     expect(FakeSession.count).toBe(0)
 
     await waitFor(() => expect(api.preview).toHaveBeenCalled())
     await act(async () => {})
-    fireEvent.click(applePay()!)
+    fireEvent.click(applePay()[0])
     expect(FakeSession.count).toBe(1)
-    expect((applePay() as HTMLButtonElement).disabled).toBe(true)
-    expect((paypal() as HTMLButtonElement).disabled).toBe(true)
-    expect((buy() as HTMLButtonElement).disabled).toBe(true)
+    for (const button of applePay()) expect((button as HTMLButtonElement).disabled).toBe(true)
+    // The method cannot change while the sheet is open, or a second order could be placed.
+    expect((screen.getByRole('radio', { name: /PayPal/ }) as HTMLInputElement).disabled).toBe(true)
   })
 
-  it('shows a declined Apple Pay payment next to the express buttons', async () => {
+  it('never orders without Apple Pay when the form is submitted with Apple Pay chosen', async () => {
+    vi.stubGlobal('ApplePaySession', FakeSession)
+    render(<CheckoutPage />)
+    choose(/Apple Pay/)
+    fireEvent.submit(document.getElementById('checkout-form')!)
+    await act(async () => {})
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('orders with Apple Pay exactly what was priced, for the amount in the sheet', async () => {
+    const amounts: string[] = []
+    vi.stubGlobal('ApplePaySession', class extends FakeSession {
+      constructor(_version: number, request: { total: { amount: string } }) {
+        super()
+        amounts.push(request.total.amount)
+      }
+    })
+    render(<CheckoutPage />)
+    choose(/Apple Pay/)
+    await priced()
+    fireEvent.click(applePay()[0])
+    await act(async () => {
+      await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: { a: 1 } } })
+    })
+    expect(amounts).toEqual(['85.00'])
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(api.create.mock.calls[0][0]).toEqual({
+      ...api.preview.mock.lastCall![0], paymentMethod: 'APPLE_PAY', applePayPaymentToken: expect.any(String),
+    })
+  })
+
+  it('shows a declined Apple Pay payment and unlocks the button', async () => {
     vi.stubGlobal('ApplePaySession', FakeSession)
     api.create.mockRejectedValue(new FetchError(400, 'Zahlung abgelehnt.', 'declined', 'PAYMENT_DECLINED'))
     render(<CheckoutPage />)
+    choose(/Apple Pay/)
     await waitFor(() => expect(api.preview).toHaveBeenCalled())
     await act(async () => {})
-    fireEvent.click(applePay()!)
+    fireEvent.click(applePay()[0])
     await act(async () => {
       await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
     })
-    const express = screen.getByRole('region', { name: 'Express-Checkout' })
-    expect(within(express).getByText('Zahlung abgelehnt.')).toBeTruthy()
-    expect((applePay() as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getAllByRole('alert').some(el => el.textContent === 'Zahlung abgelehnt.')).toBe(true)
+    expect((applePay()[0] as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+// § 312j(2) BGB with Art. 246a § 1 EGBGB: essential features and links directly before the order.
+describe('information before the order', () => {
+  it('names material and delivery time of each item', async () => {
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText('Material: 100 % Wolle')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')).length).toBeGreaterThan(0)
+  })
+
+  it('links the withdrawal instruction, the terms and the privacy policy next to each order button', () => {
+    render(<CheckoutPage />)
+    const hrefs = (name: string) => screen.getAllByRole('link', { name }).map(a => a.getAttribute('href'))
+    expect(hrefs('Widerrufsbelehrung')).toEqual(['/widerrufsbelehrung', '/widerrufsbelehrung'])
+    expect(hrefs('AGB')).toEqual(['/agbs', '/agbs'])
+    expect(hrefs('Datenschutzerklärung')).toEqual(['/datenschutzerklaerung', '/datenschutzerklaerung'])
   })
 })
 

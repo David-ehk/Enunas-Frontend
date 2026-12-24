@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import Navbar from '@/app/Homepage/components/navbar'
 import Footer from '@/app/Homepage/components/footer'
 import { authApi } from '@/lib/api/modules/authApi'
@@ -14,6 +15,7 @@ import {
   withdrawalErrorMessage,
 } from '@/lib/withdrawal'
 import { withdrawalCopy } from '@/lib/withdrawalCopy'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 
 const NOTE_MAX = 1000
@@ -144,6 +146,12 @@ function WithdrawalFlow() {
             <PrimaryButton type="submit" disabled={submitting}>
               {submitting ? page.waiting : page.lookup}
             </PrimaryButton>
+            <Link
+              href={LEGAL_LINKS.withdrawalInstruction}
+              className="block w-fit mx-auto pt-2 text-[13px] text-enunas-purple underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple"
+            >
+              {page.instruction}
+            </Link>
           </form>
         )}
 
@@ -189,6 +197,18 @@ function WithdrawalFlow() {
         {step === 'summary' && (
           <div className="space-y-6">
             <p className="text-sm text-enunas-gray-medium leading-relaxed">{page.summary}</p>
+            <dl className="m-0 space-y-3 pb-6">
+              {[
+                { label: page.nameLabel, value: lookup?.customerName },
+                { label: page.orderLabel, value: lookup?.orderNumber },
+                { label: page.receiptTo, value: email },
+              ].filter(row => row.value).map(row => (
+                <div key={row.label}>
+                  <dt className="text-xs uppercase tracking-[0.12em] text-enunas-gray-medium mb-1">{row.label}</dt>
+                  <dd className="m-0 text-sm text-enunas-gray-dark break-words">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
             <ul className="divide-y divide-enunas-gray-light border-y border-enunas-gray-light">
               {chosen.map(it => (
                 <li key={it.itemId} className="py-5">

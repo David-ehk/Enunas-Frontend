@@ -93,6 +93,11 @@ export const orderApi = {
     return fetcher<ApiOrder>(`/orders/${orderId}`);
   },
 
+  /** Asks Mollie about a PENDING order and returns the order as it is then. Numeric id only. */
+  async checkPayment(orderId: string | number): Promise<ApiOrder> {
+    return fetcher<ApiOrder>(`/orders/${orderId}/payment-check`, { method: 'POST' });
+  },
+
   // Mollie returns the customer to /orders/{orderNumber}/confirmation, but GET /orders/{id} only
   // accepts the numeric id — an order number answers 400. Resolve it through the customer's own
   // list instead; /orders/me is newest first, so a just-placed order is always on the first page.

@@ -18,9 +18,8 @@ export default function CookieEinstellungenPage() {
         className="text-[14px] text-[#2D2D2D] leading-relaxed mb-12 max-w-2xl"
         style={{ fontFamily: 'var(--font-league-spartan)' }}
       >
-        Enunas verzichtet bewusst auf Tracking-Cookies. Wir verwenden ausschließlich
-        technisch notwendige Cookies sowie eine anonyme, cookielose Reichweitenmessung —
-        deshalb gibt es hier nichts zu konfigurieren und keinen Cookie-Banner.
+        Wir setzen keine Analyse- oder Werbe-Cookies. Was der Shop zum Funktionieren braucht,
+        speichern wir lokal in deinem Browser. Deshalb gibt es hier nichts einzustellen.
       </p>
 
       <div
@@ -30,10 +29,11 @@ export default function CookieEinstellungenPage() {
         <div className="border border-[#E8E8E8] p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Notwendige Cookies</p>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Notwendiger Speicher im Browser</p>
               <p className="text-[13px] text-[#6B6B6B] leading-relaxed">
-                Erforderlich für den Betrieb der Website (z.&nbsp;B. Warenkorb, Anmeldung).
-                Können nicht deaktiviert werden.
+                Warenkorb, Merkliste, Anmeldung, letzte Suchen und laufende Bestellung. Du kannst
+                diese Daten jederzeit in den Einstellungen deines Browsers löschen. Der Warenkorb
+                ist dann leer und du musst dich neu anmelden.
               </p>
             </div>
             <span
@@ -47,11 +47,11 @@ export default function CookieEinstellungenPage() {
         <div className="border border-[#E8E8E8] p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Anonyme Reichweitenmessung</p>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Reichweitenmessung</p>
               <p className="text-[13px] text-[#6B6B6B] leading-relaxed">
-                Wir messen die Nutzung der Website cookielos und ohne personenbezogene
-                Daten — es werden keine Cookies gesetzt und kein geräteübergreifendes
-                Profil gebildet.
+                Falls wir die Nutzung der Website messen, dann ohne Cookies, ohne Speicher auf
+                deinem Gerät und ohne Verknüpfung mit deinem Konto. Welche Ereignisse das sind,
+                steht in der <a href="/datenschutzerklaerung#c" className="underline underline-offset-4 hover:text-[#370E4D] transition-colors duration-200">Datenschutzerklärung</a>.
               </p>
             </div>
             <span
@@ -60,6 +60,15 @@ export default function CookieEinstellungenPage() {
               Cookielos
             </span>
           </div>
+        </div>
+
+        <div className="border border-[#E8E8E8] p-6">
+          <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Google</p>
+          <p className="text-[13px] text-[#6B6B6B] leading-relaxed">
+            Auf den Anmeldeseiten lädt dein Browser ein Skript für die Anmeldung mit Google. Bei der
+            Eingabe einer Lieferadresse lädt er ein Skript für die Adressvorschläge. Google kann
+            dabei eigene Cookies setzen oder lesen.
+          </p>
         </div>
 
         <div className="border border-[#E8E8E8] p-6">

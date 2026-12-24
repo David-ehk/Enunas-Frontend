@@ -4,6 +4,7 @@ import type { ApiOrder } from '@/types/api'
 import { formatDateLong } from '@/lib/account'
 import { cn } from '@/lib/utils'
 import AccountButton from './AccountButton'
+import { awaitsTransfer } from '@/lib/paymentOutcome'
 
 const STATUS_META: Record<string, { label: string; toneClass: string }> = {
   PENDING:          { label: 'Ausstehend',         toneClass: 'text-enunas-warning' },
@@ -65,7 +66,9 @@ interface RecentOrderProps {
 }
 
 export default function RecentOrder({ order, onSeeAll }: RecentOrderProps) {
-  const statusMeta = order ? (STATUS_META[order.status] ?? { label: order.status, toneClass: 'text-enunas-gray-medium' }) : null
+  const statusMeta = order && awaitsTransfer(order)
+    ? { label: 'Wartet auf Überweisung', toneClass: 'text-enunas-warning' }
+    : order ? (STATUS_META[order.status] ?? { label: order.status, toneClass: 'text-enunas-gray-medium' }) : null
   const orderNumber = order ? (order.orderNumber ?? 'ENU-' + String(order.id).slice(-6).toUpperCase()) : null
   const total = order ? (order.total ?? order.totalAmount) : null
 
