@@ -8,7 +8,7 @@ const LINES = [
   ' you are unique so match it.',
 ]
 
-const PILL_VIDEO = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbgWz9v5DY2sCI3KldpVznvRO86qSbXHrUaBuL'
+const PILL_VIDEO = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUpJzixy0CkowKO0cMZUjxbWqG5AnJDLrlYgd'
 
 export default function FounderQuote() {
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 })
