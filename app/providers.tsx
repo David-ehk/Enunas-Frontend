@@ -2,22 +2,19 @@
 
 import posthog from 'posthog-js'
 import { PostHogProvider as PHProvider, usePostHog } from 'posthog-js/react'
-import { Suspense, useEffect } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
+import { withoutPersonalUrls } from '@/lib/analyticsUrl'
 
 function PostHogPageView() {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const ph = usePostHog()
 
   useEffect(() => {
     if (pathname && ph) {
-      let url = window.origin + pathname
-      const search = searchParams.toString()
-      if (search) url += '?' + search
-      ph.capture('$pageview', { '$current_url': url })
+      ph.capture('$pageview', { '$current_url': window.origin + pathname })
     }
-  }, [pathname, searchParams, ph])
+  }, [pathname, ph])
 
   return null
 }
@@ -34,15 +31,16 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
     capture_pageleave: true,
     persistence: 'memory',
     disable_session_recording: true,
+    // Clicked texts can hold names or order numbers; the privacy policy lists every event we send.
+    autocapture: false,
+    before_send: withoutPersonalUrls,
   })
 }
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   return (
     <PHProvider client={posthog}>
-      <Suspense fallback={null}>
-        <PostHogPageView />
-      </Suspense>
+      <PostHogPageView />
       {children}
     </PHProvider>
   )
