@@ -30,7 +30,7 @@ export interface RecItem {
 export function cardDetails(product?: ApiProduct) {
   if (!product) return {};
   const { sizes, catalogue, soldOut } = apiProductToCardShape(product);
-  return { sizes, catalogue, soldOut };
+  return { id: product.id, sizes, catalogue, soldOut };
 }
 
 interface ProductCardProps {
