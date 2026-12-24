@@ -98,6 +98,7 @@ describe('emptying a stored number', () => {
     const taxNumber = screen.getByDisplayValue('12/345/67890')
     fireEvent.change(taxNumber, { target: { value: '' } })
     fireEvent.click([...taxNumber.closest('.p-6')!.querySelectorAll('button')].find(b => b.textContent === 'Speichern')!)
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ taxNumber: '', vatId: '' }))
+    // Only what changed: a field that was not touched must not overwrite the stored one.
+    expect(update).toHaveBeenCalledWith({ taxNumber: '', vatId: '' })
   })
 })

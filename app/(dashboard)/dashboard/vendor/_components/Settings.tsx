@@ -8,6 +8,7 @@ import type { ApiBrandPartner } from '@/types/api'
 import { StatusBadge, SectionCard, fmt } from '../../admin/_components/shared'
 import { VPageHeader } from './vshared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
+import { changedFields } from '@/lib/changedFields'
 import { BRAND_HERO, BRAND_LOGO, MAX_PICKED_IMAGE_MB } from '@/lib/shrinkImage'
 import { Check, Info } from 'lucide-react'
 import { SafetyFields } from '../../_shared/SafetyFields'
@@ -32,7 +33,7 @@ export default function SettingsTab({
   brand,
   onUpdate,
 }: {
-  brand: ApiBrandPartner | null
+  brand: ApiBrandPartner
   onUpdate: (b: ApiBrandPartner) => void
 }) {
   const [description, setDescription]       = useState(brand?.description ?? '')
@@ -216,16 +217,16 @@ export default function SettingsTab({
     setAddrSaving(true)
     setAddrError(null)
     try {
-      const updated = await brandApi.updateMe({
+      const updated = await brandApi.updateMe(changedFields({
         legalName: legalName.trim(),
         addressStreet: street.trim(),
         addressPostalCode: postalCode.trim(),
         addressCity: city.trim(),
         addressCountry: country,
-        // Empty is sent as empty: the backend keeps the old value of a field that is left out.
+        // Emptied is sent as empty: the backend keeps the old value of a field that is left out.
         vatId: normalizeVatId(vatId),
         taxNumber: taxNumber.trim(),
-      })
+      }, brand))
       onUpdate(updated)
       resetAddress(updated)
       setAddrSaved(true)

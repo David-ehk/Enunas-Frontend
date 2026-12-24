@@ -90,7 +90,9 @@ export default function VendorPage() {
       {tab === 'marketing'  && <Marketing />}
       {tab === 'discounts'  && <Discounts />}
       {tab === 'sizecharts' && <SizeCharts />}
-      {tab === 'settings'   && <SettingsTab brand={brand} onUpdate={setBrand} />}
+      {tab === 'settings'   && (brand
+        ? <SettingsTab brand={brand} onUpdate={setBrand} />
+        : <p className="text-[14px] text-[#6B6B6B]">Deine Daten werden geladen. Wenn sie nicht erscheinen, lade die Seite neu.</p>)}
       </div>
     </DashboardShell>
   )
