@@ -170,3 +170,24 @@ export function brandVerifyErrorMessage(status: number): string {
     default:  return 'Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.'
   }
 }
+
+/** Customer sign-up (POST /auth/signup). */
+export function signupErrorMessage(status: number | undefined): string {
+  if (status === 409) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.'
+  if (status === 400) return 'Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.'
+  return 'Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.'
+}
+
+/** Password change in the account settings. */
+export function passwordChangeErrorMessage(status: number | undefined): string {
+  return status !== undefined && status >= 400 && status < 500 && status !== 429
+    ? 'Das aktuelle Passwort stimmt nicht oder das neue ist nicht erlaubt.'
+    : 'Das Passwort konnte nicht geändert werden. Bitte versuche es später erneut.'
+}
+
+/** Brand application (POST /brandpartner/apply). That page says "Sie". */
+export function brandApplyErrorMessage(status: number): string {
+  if (status === 409) return 'Zu dieser E-Mail oder Marke gibt es schon eine Bewerbung.'
+  if (status === 400) return 'Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.'
+  return 'Die Bewerbung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.'
+}

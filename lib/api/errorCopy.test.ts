@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { germanErrorMessage, errorRemedies, couponErrorMessage, returnRequestErrorMessage, brandVerifyErrorMessage } from './errorCopy'
+import { germanErrorMessage, errorRemedies, couponErrorMessage, returnRequestErrorMessage, brandVerifyErrorMessage, signupErrorMessage, passwordChangeErrorMessage, brandApplyErrorMessage } from './errorCopy'
 
 describe('germanErrorMessage', () => {
   it('translates infra statuses instead of echoing the English backend string', () => {
@@ -93,5 +93,21 @@ describe('brandVerifyErrorMessage', () => {
     expect(brandVerifyErrorMessage(400)).toBe('Dieser Code ist nicht richtig. Bitte prüfen Sie die E-Mail und geben Sie ihn noch einmal ein.')
     expect(brandVerifyErrorMessage(409)).toBe('Dieser Code ist abgelaufen oder Ihre E-Mail ist schon bestätigt. Fordern Sie einen neuen Code an oder loggen Sie sich ein.')
     expect(brandVerifyErrorMessage(503)).toBe('Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.')
+  })
+})
+
+describe('account messages are German whatever the backend says', () => {
+  it('sign-up', () => {
+    expect(signupErrorMessage(409)).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.')
+    expect(signupErrorMessage(400)).toBe('Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.')
+    expect(signupErrorMessage(undefined)).toBe('Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.')
+  })
+  it('password change', () => {
+    expect(passwordChangeErrorMessage(400)).toBe('Das aktuelle Passwort stimmt nicht oder das neue ist nicht erlaubt.')
+    expect(passwordChangeErrorMessage(500)).toBe('Das Passwort konnte nicht geändert werden. Bitte versuche es später erneut.')
+  })
+  it('brand application', () => {
+    expect(brandApplyErrorMessage(409)).toBe('Zu dieser E-Mail oder Marke gibt es schon eine Bewerbung.')
+    expect(brandApplyErrorMessage(400)).toBe('Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.')
   })
 })

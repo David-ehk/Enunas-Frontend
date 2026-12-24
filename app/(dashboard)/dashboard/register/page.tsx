@@ -1,5 +1,7 @@
 'use client'
 
+import { brandApplyErrorMessage } from '@/lib/api/errorCopy'
+import { postalCodeError } from '@/lib/brandSettingsValidation'
 import { useState } from 'react'
 import Link from 'next/link'
 import { brandApi } from '@/lib/api/modules/brandApi'
@@ -45,14 +47,23 @@ export default function RegisterPage() {
     taxNumber: '',
   })
 
+  // Set by the first attempt to send: from then on empty required fields are shown in red.
+  const [markMissing, setMarkMissing] = useState(false)
+
   function set(field: keyof FormState) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(f => ({ ...f, [field]: e.target.value }))
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+    setMarkMissing(true)
+    const missing = e.currentTarget.querySelector<HTMLElement>('input:invalid, select:invalid')
+    if (missing) { missing.focus(); setError('Bitte füllen Sie die rot markierten Felder aus.'); return }
+    if (form.password.length < 8) { setError('Das Passwort braucht mindestens 8 Zeichen.'); return }
+    const postalProblem = postalCodeError(form.addressPostalCode, form.addressCountry)
+    if (postalProblem) { setError(postalProblem); return }
     const vatProblem = vatIdError(form.vatId, form.addressCountry, true)
     if (vatProblem) { setError(vatProblem); return }
     if (!validateIdentity(form.addressCountry)) return
@@ -77,7 +88,7 @@ export default function RegisterPage() {
     } catch (err: unknown) {
       if (err instanceof FetchError) {
         applyServerError(err)
-        setError(err.message || 'Bewerbung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben.')
+        setError(brandApplyErrorMessage(err.status))
       } else {
         setError('Unbekannter Fehler. Bitte erneut versuchen.')
       }
@@ -165,7 +176,7 @@ export default function RegisterPage() {
         </div>
         <div className="h-px bg-[#E8E8E8] mb-8" />
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-7">
+        <form onSubmit={handleSubmit} noValidate className={`space-y-7 ${markMissing ? '[&_input:invalid]:border-[#8B1E3F]! [&_select:invalid]:border-[#8B1E3F]!' : ''}`}>
 
           {/* Zugangsdaten */}
           <div>
