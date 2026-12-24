@@ -11,6 +11,7 @@ import BlurFilterBar from './components/BlurFilterBar'
 import SortDropdown from './components/SortDropdown'
 import CatalogueDropdown from './components/CatalogueDropdown'
 import CategoryNavigation from './components/CategoryNavigation'
+import { readBrowseFilters, writeBrowseFilters } from '@/lib/browseFilterParams'
 import FilterSidebar, { FilterState, CATEGORIES, catMatchesProduct, genderMatchesProduct } from './components/FilterSidebar'
 import { BROWSE_SORTS, resolveSort } from '@/lib/productSorts'
 import { partitionPreview } from '@/lib/preview'
@@ -68,19 +69,14 @@ function BekleidungContent() {
   const [loading, setLoading]           = useState(true)
   // The full products behind the cards, for quick add.
   const [byId, setById]                 = useState(new Map<string, ApiProduct>())
-  const catParam    = searchParams.get('cat')
-  const genderParam = searchParams.get('gender')
+  const [initial] = useState(() => readBrowseFilters(searchParams))
   const [activeCat, setActiveCat] = useState(() =>
-    catParam && CATEGORIES.some(c => c.id === catParam) ? catParam : 'alle'
+    CATEGORIES.some(c => c.id === initial.cat) ? initial.cat : 'alle'
   )
-  const [gender, setGender] = useState<('damen' | 'herren')[]>(() =>
-    genderParam === 'damen' ? ['damen'] : genderParam === 'herren' ? ['herren'] : []
-  )
+  const [gender, setGender] = useState(initial.gender)
   const [filterOpen, setFilterOpen]     = useState(false)
   const [openSections, setOpenSections] = useState<string[]>(['kategorien'])
-  const [filters, setFilters]           = useState<FilterState>({
-    kategorien: [], farben: [], groessen: [], marken: [], sortieren: '', catalogue: '',
-  })
+  const [filters, setFilters]           = useState<FilterState>(initial.filters)
   // '' means "not chosen yet": the list's first sort applies.
   const activeSort = resolveSort(BROWSE_SORTS, filters.sortieren)
 
@@ -91,6 +87,14 @@ function BekleidungContent() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveCat(cat && CATEGORIES.some(c => c.id === cat) ? cat : 'alle')
   }, [searchParams])
+
+  // The choices live in the address too, so going back from a product brings them back.
+  useEffect(() => {
+    const before = window.location.search.slice(1)
+    const query = writeBrowseFilters(before, { cat: activeCat, gender, filters })
+    if (query === new URLSearchParams(before).toString()) return
+    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
+  }, [activeCat, gender, filters])
 
   useEffect(() => {
     // Re-show the loading state whenever the search query changes and we refetch.
