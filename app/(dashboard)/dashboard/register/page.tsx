@@ -55,7 +55,7 @@ export default function RegisterPage() {
     setError(null)
     const vatProblem = vatIdError(form.vatId, form.addressCountry, true)
     if (vatProblem) { setError(vatProblem); return }
-    if (!validateIdentity()) return
+    if (!validateIdentity(form.addressCountry)) return
     setLoading(true)
     try {
       await brandApi.apply({

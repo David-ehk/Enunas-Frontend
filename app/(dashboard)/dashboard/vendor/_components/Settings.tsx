@@ -15,7 +15,7 @@ import { safetyFromBrand, companyAsManufacturer, safetyFieldLabel } from '@/lib/
 import { parseDeliveryDays } from '@/lib/deliveryDate'
 import { isEuCountry, COUNTRIES } from '@/lib/euCountries'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
-import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
+import { vatIdError, postalCodeError, returnAddressError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
 import { useSellerIdentity } from '@/hooks/useSellerIdentity'
 import { SellerIdentityFields } from '../../_shared/SellerIdentityFields'
 
@@ -241,7 +241,7 @@ export default function SettingsTab({
   }
 
   async function saveIdentity() {
-    if (!validateIdentity()) return
+    if (!validateIdentity(brand?.addressCountry ?? 'DE')) return
     setIdentitySaving(true)
     setIdentityError(null)
     try {
@@ -269,7 +269,7 @@ export default function SettingsTab({
   }
 
   async function saveReturnAddress() {
-    const invalid = retPostalCode.trim() ? postalCodeError(retPostalCode, retCountry) : null
+    const invalid = returnAddressError({ street: retStreet, postalCode: retPostalCode, city: retCity, country: retCountry })
     if (invalid) { setRetError(invalid); return }
     setRetSaving(true)
     setRetError(null)

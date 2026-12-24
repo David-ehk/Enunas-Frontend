@@ -58,3 +58,29 @@ describe('brand profile card', () => {
     expect(screen.getByText('login@acme.test')).toBeTruthy()
   })
 })
+
+describe('checks before saving', () => {
+  const complete = { ...initial, returnStreet: 'Weg 1', returnPostalCode: '10115', returnCity: 'Berlin', returnCountry: 'DE', addressCountry: 'DE', sellerType: 'ENTITY' } as ApiBrandPartner
+  const saveIn = (field: HTMLElement) =>
+    fireEvent.click([...field.closest('.p-6')!.querySelectorAll('button')].find(b => b.textContent === 'Speichern')!)
+
+  it('does not save a return address without its postcode', () => {
+    const update = vi.spyOn(brandApi, 'updateMe').mockResolvedValue(complete)
+    render(<SettingsTab brand={complete} onUpdate={() => {}} />)
+    const postcode = screen.getByDisplayValue('10115')
+    fireEvent.change(postcode, { target: { value: '' } })
+    saveIn(postcode)
+    expect(screen.getByText(/^Es fehlt: PLZ\./)).toBeTruthy()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('does not save the register number 12 of a German company', () => {
+    const update = vi.spyOn(brandApi, 'updateMe').mockResolvedValue(complete)
+    render(<SettingsTab brand={complete} onUpdate={() => {}} />)
+    const register = screen.getByLabelText('Handelsregisternummer')
+    fireEvent.change(register, { target: { value: '12' } })
+    saveIn(register)
+    expect(screen.getByText(/z\. B\. HRB 12345/)).toBeTruthy()
+    expect(update).not.toHaveBeenCalled()
+  })
+})

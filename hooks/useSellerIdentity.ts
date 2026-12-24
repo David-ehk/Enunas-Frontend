@@ -17,8 +17,8 @@ export function useSellerIdentity(initial: IdentityForm | (() => IdentityForm)) 
   const [banner, setBanner] = useState(false)
 
   /** Runs client validation, shows its errors; true when the form may be submitted. */
-  function validate(): boolean {
-    const e = identityErrors(identity, new Date().toISOString().slice(0, 10), IDENTITY_REQUIRED)
+  function validate(country: string): boolean {
+    const e = identityErrors(identity, new Date().toISOString().slice(0, 10), IDENTITY_REQUIRED, country)
     setErrs(e)
     setBanner(false)
     return Object.keys(e).length === 0

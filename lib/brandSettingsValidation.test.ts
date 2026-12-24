@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, parseMissingIdentity, splitMissingIdentity, identityErrors, identityPatch, identityServerErrors, EMPTY_IDENTITY, IDENTITY_REQUIRED, parseFreeShippingThreshold } from './brandSettingsValidation'
+import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, parseMissingIdentity, splitMissingIdentity, identityErrors, identityPatch, identityServerErrors, EMPTY_IDENTITY, IDENTITY_REQUIRED, parseFreeShippingThreshold, returnAddressError } from './brandSettingsValidation'
 
 // Brand settings, production E2E run 30 Sep 2026: VAT id "DE12" and return postcode "ABC" were
 // saved (200), and typing a handle the way the field's own placeholder shows ("@marke") got a 400.
@@ -187,5 +187,52 @@ describe('vatIdError with the brand country (ISS-0042)', () => {
     expect(vatIdError('DE123456789', 'FR')).not.toBeNull()
     expect(vatIdError('EL123456789', 'GR')).toBeNull()
     expect(vatIdError('GR123456789', 'GR')).not.toBeNull()
+  })
+})
+
+// Brand portal, live test 24 Dec 2026: register number "12", tax id "34" and a return address
+// without a postcode were saved.
+describe('identityErrors with the brand country', () => {
+  const errs = (businessRegistrationNumber: string, taxIdentificationNumber: string, country: string) =>
+    Object.keys(identityErrors({ sellerType: 'ENTITY', dateOfBirth: '', businessRegistrationNumber, taxIdentificationNumber }, '2026-12-24', false, country))
+
+  it('refuses numbers that cannot be German ones', () => {
+    expect(errs('12', '34', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+    expect(errs('HRB', '1234567890123456', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+  })
+
+  it.each(['HRB 12345', 'hra 1', 'HRB12345 B', 'Amtsgericht Berlin, HRB 12345', 'GnR 77', 'VR 4711'])('accepts the register number %s', brn => {
+    expect(errs(brn, '', 'DE')).toEqual([])
+  })
+
+  it.each(['12345678901', '12 345 678 901', 'DE123456789', 'DE123456789-00001', '12/345/67890', '5133081508159'])('accepts the tax id %s', tin => {
+    expect(errs('', tin, 'DE')).toEqual([])
+  })
+
+  it('only refuses obvious nonsense for other countries', () => {
+    expect(errs('FN 123456a', '12-345/6789', 'AT')).toEqual([])
+    expect(errs('12', '34', 'AT')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+  })
+
+  it('leaves empty optional fields alone', () => {
+    expect(errs('', '', 'DE')).toEqual([])
+  })
+})
+
+describe('returnAddressError', () => {
+  const full = { street: 'Weg 1', postalCode: '10115', city: 'Berlin', country: 'DE' }
+
+  it('accepts a complete address, and none at all (the business address is used then)', () => {
+    expect(returnAddressError(full)).toBeNull()
+    expect(returnAddressError({ street: ' ', postalCode: '', city: '', country: 'DE' })).toBeNull()
+  })
+
+  it('names what is missing in a partly filled address', () => {
+    expect(returnAddressError({ ...full, postalCode: ' ' })).toBe('Es fehlt: PLZ. Fülle die Retourenadresse ganz aus oder lass Straße, PLZ und Ort leer.')
+    expect(returnAddressError({ ...full, street: '', city: '' })).toBe('Es fehlt: Straße, Ort. Fülle die Retourenadresse ganz aus oder lass Straße, PLZ und Ort leer.')
+  })
+
+  it('checks the postcode format', () => {
+    expect(returnAddressError({ ...full, postalCode: 'abc' })).toBe('PLZ: 5 Ziffern.')
   })
 })
