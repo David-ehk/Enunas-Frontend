@@ -14,11 +14,12 @@ import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Penci
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { isProductLive } from '@/lib/product'
+import { productStatusTab, type ProductStatusTab } from '@/lib/adminProductStatus'
 import { matchesProductSearch } from '@/lib/adminProductSearch'
 import { adminProductCover } from '@/lib/adminProductCover'
 import { adminProductSkus, adminProductPrice, adminProductSales, type AdminProductPrice } from '@/lib/adminProductColumns'
 
-type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEACTIVATED' | 'ARCHIVED'
+type Filter = 'all' | ProductStatusTab | 'ARCHIVED'
 type Queue  = 'all' | 'moderation' | 'safety'
 
 const ARCHIVED_STORAGE_KEY = 'enunas_admin_archived'
@@ -321,7 +322,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       if (queue === 'moderation') return !isArch && p.status === 'PENDING'
       if (filter === 'ARCHIVED') return isArch
       if (isArch) return false
-      if (filter !== 'all' && p.status !== filter) return false
+      if (filter !== 'all' && productStatusTab(p.status) !== filter) return false
       if (brandFilter !== 'all' && p.brandName !== brandFilter) return false
       if (catFilter !== 'all') {
         const cats = parseCatalogueCategory(p.catalogueCategory, p.catalogue)
@@ -447,12 +448,14 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
   // Counts exclude archived products — they live under their own tab now.
   const liveProducts = products.filter(p => !archivedIds.has(p.id))
+  const inTab = (tab: ProductStatusTab) => liveProducts.filter(p => productStatusTab(p.status) === tab).length
   const STATUS_FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',         label: 'Alle' },
     { id: 'PENDING',     label: `Ausstehend (${pending})` },
-    { id: 'APPROVED',    label: `Genehmigt (${liveProducts.filter(p => isProductLive(p.status)).length})` },
-    { id: 'REJECTED',    label: `Abgelehnt (${liveProducts.filter(p => p.status === 'REJECTED').length})` },
-    { id: 'DEACTIVATED', label: `Deaktiviert (${liveProducts.filter(p => p.status === 'DEACTIVATED').length})` },
+    { id: 'APPROVED',    label: `Genehmigt (${inTab('APPROVED')})` },
+    { id: 'REJECTED',    label: `Abgelehnt (${inTab('REJECTED')})` },
+    { id: 'SUSPENDED',   label: `Gesperrt (${inTab('SUSPENDED')})` },
+    { id: 'DEACTIVATED', label: `Deaktiviert (${inTab('DEACTIVATED')})` },
     { id: 'ARCHIVED',    label: `Archiviert (${archivedIds.size})` },
   ]
 
