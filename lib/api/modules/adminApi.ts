@@ -9,6 +9,9 @@ function unpage<T>(res: Page<T> | T[]): T[] {
 /** Orders per request, the most the backend sends at once. Newest first. */
 export const ADMIN_ORDERS_PAGE = 100;
 
+/** Customers per request. Oldest first. */
+export const ADMIN_CUSTOMERS_PAGE = 100;
+
 export const adminApi = {
   brands: {
     async getAll(): Promise<AdminBrand[]> {
@@ -81,7 +84,7 @@ export const adminApi = {
 
   customers: {
     async getAll(): Promise<AdminCustomer[]> {
-      return unpage(await fetcher<Page<AdminCustomer> | AdminCustomer[]>('/admin/customers?page=0&size=100'));
+      return unpage(await fetcher<Page<AdminCustomer> | AdminCustomer[]>(`/admin/customers?page=0&size=${ADMIN_CUSTOMERS_PAGE}`));
     },
     async getById(id: string): Promise<AdminCustomer> {
       return fetcher<AdminCustomer>(`/admin/customers/${id}`);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { berlinMonth, type OverviewMonth, type Totals } from '@/lib/business'
-import { countedSales, mayMissOrders, monthsForYear } from '@/lib/platformRevenue'
+import { countedSales, ledgerRanges, mayMissOrders, monthsForYear, salesByBrand } from '@/lib/platformRevenue'
 import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
 import type { ApiOrder } from '@/types/api'
 
@@ -29,6 +29,15 @@ export function usePlatformFigures() {
   const months: Loadable<OverviewMonth[]> = useRequest(() => businessApi.overview(from, to).then(o => o.months))
   const totals: Loadable<Totals> = useRequest(() => businessApi.totals())
   return { months, totals }
+}
+
+/** Sales per brand id since the start, from the ledger like "Gesamtumsatz". */
+export function useBrandSales(): Loadable<Map<string, number>> {
+  return useRequest(async () => {
+    const { start, through } = await businessApi.totals()
+    const parts = await Promise.all(ledgerRanges(start, through).map(r => businessApi.overview(r.from, r.to)))
+    return salesByBrand(parts.flatMap(p => p.months))
+  })
 }
 
 /**

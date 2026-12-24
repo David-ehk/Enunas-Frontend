@@ -446,7 +446,6 @@ export interface ApiOrderShipment {
 // treat it as always undefined when reading real API responses.
 export interface ApiOrder {
   id: string;
-  userId?: string;
   status: OrderStatus | string;
   currency: string;
   items: ApiOrderItem[];
@@ -469,6 +468,7 @@ export interface ApiOrder {
   updatedAt?: string;
   // Backend canonical fields
   orderNumber?: string;
+  /** The buyer's user id (AdminCustomer.userId), not the customer id. */
   buyerId?: string;
   buyerEmail?: string;
   total?: number;
@@ -629,7 +629,6 @@ export interface AdminBrand extends ManufacturerContact, SellerIdentity {
   contactEmail?: string;
   status: BrandStatus;
   productsCount?: number;
-  revenue?: number;
   createdAt?: string;
   iban?: string;
   bankAccountHolder?: string;
@@ -657,6 +656,8 @@ export interface AdminCustomer {
   lastName: string;
   email: string;
   country?: string;
+  /** Paid orders over all time, cancelled ones not counted. */
+  totalOrders: number;
   createdAt?: string;
   status?: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | string;
 }

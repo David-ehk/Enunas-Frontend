@@ -2,7 +2,7 @@ import type { ApiOrder } from '@/types/api'
 import { backendTime } from './backendTime'
 import { isRevenueOrder, itemGross, toCents } from './brandRevenue'
 import { ADMIN_ORDERS_PAGE } from './api/modules/adminApi'
-import { berlinDate, lastMonths, type OverviewMonth } from './business'
+import { berlinDate, lastMonths, type OverviewMonth, type Totals } from './business'
 
 /**
  * What is left of a paid order's total (incl. VAT and shipping) after refunded returns and cancelled items.
@@ -51,6 +51,31 @@ export function monthsForYear(current: string): { from: string; to: string } {
   const january = `${current.slice(0, 4)}-01`
   const previous = lastMonths(current, 2).from
   return { from: previous < january ? previous : january, to: current }
+}
+
+/** The most months GET /admin/business/overview answers at once. */
+const LEDGER_MONTHS = 24
+
+/** All months of the ledger as requests the backend answers, newest first. Empty when there is no data yet. */
+export function ledgerRanges(start: Totals['start'], through: string): { from: string; to: string }[] {
+  const ranges: { from: string; to: string }[] = []
+  let to = through
+  while (start !== null && start <= to) {
+    const { from } = lastMonths(to, LEDGER_MONTHS)
+    ranges.push({ from: from < start ? start : from, to })
+    to = lastMonths(from, 2).from
+  }
+  return ranges
+}
+
+/** Sales per brand id over the given months. A brand without sales is missing. */
+export function salesByBrand(months: OverviewMonth[]): Map<string, number> {
+  const sales = new Map<string, number>()
+  for (const b of months.flatMap(m => m.brands)) {
+    const id = String(b.brandId)
+    sales.set(id, toCents((sales.get(id) ?? 0) + b.sales))
+  }
+  return sales
 }
 
 /** The ledger's months of the current year added up. Starts again at 0 on 1 January, Berlin time. */

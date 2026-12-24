@@ -5,6 +5,9 @@ import { adminApi } from '@/lib/api'
 import type { AdminCustomer, ApiOrder } from '@/types/api'
 import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur, dailyCounts, weekDeltaStr } from './shared'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ADMIN_CUSTOMERS_PAGE } from '@/lib/api/modules/adminApi'
+import { customerSpending, paidOrdersByBuyer, returningBuyers, type CustomerSpending } from '@/lib/customerSpending'
+import { NOT_AVAILABLE } from './PlatformFigures'
 
 type Filter      = 'all' | 'active' | 'suspended' | 'new'
 type SpendFilter = 'all' | 'none' | 'low' | 'mid' | 'high' | 'vip'
@@ -35,8 +38,31 @@ const SORT_OPTIONS = [
   { value: 'name',        label: 'Name A–Z' },
 ]
 
-export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
-  const [customers, setCustomers] = useState<AdminCustomer[]>([])
+function inSpendRange(spending: CustomerSpending, filter: SpendFilter): boolean {
+  if (filter === 'all')  return true
+  if (filter === 'none') return spending.kind === 'none'
+  if (spending.kind !== 'known') return false
+  const { total } = spending
+  switch (filter) {
+    case 'low':  return total < 100
+    case 'mid':  return total >= 100 && total < 500
+    case 'high': return total >= 500 && total < 1000
+    case 'vip':  return total >= 1000
+  }
+}
+
+const countOf = (s: CustomerSpending) => s.kind === 'none' ? 0 : s.count
+
+/** By amount, unknown amounts last in both directions. */
+function bySpending(a: CustomerSpending, b: CustomerSpending, direction: 1 | -1): number {
+  if (a.kind === 'unknown' || b.kind === 'unknown') return Number(a.kind === 'unknown') - Number(b.kind === 'unknown')
+  const amount = (s: typeof a) => s.kind === 'known' ? s.total : 0
+  return direction * (amount(a) - amount(b))
+}
+
+/** `orders` is null when they could not be loaded. */
+export default function Customers({ orders }: { orders: ApiOrder[] | null }) {
+  const [customers, setCustomers] = useState<AdminCustomer[] | null>(null)
   const [loading, setLoading]     = useState(true)
   const [filter, setFilter]           = useState<Filter>('all')
   const [spendFilter, setSpendFilter] = useState<SpendFilter>('all')
@@ -48,48 +74,30 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
   const [nowMs] = useState(() => Date.now())
 
   useEffect(() => {
-    adminApi.customers.getAll().catch(() => []).then(setCustomers).finally(() => setLoading(false))
+    adminApi.customers.getAll().catch(() => null).then(setCustomers).finally(() => setLoading(false))
   }, [])
 
-  const spendMap = useMemo(() => {
-    const m = new Map<string, { total: number; count: number }>()
-    for (const o of orders) {
-      if (!o.userId) continue
-      const prev = m.get(o.userId) ?? { total: 0, count: 0 }
-      m.set(o.userId, { total: prev.total + (o.total ?? o.totalAmount ?? 0), count: prev.count + 1 })
-    }
-    return m
-  }, [orders])
-
-  function getSpend(c: AdminCustomer) {
-    return spendMap.get(c.id ?? '') ?? spendMap.get(c.userId ?? '') ?? { total: 0, count: 0 }
-  }
+  const rows = useMemo(() => {
+    const paid = paidOrdersByBuyer(orders ?? [])
+    return (customers ?? []).map(customer => ({ customer, spending: customerSpending(customer, paid) }))
+  }, [customers, orders])
 
   const visible = useMemo(() => {
     const q = search.toLowerCase()
     const cutoff7d = new Date(nowMs - 7 * 86400000)
-    const filtered = customers.filter(c => {
+    const filtered = rows.filter(({ customer: c, spending }) => {
       const matchSearch = !q || c.email.toLowerCase().includes(q) || c.firstName?.toLowerCase().includes(q) || c.lastName?.toLowerCase().includes(q)
       if (!matchSearch) return false
       if (filter === 'active')    return c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED'
       if (filter === 'suspended') return c.status === 'SUSPENDED'
       if (filter === 'new')       return c.createdAt ? new Date(c.createdAt) > cutoff7d : false
-      const spend = (spendMap.get(c.id ?? '') ?? spendMap.get(c.userId ?? ''))?.total ?? 0
-      if (spendFilter === 'none') return spend === 0
-      if (spendFilter === 'low')  return spend > 0 && spend < 100
-      if (spendFilter === 'mid')  return spend >= 100 && spend < 500
-      if (spendFilter === 'high') return spend >= 500 && spend < 1000
-      if (spendFilter === 'vip')  return spend >= 1000
-      return true
+      return inSpendRange(spending, spendFilter)
     })
-    return [...filtered].sort((a, b) => {
-      const sa = (spendMap.get(a.id ?? '') ?? spendMap.get(a.userId ?? ''))?.total ?? 0
-      const sb = (spendMap.get(b.id ?? '') ?? spendMap.get(b.userId ?? ''))?.total ?? 0
-      const oa = (spendMap.get(a.id ?? '') ?? spendMap.get(a.userId ?? ''))?.count ?? 0
-      const ob = (spendMap.get(b.id ?? '') ?? spendMap.get(b.userId ?? ''))?.count ?? 0
-      if (sortBy === 'spend_desc')  return sb - sa
-      if (sortBy === 'spend_asc')   return sa - sb
-      if (sortBy === 'orders_desc') return ob - oa
+    return [...filtered].sort((x, y) => {
+      if (sortBy === 'spend_desc')  return bySpending(x.spending, y.spending, -1)
+      if (sortBy === 'spend_asc')   return bySpending(x.spending, y.spending, 1)
+      if (sortBy === 'orders_desc') return countOf(y.spending) - countOf(x.spending)
+      const a = x.customer, b = y.customer
       if (sortBy === 'oldest')      return new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime()
       if (sortBy === 'name') {
         const na = [a.firstName, a.lastName].filter(Boolean).join(' ')
@@ -98,9 +106,10 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
       }
       return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
     })
-  }, [customers, search, filter, spendFilter, sortBy, spendMap, nowMs])
+  }, [rows, search, filter, spendFilter, sortBy, nowMs])
 
   const kpiData = useMemo(() => {
+    if (!customers) return null
     const now = new Date()
     const y = now.getFullYear(), m = now.getMonth()
     const prevY = m === 0 ? y - 1 : y
@@ -114,35 +123,34 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
     const newMTD  = customers.filter(c => inMonth(c.createdAt)).length
     const newPrev = customers.filter(c => inMonth(c.createdAt, prevY, prevM)).length
 
-    // Avg LTV: total revenue per buying customer
-    const revenueMap = new Map<string, number>()
-    orders.forEach(o => { if (o.userId) revenueMap.set(o.userId, (revenueMap.get(o.userId) ?? 0) + (o.total ?? o.totalAmount ?? 0)) })
-    const buyingCount = revenueMap.size
-    const totalRev = Array.from(revenueMap.values()).reduce((s, v) => s + v, 0)
-    const avgLTV = buyingCount > 0 ? totalRev / buyingCount : 0
-
-    // 30-day retention: buyers in prev 30d who also bought in latest 30d
-    const ts = nowMs
-    const d30 = 30 * 86400000
-    const buyersNow  = new Set(orders.filter(o => ts - new Date(o.createdAt).getTime() < d30).map(o => o.userId).filter(Boolean))
-    const buyersPrev = new Set(orders.filter(o => { const t = ts - new Date(o.createdAt).getTime(); return t >= d30 && t < d30 * 2 }).map(o => o.userId).filter(Boolean))
-    const returned   = [...buyersPrev].filter(id => buyersThisSet(id, buyersNow)).length
-    function buyersThisSet(id: string | undefined, set: Set<string | undefined>): boolean { return !!id && set.has(id) }
-    const retentionRate = buyersPrev.size > 0 ? Math.round((returned / buyersPrev.size) * 100) : 0
+    const buyers = rows.filter(r => r.spending.kind !== 'none')
+    const known  = rows.flatMap(r => r.spending.kind === 'known' ? [r.spending.total] : [])
+    const complete = known.length === buyers.length && customers.length < ADMIN_CUSTOMERS_PAGE
 
     const customerSpark = dailyCounts(customers.filter(c => !!c.createdAt) as { createdAt: string }[])
 
     return {
       total: customers.length,
+      active: customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length,
       newMTD,
       newDelta: weekDeltaStr(newMTD, newPrev),
-      avgLTV,
-      buyingCount,
-      retentionRate,
-      retentionBase: buyersPrev.size,
+      buyingCount: buyers.length,
+      avgLTV: complete ? known.reduce((sum, v) => sum + v, 0) / buyers.length : null,
       customerSpark,
     }
-  }, [customers, orders, nowMs])
+  }, [customers, rows])
+
+  const retention = useMemo(() => orders && returningBuyers(orders, nowMs), [orders, nowMs])
+
+  function ltvText(): string {
+    if (kpiData?.buyingCount === 0) return '—'
+    return kpiData?.avgLTV == null ? NOT_AVAILABLE : `€ ${Math.round(kpiData.avgLTV).toLocaleString('de-DE')}`
+  }
+
+  function retentionText(): string {
+    if (!retention) return NOT_AVAILABLE
+    return retention.before > 0 ? `${Math.round((retention.returned / retention.before) * 100)}%` : '—'
+  }
 
   return (
     <div className="space-y-5">
@@ -155,26 +163,26 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
       <KPIGrid>
         <KPICell
           label="Kunden gesamt"
-          value={kpiData.total}
-          sub={`${customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length} aktiv`}
-          spark={kpiData.customerSpark}
+          value={loading ? '…' : kpiData?.total ?? NOT_AVAILABLE}
+          sub={kpiData ? `${kpiData.active} aktiv` : undefined}
+          spark={kpiData?.customerSpark}
         />
         <KPICell accent
           label="Neu (MTD)"
-          value={kpiData.newMTD}
+          value={loading ? '…' : kpiData?.newMTD ?? NOT_AVAILABLE}
           sub="Neukunden diesen Monat"
-          delta={kpiData.newDelta}
+          delta={kpiData?.newDelta}
           period="vs. Vormonat"
         />
         <KPICell
           label="Ø LTV"
-          value={kpiData.buyingCount > 0 ? `€ ${Math.round(kpiData.avgLTV).toLocaleString('de-DE')}` : '—'}
-          sub={`${kpiData.buyingCount} Käufer mit Bestellungen`}
+          value={loading ? '…' : ltvText()}
+          sub={kpiData ? `${kpiData.buyingCount} Käufer mit Bestellungen` : undefined}
         />
         <KPICell
           label="30d-Retention"
-          value={kpiData.retentionBase > 0 ? `${kpiData.retentionRate}%` : '—'}
-          sub={kpiData.retentionBase > 0 ? `${kpiData.retentionBase} Käufer im Vormonat` : 'Noch keine Daten'}
+          value={retentionText()}
+          sub={retention ? (retention.before > 0 ? `${retention.before} Käufer im Vormonat` : 'Noch keine Daten') : undefined}
         />
       </KPIGrid>
 
@@ -196,7 +204,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
       </div>
 
       <SectionCard title="Kunden" count={visible.length}>
-        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Kunden gefunden." /> : (
+        {loading ? <Loader /> : !customers ? <EmptyState message="Kunden konnten nicht geladen werden." /> : visible.length === 0 ? <EmptyState message="Keine Kunden gefunden." /> : (
           <table className="w-full">
             <thead>
               <tr>
@@ -211,7 +219,7 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
               </tr>
             </thead>
             <tbody>
-              {visible.map(c => (
+              {visible.map(({ customer: c, spending }) => (
                 <React.Fragment key={c.id}>
                   <TableRow>
                     <TD className="font-mono text-[12px] text-[#6B6B6B]">
@@ -223,16 +231,12 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                     <TD className="text-[#6B6B6B]">{c.email}</TD>
                     <TD className="text-[#6B6B6B]">{c.country || '—'}</TD>
                     <TD>
-                      {(() => {
-                        const s = getSpend(c)
-                        if (s.count === 0) return <span className="text-[12px] text-[#767676]">—</span>
-                        return (
-                          <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <span className="text-[13px] font-medium text-[#0A0A0A]">{fmtEur(s.total)}</span>
-                            <span className="text-[12px] text-[#6B6B6B] ml-1">{s.count}×</span>
-                          </div>
-                        )
-                      })()}
+                      {spending.kind === 'none' ? <span className="text-[12px] text-[#767676]">—</span> : (
+                        <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                          <span className="text-[13px] font-medium text-[#0A0A0A]">{spending.kind === 'known' ? fmtEur(spending.total) : NOT_AVAILABLE}</span>
+                          <span className="text-[12px] text-[#6B6B6B] ml-1">{spending.count}×</span>
+                        </div>
+                      )}
                     </TD>
                     <TD className="text-[#6B6B6B]">{c.createdAt ? fmt(c.createdAt) : '—'}</TD>
                     <TD>
@@ -269,34 +273,29 @@ export default function Customers({ orders = [] }: { orders?: ApiOrder[] }) {
                           </div>
                           <div className="col-span-3 pt-3 border-t border-[#EBEBEB]">
                             <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Bestellhistorie / Lifetime Value</p>
-                            {(() => {
-                              const cOrders = orders.filter(o => o.userId === (c.id || c.userId) || o.userId === c.userId)
-                              if (cOrders.length === 0) return (
-                                <p className="text-[12px] text-[#6B6B6B]">Noch keine Bestellungen</p>
-                              )
-                              const ltv = cOrders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-                              return (
-                                <div className="flex items-center gap-5">
-                                  <div>
-                                    <span className="text-[18px] font-semibold text-[#0A0A0A]"
-                                      style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                      {cOrders.length}
-                                    </span>
-                                    <span className="text-[12px] text-[#6B6B6B] ml-1.5">
-                                      Bestellung{cOrders.length !== 1 ? 'en' : ''}
-                                    </span>
-                                  </div>
-                                  <div className="w-px h-6 bg-[#E8E8E8]" />
-                                  <div>
-                                    <span className="text-[18px] font-semibold text-[#0A0A0A]"
-                                      style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                                      {fmtEur(ltv)}
-                                    </span>
-                                    <span className="text-[12px] text-[#6B6B6B] ml-1.5">Lifetime Value</span>
-                                  </div>
+                            {spending.kind === 'none' ? (
+                              <p className="text-[12px] text-[#6B6B6B]">Noch keine bezahlten Bestellungen</p>
+                            ) : (
+                              <div className="flex items-center gap-5">
+                                <div>
+                                  <span className="text-[18px] font-semibold text-[#0A0A0A]"
+                                    style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                                    {spending.count}
+                                  </span>
+                                  <span className="text-[12px] text-[#6B6B6B] ml-1.5">
+                                    Bestellung{spending.count !== 1 ? 'en' : ''}
+                                  </span>
                                 </div>
-                              )
-                            })()}
+                                <div className="w-px h-6 bg-[#E8E8E8]" />
+                                <div>
+                                  <span className="text-[18px] font-semibold text-[#0A0A0A]"
+                                    style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                                    {spending.kind === 'known' ? fmtEur(spending.total) : NOT_AVAILABLE}
+                                  </span>
+                                  <span className="text-[12px] text-[#6B6B6B] ml-1.5">Lifetime Value</span>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>

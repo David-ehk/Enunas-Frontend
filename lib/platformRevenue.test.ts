@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { saleAmount, countedSales, berlinDayOf, lastBerlinDays, mayMissOrders, monthsForYear, yearToDate } from './platformRevenue'
+import { saleAmount, countedSales, berlinDayOf, lastBerlinDays, ledgerRanges, mayMissOrders, monthsForYear, yearToDate } from './platformRevenue'
 import { berlinMonth, type OverviewMonth } from './business'
 import type { ApiOrder } from '@/types/api'
 
@@ -85,5 +85,16 @@ describe('the current year', () => {
     expect(berlinDayOf('2026-12-31T22:30:00')).toBe('2026-12-31')
     expect(berlinDayOf('2026-12-31T23:30:00')).toBe('2027-01-01')
     expect(berlinDayOf('2026-12-31T23:30:00Z')).toBe('2027-01-01')
+  })
+})
+
+describe('ledgerRanges', () => {
+  it('splits a long time into requests of at most 24 months, the most the backend answers', () => {
+    expect(ledgerRanges('2026-10', '2026-12')).toEqual([{ from: '2026-10', to: '2026-12' }])
+    expect(ledgerRanges('2024-11', '2026-12')).toEqual([{ from: '2025-01', to: '2026-12' }, { from: '2024-11', to: '2024-12' }])
+  })
+  it('is empty when nothing was sold yet', () => {
+    expect(ledgerRanges(null, '2026-12')).toEqual([])
+    expect(ledgerRanges('2027-01', '2026-12')).toEqual([])
   })
 })

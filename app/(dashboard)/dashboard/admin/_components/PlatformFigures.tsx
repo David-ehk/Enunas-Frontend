@@ -8,10 +8,10 @@ import type { Loadable } from './usePlatformFigures'
 
 const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
 
-const NOT_AVAILABLE = 'nicht verfügbar'
+export const NOT_AVAILABLE = 'nicht verfügbar'
 
 /** A backend amount as text. A failed request is never shown as 0,00 €. */
-function amountText<T>(source: Loadable<T>, pick: (data: T) => number | undefined): string {
+export function amountText<T>(source: Loadable<T>, pick: (data: T) => number | undefined): string {
   if (source.kind === 'loading') return '…'
   const amount = source.kind === 'ready' ? pick(source.data) : undefined
   return amount === undefined ? NOT_AVAILABLE : fmtEur(amount)

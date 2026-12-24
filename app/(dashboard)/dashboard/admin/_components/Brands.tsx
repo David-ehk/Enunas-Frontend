@@ -10,6 +10,8 @@ import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile
 import { FLabel, FInput } from './brandFormFields'
 import BrandStammdatenEditor from './BrandStammdatenEditor'
 import BrandIdentityRows from './BrandIdentityRows'
+import { amountText } from './PlatformFigures'
+import { useBrandSales } from './usePlatformFigures'
 import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
@@ -451,6 +453,7 @@ export default function Brands() {
   const [ordersCache, setOrdersCache]     = useState<ApiOrder[] | null>(null)
   const [payoutsCache, setPayoutsCache]   = useState<AdminPayout[] | null>(null)
   const [panelLoading, setPanelLoading]   = useState(false)
+  const brandSales = useBrandSales()
 
   useEffect(() => {
     Promise.all([
@@ -681,7 +684,7 @@ export default function Brands() {
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
                       <TD><StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
                       <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
-                      <TD className="font-medium text-[#0A0A0A]">{brand.revenue != null ? fmtEur(brand.revenue) : '—'}</TD>
+                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandSales, sales => sales.get(String(brand.id)) ?? 0)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
                       <TD>
                         <div className="flex items-center gap-1.5 flex-wrap">
