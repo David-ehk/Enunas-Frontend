@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { adminApi } from '@/lib/api'
 import type { AdminBrand } from '@/types/api'
 import { parseFreeShippingThreshold } from '@/lib/brandSettingsValidation'
+import { EURO_INPUT_ERROR, parseEuroInput } from '@/lib/euroInput'
 import { fmtEur } from './shared'
 import { FLabel, FInput } from './brandFormFields'
 
@@ -33,9 +34,9 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
     const costRaw = draft.shippingCost.trim()
     // Blank is a deliberate choice — it unsets the override and falls back to the platform
     // default — not an error, and not the same as "0" (explicit free shipping).
-    const shippingCost = costRaw === '' ? null : Number(costRaw)
-    if (shippingCost != null && (!Number.isFinite(shippingCost) || shippingCost < 0)) {
-      setError('Versandkosten dürfen nicht negativ sein.')
+    const shippingCost = costRaw === '' ? null : parseEuroInput(costRaw)
+    if (costRaw !== '' && shippingCost === null) {
+      setError(`Versandkosten: ${EURO_INPUT_ERROR}`)
       return
     }
 

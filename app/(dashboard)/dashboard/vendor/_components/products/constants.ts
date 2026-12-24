@@ -133,6 +133,11 @@ export function round2(v: number): number {
   return Math.round(Number((v * 100).toFixed(4))) / 100
 }
 
+/** A typed amount as the customer pays it: NET gets 19 % VAT on top. */
+export function toGross(amount: number, mode: PriceInputMode): number {
+  return mode === 'NET' ? round2(amount * 1.19) : amount
+}
+
 export const PRICE_MODE_CONFIG: Record<PriceInputMode, {
   priceLabel: string
   priceHint: string

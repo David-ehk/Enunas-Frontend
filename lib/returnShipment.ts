@@ -1,4 +1,5 @@
 import type { ApiOrder, RefundPreview, ReturnSummary } from '@/types/api'
+import { parseEuroInput } from '@/lib/euroInput'
 
 /**
  * The customer's own return parcel: carrier + tracking number, and for faulty goods the postage
@@ -29,11 +30,6 @@ export function customerCanEditShipment(r: Pick<ReturnSummary, 'status' | 'refun
   return (r.status === 'REQUESTED' || r.status === 'APPROVED') && !r.refundState
 }
 
-function parseEuro(input: string): number {
-  const s = input.trim().replace(/\s|€/g, '').replace(',', '.')
-  return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN
-}
-
 export function buildReturnShipment(input: {
   carrier: string
   trackingNumber: string
@@ -48,8 +44,8 @@ export function buildReturnShipment(input: {
 
   const dto: ReturnShipmentDto = { carrier, trackingNumber }
   if (isPostageReimbursable(input.reason) && input.postageCost.trim()) {
-    const amount = parseEuro(input.postageCost)
-    if (!(amount > 0)) return { ok: false, error: 'Bitte gib die Versandkosten als Betrag ein, z. B. 5,49.' }
+    const amount = parseEuroInput(input.postageCost)
+    if (!amount) return { ok: false, error: 'Bitte gib die Versandkosten als Betrag ein, z. B. 5,49.' }
     if (amount > MAX_POSTAGE_EUR) return { ok: false, error: 'Die Versandkosten wirken zu hoch — bitte prüfen.' }
     dto.postageCost = amount
   }

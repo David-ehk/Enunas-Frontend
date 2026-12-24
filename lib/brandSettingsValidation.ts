@@ -1,5 +1,6 @@
 import { namesAfter } from '@/lib/api/serverMessages'
 import { isEuCountry } from '@/lib/euCountries'
+import { parseEuroInput } from '@/lib/euroInput'
 
 /** The stored form of a VAT id: no whitespace, upper case. */
 export function normalizeVatId(value: string): string {
@@ -115,9 +116,8 @@ export function identityServerErrors(serverMessage: string): { fieldErrors: Part
 
 // Blank = no free-shipping threshold (null). Anything below 0.01 is invalid: 0 would mean "always free".
 export function parseFreeShippingThreshold(raw: string): { ok: true; value: number | null } | { ok: false } {
-  const cleaned = raw.trim().replace(',', '.')
-  if (cleaned === '') return { ok: true, value: null }
-  const value = Number(cleaned)
-  if (!Number.isFinite(value) || value < 0.01) return { ok: false }
+  if (raw.trim() === '') return { ok: true, value: null }
+  const value = parseEuroInput(raw)
+  if (value === null || value < 0.01) return { ok: false }
   return { ok: true, value }
 }

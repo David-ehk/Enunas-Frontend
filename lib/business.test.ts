@@ -34,6 +34,12 @@ describe('parseAmount', () => {
     expect(parseAmount('-20')).toBe(-20)
   })
 
+  it('reads a lone thousands dot as thousands and refuses an ambiguous comma', () => {
+    expect(parseAmount('1.299')).toBe(1299)
+    expect(parseAmount('-1.299')).toBe(-1299)
+    expect(parseAmount('1,299')).toBeNull()
+  })
+
   it('returns null for empty or invalid input', () => {
     expect(parseAmount('')).toBeNull()
     expect(parseAmount('abc')).toBeNull()
