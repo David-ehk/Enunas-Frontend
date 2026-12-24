@@ -1,3 +1,4 @@
+import { formatEuro } from '@/lib/format'
 import React from 'react'
 import { Product } from '@/lib/product'
 import { generateSlug } from '@/lib/product'
@@ -35,7 +36,7 @@ function StyleSuggestions({ currentProduct, suggestions, excludeIds }: StyleSugg
               imgURL={p.images[0]}
               brandName={p.brand}
               productName={p.name}
-              price={`${p.price}€`}
+              price={formatEuro(p.price)}
               href={`/bekleidung/${generateSlug(p.brand)}/${p.slug}`}
               colours={p.colors.map(c => ({ hex: c.hex, name: c.name }))}
               createdAt={new Date()}

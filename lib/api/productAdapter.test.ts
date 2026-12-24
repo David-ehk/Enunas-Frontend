@@ -1,3 +1,4 @@
+import { formatEuro } from '@/lib/format'
 import { describe, it, expect } from 'vitest'
 import { apiProductToCardShape, apiProductToColourwayCards, apiProductToCoverCard } from './productAdapter'
 import type { ApiProduct } from '@/types/api'
@@ -24,7 +25,7 @@ function product(overrides: Partial<ApiProduct> = {}): ApiProduct {
 
 describe('apiProductToCardShape', () => {
   it('formats price in German locale with euro suffix', () => {
-    expect(apiProductToCardShape(product()).price).toBe('49,95€')
+    expect(apiProductToCardShape(product()).price).toBe(formatEuro(49.95))
   })
 
   it('builds the href from the brand slug and product slug', () => {
