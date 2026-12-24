@@ -684,8 +684,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             <EyeOff className="w-4 h-4" />
                           </button>
                         )}
-                        {/* Reactivate (hidden products) */}
-                        {!isArch && (p.status === 'HIDDEN' || p.status === 'DEACTIVATED') && (
+                        {/* Reactivate a product an admin hid; one the brand took off itself is the brand's to put back */}
+                        {!isArch && productStatusTab(p.status) === 'SUSPENDED' && (
                           <button
                             onClick={() => act(p.id, 'approve')} disabled={acting === p.id}
                             className="p-1.5 rounded-lg text-[#1A5A3C] hover:bg-[#1A5A3C]/6 transition-all duration-200 disabled:opacity-40"
