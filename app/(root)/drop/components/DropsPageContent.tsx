@@ -109,7 +109,7 @@ function DropCard({ drop, tick, onClick }: { drop: Drop; tick: number; onClick: 
         </p>
 
         <h3 style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: 28, fontWeight: 300, fontStyle: 'italic',
           color: drop.status === 'closed' ? 'rgba(245,245,240,0.2)' : '#F5F5F0',
           margin: '0 0 5px', lineHeight: 1.05, whiteSpace: 'pre-line',
@@ -120,7 +120,7 @@ function DropCard({ drop, tick, onClick }: { drop: Drop; tick: number; onClick: 
         </p>
 
         {cd && drop.status === 'soon' && (
-          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 15, fontWeight: 300, color: 'rgba(245,245,240,0.5)', margin: 0, letterSpacing: '0.02em' }}>
+          <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: 15, fontWeight: 300, color: 'rgba(245,245,240,0.5)', margin: 0, letterSpacing: '0.02em' }}>
             In {pad(cd.d)}d {pad(cd.h)}h {pad(cd.m)}m
           </p>
         )}
@@ -219,7 +219,7 @@ function DropPanel({ open, drop, onClose }: { open: boolean; drop: Drop | null; 
                 <p style={{ fontSize: 8, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'rgba(245,245,240,0.3)', margin: '0 0 5px' }}>
                   Drop {drop.num}
                 </p>
-                <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 300, fontStyle: 'italic', color: '#F5F5F0' }}>
+                <span style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: 24, fontWeight: 300, fontStyle: 'italic', color: '#F5F5F0' }}>
                   {drop.titleFlat}
                 </span>
               </div>
@@ -280,7 +280,7 @@ function DropPanel({ open, drop, onClose }: { open: boolean; drop: Drop | null; 
                       <img src={item.img} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.7)' }} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, fontWeight: 400, color: '#F5F5F0', margin: '0 0 3px', letterSpacing: '0.01em' }}>
+                      <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: 17, fontWeight: 400, color: '#F5F5F0', margin: '0 0 3px', letterSpacing: '0.01em' }}>
                         {item.name}
                       </p>
                       <p style={{ fontSize: 11, color: 'rgba(245,245,240,0.38)', margin: 0, letterSpacing: '0.04em' }}>{item.price}</p>
@@ -318,7 +318,7 @@ function DropPanel({ open, drop, onClose }: { open: boolean; drop: Drop | null; 
                   </div>
                   <button style={{
                     width: '100%', background: '#F5F5F0', color: '#080808', border: 'none', cursor: 'pointer',
-                    fontFamily: "'League Spartan', sans-serif",
+                    fontFamily: 'var(--font-league-spartan)',
                     fontSize: 11, letterSpacing: '0.24em', textTransform: 'uppercase', padding: '18px 0',
                   }}>Access Drop</button>
                 </>
@@ -332,7 +332,7 @@ function DropPanel({ open, drop, onClose }: { open: boolean; drop: Drop | null; 
                   <button style={{
                     width: '100%', background: 'transparent', color: 'rgba(245,245,240,0.55)',
                     border: '1px solid rgba(255,255,255,0.14)', cursor: 'pointer',
-                    fontFamily: "'League Spartan', sans-serif",
+                    fontFamily: 'var(--font-league-spartan)',
                     fontSize: 11, letterSpacing: '0.24em', textTransform: 'uppercase', padding: '18px 0',
                     transition: 'border-color 200ms, color 200ms',
                   }}>Notify Me</button>
@@ -443,7 +443,7 @@ export default function DropsPageContent() {
   })
 
   return (
-    <div style={{ background: '#080808', color: '#F5F5F0', fontFamily: "'League Spartan', sans-serif", minHeight: '100vh' }}>
+    <div style={{ background: '#080808', color: '#F5F5F0', fontFamily: 'var(--font-league-spartan)', minHeight: '100vh' }}>
 
       {/* ══════════════════════ HERO ══════════════════════ */}
       <section style={{ position: 'relative', height: 640, overflow: 'hidden' }}>
@@ -471,7 +471,7 @@ export default function DropsPageContent() {
           <p style={{ ...lbl(0.4), marginBottom: 22, letterSpacing: '0.36em' }}>Drop {DROPS[0].num}</p>
 
           <h1 style={{
-            fontFamily: "'Cormorant Garamond', serif",
+            fontFamily: 'var(--font-Cormorant-Garamond)',
             fontSize: 'clamp(2.75rem, 11vw, 6rem)', fontWeight: 300, fontStyle: 'italic',
             lineHeight: 0.92, letterSpacing: '-0.01em',
             color: '#F5F5F0', margin: '0 0 22px', whiteSpace: 'pre-line',
@@ -504,7 +504,7 @@ export default function DropsPageContent() {
                   <React.Fragment key={u}>
                     {i > 0 && <span style={{ color: 'rgba(245,245,240,0.18)', fontSize: 22, fontWeight: 100 }}>:</span>}
                     <span style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, fontWeight: 300, color: '#F5F5F0', lineHeight: 1 }}>
+                      <span style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: 32, fontWeight: 300, color: '#F5F5F0', lineHeight: 1 }}>
                         {pad(val)}
                       </span>
                       <span style={{ ...lbl(0.3), fontSize: 8 }}>{u}</span>
@@ -521,7 +521,7 @@ export default function DropsPageContent() {
               onClick={() => { setActiveDrop(DROPS[0]); setPanelOpen(true) }}
               style={{
                 background: '#F5F5F0', color: '#080808', border: 'none', cursor: 'pointer',
-                fontFamily: "'League Spartan', sans-serif",
+                fontFamily: 'var(--font-league-spartan)',
                 fontSize: 11, letterSpacing: '0.24em', textTransform: 'uppercase',
                 padding: '17px 40px', transition: 'opacity 200ms',
               }}

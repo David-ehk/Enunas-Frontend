@@ -167,12 +167,12 @@ export default function KategorieAuswahl() {
 
         {/* Top bar */}
         <div style={{ padding: '12px 20px 10px', borderBottom: '1px solid #ECECEA', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontFamily: "'League Spartan', sans-serif", fontSize: '9px', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#9B9B9B' }}>
+          <span style={{ fontFamily: 'var(--font-league-spartan)', fontSize: '9px', letterSpacing: '0.26em', textTransform: 'uppercase', color: '#9B9B9B' }}>
             Catalogue
           </span>
           <Link
             href="/catalogue"
-            style={{ display: 'flex', alignItems: 'center', gap: '4px', fontFamily: "'League Spartan', sans-serif", fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#0A0A0A', textDecoration: 'none' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '4px', fontFamily: 'var(--font-league-spartan)', fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#0A0A0A', textDecoration: 'none' }}
           >
             Alle ansehen <ArrowRightSm />
           </Link>
@@ -212,7 +212,7 @@ export default function KategorieAuswahl() {
               transition: 'background 300ms ease, box-shadow 300ms ease',
             }}
           >
-            <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '26px', fontWeight: 300, fontStyle: 'normal', color: '#0A0A0A', letterSpacing: '0.01em' }}>
+            <span style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '26px', fontWeight: 300, fontStyle: 'normal', color: '#0A0A0A', letterSpacing: '0.01em' }}>
               {current.name}
             </span>
           </span>
@@ -289,7 +289,7 @@ export default function KategorieAuswahl() {
                   {/* Inactive: name label */}
                   {!isCenter && (
                     <div style={{ position: 'absolute', bottom: '8px', left: 0, right: 0, textAlign: 'center' }}>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '11px', fontWeight: 300, fontStyle: 'italic', color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
+                      <span style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '11px', fontWeight: 300, fontStyle: 'italic', color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
                         {cat.name}
                       </span>
                     </div>

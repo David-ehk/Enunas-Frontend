@@ -34,7 +34,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
         pointerEvents: 'none',
       }}>
         <span style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: 'min(60vw, 820px)',
           fontWeight: 300,
           color: 'rgba(255,255,255,0.05)',
@@ -88,7 +88,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
 
         {/* Eyebrow */}
         <p style={{
-          fontFamily: "'League Spartan', sans-serif",
+          fontFamily: 'var(--font-league-spartan)',
           fontSize: 10,
           letterSpacing: '0.44em',
           textTransform: 'uppercase',
@@ -101,7 +101,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
 
         {/* Main title */}
         <h1 style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontSize: 'clamp(48px, 9vw, 108px)',
           fontWeight: 300,
           letterSpacing: '-0.01em',
@@ -114,7 +114,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
 
         {/* Tagline — the only per-brand "descriptive text" available today */}
         <p style={{
-          fontFamily: "'Cormorant Garamond', serif",
+          fontFamily: 'var(--font-Cormorant-Garamond)',
           fontStyle: 'italic',
           fontSize: 'clamp(15px, 1.4vw, 18px)',
           fontWeight: 400,
@@ -130,7 +130,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span style={{ display: 'block', height: 1, width: 36, background: 'rgba(255,255,255,0.22)' }} />
           <span style={{
-            fontFamily: "'League Spartan', sans-serif",
+            fontFamily: 'var(--font-league-spartan)',
             fontSize: 10,
             letterSpacing: '0.26em',
             textTransform: 'uppercase',

@@ -74,7 +74,7 @@ export default function CatalogueDropdown({
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          fontFamily: "'League Spartan', sans-serif",
+          fontFamily: 'var(--font-league-spartan)',
           fontSize: 10,
           letterSpacing: '0.18em',
           textTransform: 'uppercase',

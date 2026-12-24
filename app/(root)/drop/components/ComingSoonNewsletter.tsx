@@ -37,7 +37,7 @@ export default function ComingSoonNewsletter() {
   })
 
   return (
-    <div style={{ background: '#080808', color: '#F5F5F0', fontFamily: "'League Spartan', sans-serif", minHeight: '100vh' }}>
+    <div style={{ background: '#080808', color: '#F5F5F0', fontFamily: 'var(--font-league-spartan)', minHeight: '100vh' }}>
       <section style={{ position: 'relative', minHeight: '100vh', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
         <video
           ref={videoRef}
@@ -64,7 +64,7 @@ export default function ComingSoonNewsletter() {
           <p style={{ ...lbl(0.4), marginBottom: 22, letterSpacing: '0.36em' }}>Enunas Drops</p>
 
           <h1 style={{
-            fontFamily: "'Cormorant Garamond', serif",
+            fontFamily: 'var(--font-Cormorant-Garamond)',
             fontSize: 'clamp(2.5rem, 9vw, 5rem)', fontWeight: 300, fontStyle: 'italic',
             lineHeight: 0.95, letterSpacing: '-0.01em',
             color: '#F5F5F0', margin: '0 0 22px', whiteSpace: 'pre-line',

@@ -67,6 +67,54 @@
   --duration-1200: 1200ms;
 }
 
+/* Stand-ins shown until the brand fonts arrive: fonts the device already has, scaled so that
+   German text takes the same width and line height. layout.tsx lists them after each brand font.
+   Android has neither Times nor Arial. Next.js makes the Arial one for League Spartan itself. */
+@font-face {
+  font-family: 'Cormorant Stand-in';
+  font-style: normal;
+  src: local('Times New Roman');
+  size-adjust: 97%;
+  ascent-override: 95.3%;
+  descent-override: 29.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Stand-in';
+  font-style: italic;
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT');
+  size-adjust: 88%;
+  ascent-override: 105.0%;
+  descent-override: 32.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Stand-in Android';
+  font-style: normal;
+  src: local('Noto Serif'), local('NotoSerif');
+  size-adjust: 82%;
+  ascent-override: 112.7%;
+  descent-override: 35.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Stand-in Android';
+  font-style: italic;
+  src: local('Noto Serif Italic'), local('NotoSerif-Italic');
+  size-adjust: 77%;
+  ascent-override: 120.0%;
+  descent-override: 37.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'League Stand-in Android';
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 92%;
+  ascent-override: 76.1%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+
 /* ── Font utilities ───────────────────────────────────────────
    Defined here so they always take effect regardless of whether
    Tailwind scans the usage sites.                              */
@@ -201,13 +249,7 @@ main {
   --text-5xl: clamp(3rem, 2rem + 5vw, 4.5rem);
   --text-hero: clamp(3.5rem, 2.5rem + 7.5vw, 7rem);
 
-
-  /* Display/Headlines - Bold, Modern */
-  --font-league-spartan: 'League Spartan', sans-serif;
-  
-  /* Body/Elegant Text - Sophisticated Serif */
-  --font-Cormorant-Garamond: 'Cormorant Garamond', serif;
-
+  /* --font-league-spartan and --font-Cormorant-Garamond are set by next/font in layout.tsx. */
 }
 
 /* ============================================
@@ -521,7 +563,7 @@ main {
   padding: 0 28px 0 20px;
   background: #FFFFFF;
   border-bottom: 1px solid #F0EFEA;
-  font-family: 'League Spartan', sans-serif;
+  font-family: var(--font-league-spartan);
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;

@@ -3,117 +3,27 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { PostHogProvider } from "./providers";
 
+// One variable file per style holds every weight, cut down to the Latin letters, punctuation and
+// currency signs the shop uses (SIL Open Font License, see fonts/OFL-*.txt).
 const LeagueSpartan = localFont({
-  src: [
-    {
-      path: './fonts/LeagueSpartan-Thin.woff2',
-      weight: '100',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-ExtraLight.woff2',
-      weight: '200',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-Light.woff2',
-      weight: '300',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-Regular.woff2',
-      weight: '400',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-Medium.woff2',
-      weight: '500',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-SemiBold.woff2',
-      weight: '600',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-Bold.woff2',
-      weight: '700',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-ExtraBold.woff2',
-      weight: '800',
-      style: 'normal'
-    },
-    {
-      path: './fonts/LeagueSpartan-Black.woff2',
-      weight: '900',
-      style: 'normal'
-    }
-  ],
+  src: [{ path: './fonts/LeagueSpartan-Variable.woff2', weight: '100 900', style: 'normal' }],
   variable: "--font-league-spartan",
+  fallback: ['League Stand-in Android', 'sans-serif'],
   preload: false
 })
 
 const CormorantGaramond = localFont({
   src: [
-    {
-      path: './fonts/CormorantGaramond-Light.woff2',
-      weight: '300',
-      style: 'normal'
-    },
-    {
-      path: './fonts/CormorantGaramond-LightItalic.woff2',
-      weight: '300',
-      style: 'italic'
-    },
-    {
-      path: './fonts/CormorantGaramond-Regular.woff2',
-      weight: '400',
-      style: 'normal'
-    },
-    {
-      path: './fonts/CormorantGaramond-SemiBold.woff2',
-      weight: '600',
-      style: 'normal'
-    },
-    {
-      path: './fonts/CormorantGaramond-SemiBoldItalic.woff2',
-      weight: '600',
-      style: 'italic'
-    },
-    {
-      path: './fonts/CormorantGaramond-Medium.woff2',
-      weight: '500',
-      style: 'normal'
-    },
-    {
-      path: './fonts/CormorantGaramond-MediumItalic.woff2',
-      weight: '500',
-      style: 'italic'
-    },
-    {
-      path: './fonts/CormorantGaramond-Bold.woff2',
-      weight: '700',
-      style: 'normal'
-    },
-    {
-      path: './fonts/CormorantGaramond-BoldItalic.woff2',
-      weight: '700',
-      style: 'italic'
-    },
-    {
-      path: './fonts/CormorantGaramond-Italic.woff2',
-      weight: '400',
-      style: 'italic'
-    }
+    { path: './fonts/CormorantGaramond-Variable.woff2', weight: '300 700', style: 'normal' },
+    { path: './fonts/CormorantGaramond-ItalicVariable.woff2', weight: '300 700', style: 'italic' }
   ],
   variable: "--font-Cormorant-Garamond",
-  // Both families: preloading all 19 files held back the homepage hero video (see layout.test.ts).
+  // Next.js would use Arial, or one width for upright and italic; globals.css has the right ones.
+  adjustFontFallback: false,
+  fallback: ['Cormorant Stand-in', 'Cormorant Stand-in Android', 'serif'],
+  // Both families: preloading every font file held back the homepage hero video (see layout.test.ts).
   preload: false
 })
-
-
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://enunas.com';
 
