@@ -17,3 +17,9 @@ export function productStatusTab(status: string): ProductStatusTab {
       return 'DEACTIVATED'
   }
 }
+
+/** The tab in the brand's own list. The brand sees a product the admin hid as "Deaktiviert", the admin as "Gesperrt". */
+export function vendorProductStatusTab(status: string): Exclude<ProductStatusTab, 'SUSPENDED'> {
+  const tab = productStatusTab(status)
+  return tab === 'SUSPENDED' ? 'DEACTIVATED' : tab
+}
