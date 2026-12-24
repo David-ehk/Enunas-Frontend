@@ -15,7 +15,8 @@ import {
 } from 'lucide-react'
 
 import DashboardShell, { type ShellNavGroup } from '../_shared/DashboardShell'
-import { PageHeader } from './_components/shared'
+import { Loader, PageHeader } from './_components/shared'
+import { useOrders } from './_components/useOrders'
 import Overview    from './_components/Overview'
 import Customers   from './_components/Customers'
 import Brands      from './_components/Brands'
@@ -86,6 +87,9 @@ function ComingSoon({ title }: { title: string }) {
 
 const NO_ORDERS: ApiOrder[] = []
 
+/** Tabs with figures from the orders. They load them again on opening, together with their figures from the ledger. */
+const TABS_WITH_ORDER_FIGURES: ReadonlySet<Tab> = new Set<Tab>(['overview', 'analytics', 'customers', 'brands', 'products'])
+
 export default function AdminPage() {
   const { user, logout, isLoading } = useAuth()
   const router = useRouter()
@@ -93,10 +97,10 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [brands, setBrands]       = useState<AdminBrand[]>([])
   const [products, setProducts]   = useState<AdminApiProduct[]>([])
-  const [orders, setOrders]       = useState<ApiOrder[] | null>(null)
   const [customers, setCustomers] = useState<AdminCustomer[]>([])
   const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[]>([])
   const [loading, setLoading]     = useState(true)
+  const { orders, loading: ordersLoading, reload: reloadOrders } = useOrders()
 
   useEffect(() => {
     if (isLoading) return
@@ -104,13 +108,19 @@ export default function AdminPage() {
     Promise.all([
       adminApi.brands.getAll().catch(() => []),
       adminApi.products.getAll().catch(() => []),
-      adminApi.orders.getAll().catch(() => null),
       adminApi.customers.getAll().catch(() => []),
       paymentAlertsApi.list().catch(() => []),
-    ]).then(([b, p, o, c, a]) => {
-      setBrands(b); setProducts(p); setOrders(o); setCustomers(c); setPaymentAlerts(a)
+      reloadOrders(),
+    ]).then(([b, p, c, a]) => {
+      setBrands(b); setProducts(p); setCustomers(c); setPaymentAlerts(a)
     }).finally(() => setLoading(false))
-  }, [isLoading, user, router])
+  }, [isLoading, user, router, reloadOrders])
+
+  function openTab(tab: Tab) {
+    if (tab === activeTab) return
+    setActiveTab(tab)
+    if (TABS_WITH_ORDER_FIGURES.has(tab)) reloadOrders()
+  }
 
   if (isLoading || loading) {
     return (
@@ -150,13 +160,13 @@ export default function AdminPage() {
       portal="Admin Portal"
       nav={nav}
       active={activeTab}
-      onSelect={setActiveTab}
+      onSelect={openTab}
       email={user?.email}
       onLogout={() => { logout(); router.replace('/dashboard/login') }}
     >
         {openPaymentAlerts > 0 && activeTab !== 'alerts' && (
           <button
-            onClick={() => setActiveTab('alerts')}
+            onClick={() => openTab('alerts')}
             className="group w-full mb-5 flex items-center gap-3 text-left px-4 py-3 border transition-colors duration-200 hover:bg-[rgba(139,30,63,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E3F]/40"
             style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)', color: '#8B1E3F' }}
           >
@@ -170,22 +180,26 @@ export default function AdminPage() {
             <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-out-quart group-hover:translate-x-0.5" />
           </button>
         )}
-        {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={setActiveTab} />}
-        {activeTab === 'customers' && <Customers orders={orders} />}
-        {activeTab === 'brands'    && <Brands orders={orders} />}
-        {activeTab === 'products'  && <Products orders={loadedOrders} />}
-        {activeTab === 'orders'    && <Orders customers={customers} />}
-        {activeTab === 'returns'   && <Returns customers={customers} />}
-        {activeTab === 'withdrawals' && <Withdrawals />}
-        {activeTab === 'refunds'   && <Refunds />}
-        {activeTab === 'discounts'   && <Discounts />}
-        {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={loadedOrders} />}
-        {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
-        {activeTab === 'business'    && <Business orders={loadedOrders} onNavigate={setActiveTab} />}
-        {activeTab === 'analytics'   && <Analytics orders={orders} />}
-        {activeTab === 'storefront'  && <Storefront products={products} />}
-        {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}
-        {activeTab === 'support'     && <ComingSoon title="Support" />}
+        {ordersLoading && TABS_WITH_ORDER_FIGURES.has(activeTab) ? <Loader /> : (
+          <>
+            {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={openTab} />}
+            {activeTab === 'customers' && <Customers orders={orders} />}
+            {activeTab === 'brands'    && <Brands orders={orders} />}
+            {activeTab === 'products'  && <Products orders={loadedOrders} />}
+            {activeTab === 'orders'    && <Orders customers={customers} />}
+            {activeTab === 'returns'   && <Returns customers={customers} />}
+            {activeTab === 'withdrawals' && <Withdrawals />}
+            {activeTab === 'refunds'   && <Refunds />}
+            {activeTab === 'discounts'   && <Discounts />}
+            {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={loadedOrders} />}
+            {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
+            {activeTab === 'business'    && <Business orders={loadedOrders} onNavigate={openTab} />}
+            {activeTab === 'analytics'   && <Analytics orders={orders} />}
+            {activeTab === 'storefront'  && <Storefront products={products} />}
+            {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}
+            {activeTab === 'support'     && <ComingSoon title="Support" />}
+          </>
+        )}
     </DashboardShell>
   )
 }
