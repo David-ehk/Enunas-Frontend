@@ -6,6 +6,7 @@ import { useAuth } from '@/app/context/AuthContext'
 import { adminApi } from '@/lib/api'
 import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
+import { awaitsApproval } from '@/lib/brandStatus'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import {
   LayoutDashboard, Users, Store, Package,
@@ -126,7 +127,7 @@ export default function AdminPage() {
     )
   }
 
-  const pendingBrands   = brands.filter(b => b.status === 'PENDING').length
+  const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const pendingReturns  = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const openPaymentAlerts = paymentAlerts.length

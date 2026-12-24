@@ -9,6 +9,7 @@ import { PageHeader, KPIGrid, KPICell, HealthBar, SectionCard, fmtEur, StatusBad
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
+import { awaitsApproval } from '@/lib/brandStatus'
 import { berlinMonth } from '@/lib/business'
 import { countedSales, saleAmount, sumSales } from '@/lib/platformRevenue'
 import CommissionSection from './CommissionSection'
@@ -141,7 +142,7 @@ export default function Overview({ orders, brands, products, customers, alerts, 
   const revenue30d = sumSales(sales30d)
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
   const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
-  const pendingBrands   = brands.filter(b => b.status === 'PENDING').length
+  const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const activeBrands    = brands.filter(b => ['APPROVED', 'ACTIVE'].includes(b.status)).length
   const activeCustomers = customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length
@@ -200,7 +201,8 @@ export default function Overview({ orders, brands, products, customers, alerts, 
     brands.filter(b => b.createdAt).sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()).slice(0, 6)
       .forEach(b => {
         const isActive = ['APPROVED', 'ACTIVE'].includes(b.status)
-        events.push({ id: `brand-${b.id}`, title: b.status === 'PENDING' ? 'Marke beantragt' : isActive ? 'Marke aktiv' : b.status === 'REJECTED' ? 'Marke abgelehnt' : 'Marke gesperrt', sub: b.brandName, at: b.createdAt!, dot: b.status === 'PENDING' ? '#7A5C1E' : isActive ? '#1A5A3C' : '#8B1E3F' })
+        const waits = awaitsApproval(b.status)
+        events.push({ id: `brand-${b.id}`, title: waits ? 'Marke beantragt' : isActive ? 'Marke aktiv' : b.status === 'REJECTED' ? 'Marke abgelehnt' : 'Marke gesperrt', sub: b.brandName, at: b.createdAt!, dot: waits ? '#7A5C1E' : isActive ? '#1A5A3C' : '#8B1E3F' })
       })
     products.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 6)
       .forEach(p => {

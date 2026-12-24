@@ -71,3 +71,17 @@ describe('sales figures', () => {
     expect(await screen.findByText('€ 321,00')).toBeTruthy()
   })
 })
+
+describe('new brands', () => {
+  it('count as waiting for approval and are not called blocked', () => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+    show([
+      { id: '1', brandName: 'Neu', status: 'PENDING_REVIEW', createdAt: now } as AdminBrand,
+      { id: '2', brandName: 'Aus', status: 'SUSPENDED', createdAt: now } as AdminBrand,
+    ])
+    expect(screen.getByRole('button', { name: /Marken warten auf Freigabe/ }).textContent).toContain('1')
+    expect(screen.getByText('Marke beantragt').parentElement!.textContent).toContain('Neu')
+    expect(screen.getByText('Marke gesperrt').parentElement!.textContent).toContain('Aus')
+  })
+})

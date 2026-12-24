@@ -1,5 +1,6 @@
 'use client'
 
+import { awaitsApproval } from '@/lib/brandStatus'
 import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand, AdminApiProduct, ApiOrder, AdminPayout } from '@/types/api'
@@ -462,10 +463,6 @@ export default function Brands() {
   const productsByBrand = (brandName: string) => products.filter(p => p.brandName === brandName)
 
   const isApproved = (status: string) => status === 'APPROVED' || status === 'ACTIVE'
-  // Neue Marken kommen als PENDING_REVIEW ("In Prüfung") rein; je nach Backend-Flow
-  // auch PENDING oder VERIFIED. Alle drei warten auf die Admin-Freigabe.
-  const awaitingApproval = (status: string) =>
-    status === 'PENDING_REVIEW' || status === 'PENDING' || status === 'VERIFIED'
 
   const kpiData = useMemo(() => {
     const now = new Date()
@@ -495,7 +492,7 @@ export default function Brands() {
       payoutsMTD,
       payoutsDelta:   weekDeltaStr(payoutsMTD, payoutsPrev),
       payoutSpark:    dailySumByKey(payouts.filter(p => p.status === 'PAID' || p.status === 'APPROVED'), 'amount'),
-      pending:        brands.filter(b => awaitingApproval(b.status)).length,
+      pending:        brands.filter(b => awaitsApproval(b.status)).length,
       newMTD,
       newBrandsDelta: weekDeltaStr(newMTD, newPrev),
       brandSpark:     dailyCounts(brands.filter(b => !!b.createdAt) as { createdAt: string }[]),
@@ -507,7 +504,7 @@ export default function Brands() {
     const matchSearch = !q || b.brandName.toLowerCase().includes(q) || (b.email ?? b.userEmail ?? b.contactEmail ?? '').toLowerCase().includes(q)
     if (!matchSearch) return false
     if (filter === 'APPROVED') return isApproved(b.status)
-    if (filter === 'PENDING') return awaitingApproval(b.status)
+    if (filter === 'PENDING') return awaitsApproval(b.status)
     if (filter !== 'all') return b.status === filter
     return true
   })
@@ -592,7 +589,7 @@ export default function Brands() {
 
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',       label: 'Alle' },
-    { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitingApproval(b.status)).length})` },
+    { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitsApproval(b.status)).length})` },
     { id: 'APPROVED',  label: `Genehmigt (${brands.filter(b => isApproved(b.status)).length})` },
     { id: 'REJECTED',  label: `Abgelehnt (${brands.filter(b => b.status === 'REJECTED').length})` },
     { id: 'SUSPENDED', label: `Gesperrt (${brands.filter(b => b.status === 'SUSPENDED').length})` },
@@ -707,7 +704,7 @@ export default function Brands() {
                               ? <ChevronUp className="w-3.5 h-3.5" />
                               : <ChevronDown className="w-3.5 h-3.5" />}
                           </button>
-                          {awaitingApproval(brand.status) && (
+                          {awaitsApproval(brand.status) && (
                             <>
                               <ActionBtn variant="success" disabled={acting === brand.id} onClick={() => act(brand.id, 'approve')}>
                                 Genehmigen
