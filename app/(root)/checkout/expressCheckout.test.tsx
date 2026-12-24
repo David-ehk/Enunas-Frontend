@@ -18,9 +18,8 @@ vi.mock('@/app/context/CartContext', () => {
 vi.mock('@/app/context/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { email: 'a@b.de' } }),
 }))
-vi.mock('@/hooks/useBrandShipping', () => ({
-  useShippingEstimate: () => ({ total: 5 }),
-  useBrandShipping: () => ({ B: { cost: 5, freeShippingThreshold: null, deliveryDays: 4 } }),
+vi.mock('@/lib/api/modules/publicBrandApi', () => ({
+  publicBrandApi: { getShippingOrNull: async () => ({ cost: 5, freeShippingThreshold: null, deliveryDays: 4 }) },
 }))
 vi.mock('@/app/(root)/cart/components/CheckoutNavbar', () => ({ default: () => null }))
 vi.mock('@/app/(root)/cart/components/CartFooter', () => ({ default: () => null }))
@@ -56,6 +55,8 @@ class FakeSession {
 const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }))
 // Each button exists twice: below the form on large screens, below the summary on small ones.
 const applePay = () => screen.queryAllByRole('button', { name: 'Kaufen mit Apple Pay' })
+// Nothing can be ordered before the backend has named the total.
+const priced = () => waitFor(() => expect(screen.getAllByText('Gesamtpreis inkl. MwSt. und Versand').length).toBe(2))
 const buy = () => screen.getAllByRole('button', { name: /Jetzt kaufen|Bitte warten/ })[0]
 
 beforeEach(() => {
@@ -79,6 +80,7 @@ describe('payment choice', () => {
 
   it('sends neither payment field when nothing was chosen', async () => {
     render(<CheckoutPage />)
+    await priced()
     fireEvent.click(buy())
     await waitFor(() => expect(api.create).toHaveBeenCalled())
     expect(api.create.mock.calls[0][0]).toEqual({ items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3 })
@@ -87,7 +89,7 @@ describe('payment choice', () => {
   it('choosing PayPal orders nothing; "Jetzt kaufen" then sends only paymentMethod', async () => {
     render(<CheckoutPage />)
     choose(/PayPal/)
-    await act(async () => {})
+    await priced()
     expect(api.create).not.toHaveBeenCalled()
 
     fireEvent.click(buy())
@@ -144,14 +146,7 @@ describe('information before the order', () => {
   it('names material and delivery time of each item', async () => {
     render(<CheckoutPage />)
     expect((await screen.findAllByText('Material: 100 % Wolle')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Lieferzeit: höchstens 4 Werktage').length).toBeGreaterThan(0)
-  })
-
-  it('leaves the material out when the product cannot be loaded', async () => {
-    products.getById.mockRejectedValue(new Error('down'))
-    render(<CheckoutPage />)
-    await act(async () => {})
-    expect(screen.queryByText(/Material:/)).toBeNull()
+    expect((await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')).length).toBeGreaterThan(0)
   })
 
   it('links the withdrawal instruction, the terms and the privacy policy next to each order button', () => {

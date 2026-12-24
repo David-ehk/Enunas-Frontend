@@ -1,44 +1,65 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { publicBrandApi } from '@/lib/api/modules/publicBrandApi'
+import type { Loadable } from '@/lib/loadable'
 import { shippingEstimate, type BrandShipping, type ShippingEstimate } from '@/lib/pricing'
 
-// Module-scope cache shared by the cart sidebar, cart summary and checkout: one request per brand.
-// Only successful loads are cached; a failed fetch is retried the next time the hook mounts.
-const cache = new Map<string, BrandShipping>()
-const pending = new Map<string, Promise<BrandShipping | null>>()
+// Module-scope store shared by the product page, the cart and the checkout: one request per brand,
+// and a retry on one of them updates all.
+type Profiles = Readonly<Record<string, Loadable<BrandShipping>>>
+const NONE: Profiles = {}
+let profiles: Profiles = NONE
+const listeners = new Set<() => void>()
 
-function load(brand: string): Promise<BrandShipping | null> {
-  let p = pending.get(brand)
-  if (!p) {
-    p = publicBrandApi.getShippingOrNull(brand)
-      .then(s => { if (s) cache.set(brand, s); return s })
-      .finally(() => pending.delete(brand))
-    pending.set(brand, p)
+function setProfile(brand: string, profile: Loadable<BrandShipping>) {
+  profiles = { ...profiles, [brand]: profile }
+  listeners.forEach(listener => listener())
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** Loads what is neither there nor on its way. */
+function load(brands: string[]) {
+  for (const brand of brands) {
+    const kind = profiles[brand]?.kind
+    if (kind === 'loading' || kind === 'loaded') continue
+    setProfile(brand, { kind: 'loading' })
+    publicBrandApi.getShippingOrNull(brand)
+      .then(value => setProfile(brand, value ? { kind: 'loaded', value } : { kind: 'failed' }))
   }
-  return p
+}
+
+const LOADING: Loadable<BrandShipping> = { kind: 'loading' }
+
+/** The shipping profile per brand name. A failed one is loaded again by `retry` or the next mount. */
+export function useBrandProfiles(brands: string[]): { byBrand: Profiles; retry: () => void } {
+  // Stable key so a new array with the same brands does not refetch.
+  const key = [...new Set(brands)].sort().join('\u0000')
+  const all = useSyncExternalStore(subscribe, () => profiles, () => NONE)
+  const names = useMemo(() => (key === '' ? [] : key.split('\u0000')), [key])
+
+  const retry = useCallback(() => load(names), [names])
+  useEffect(() => load(names), [names])
+
+  const byBrand = useMemo(
+    () => Object.fromEntries(names.map(name => [name, all[name] ?? LOADING])),
+    [names, all],
+  )
+  return { byBrand, retry }
 }
 
 /** Shipping rate and free-shipping threshold per brand name; undefined while loading or if the fetch failed. */
 export function useBrandShipping(brands: string[]): Record<string, BrandShipping | undefined> {
-  // Stable key so a new array with the same brands does not refetch.
-  const key = [...new Set(brands)].sort().join('\u0000')
-  const [loaded, setLoaded] = useState<Record<string, BrandShipping>>({})
-
-  useEffect(() => {
-    let alive = true
-    const missing = key === '' ? [] : key.split('\u0000').filter(b => !cache.has(b))
-    for (const b of missing) {
-      // null = unknown: stays undefined (estimates use the standard rate), retried on the next mount.
-      load(b).then(s => { if (alive && s) setLoaded(prev => ({ ...prev, [b]: s })) })
-    }
-    return () => { alive = false }
-  }, [key])
-
+  const { byBrand } = useBrandProfiles(brands)
   return useMemo(
-    () => Object.fromEntries((key === '' ? [] : key.split('\u0000')).map(b => [b, cache.get(b) ?? loaded[b]])),
-    [key, loaded],
+    () => Object.fromEntries(
+      Object.entries(byBrand).map(([brand, p]) => [brand, p.kind === 'loaded' ? p.value : undefined]),
+    ),
+    [byBrand],
   )
 }
 
