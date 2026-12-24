@@ -50,3 +50,16 @@ it('keeps the address on the page when deleting fails', async () => {
   expect(await screen.findByText('Die Adresse konnte nicht gelöscht werden.')).toBeTruthy()
   expect(screen.getByText(/Hauptstraße 5/)).toBeTruthy()
 })
+
+it('takes the error away once the addresses could be loaded after all', async () => {
+  vi.mocked(addressApi.getAll).mockRejectedValueOnce(new Error('offline'))
+  vi.spyOn(addressApi, 'create').mockResolvedValue(saved)
+  render(<Adressen />)
+  expect(await screen.findByText('Deine Adressen konnten nicht geladen werden.')).toBeTruthy()
+  fireEvent.click(button('+ Neue Adresse hinzufügen'))
+  const values = { firstName: 'Zoe', lastName: 'Test', street: 'Hauptstraße', houseNumber: '5', postalCode: '10115', city: 'Berlin' }
+  for (const [field, value] of Object.entries(values)) fireEvent.change(document.getElementById(`af-${field}`)!, { target: { value } })
+  fireEvent.click(button('Speichern'))
+  expect(await screen.findByText(/Hauptstraße 5/)).toBeTruthy()
+  expect(screen.queryByText('Deine Adressen konnten nicht geladen werden.')).toBeNull()
+})

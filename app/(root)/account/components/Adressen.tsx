@@ -72,8 +72,10 @@ export default function Adressen() {
 
   // Always read back from the backend: it decides which address is the default one.
   const load = useCallback(
-    () => addressApi.getAll().then(setAddresses, (err: unknown) =>
-      setError(errorText(err, 'Deine Adressen konnten nicht geladen werden.'))),
+    () => addressApi.getAll().then(
+      list => { setAddresses(list); setError(null) },
+      (err: unknown) => setError(errorText(err, 'Deine Adressen konnten nicht geladen werden.')),
+    ),
     [],
   )
   useEffect(() => { load() }, [load])
