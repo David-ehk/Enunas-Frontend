@@ -3,17 +3,9 @@
 import { STANDARD_SORTS, type ProductSort } from '@/lib/productSorts'
 import React, { useState } from 'react'
 import type { ProductCardShape } from '@/lib/api'
+import type { FilterState } from '@/lib/browseFilterParams'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-export interface FilterState {
-  kategorien: string[]
-  farben:     string[]
-  groessen:   string[]
-  marken:     string[]
-  sortieren:  string
-  catalogue:  string
-}
 
 export interface FilterSidebarProps {
   open:            boolean

@@ -11,8 +11,8 @@ import BlurFilterBar from './components/BlurFilterBar'
 import SortDropdown from './components/SortDropdown'
 import CatalogueDropdown from './components/CatalogueDropdown'
 import CategoryNavigation from './components/CategoryNavigation'
-import { readBrowseFilters, writeBrowseFilters } from '@/lib/browseFilterParams'
-import FilterSidebar, { FilterState, CATEGORIES, catMatchesProduct, genderMatchesProduct } from './components/FilterSidebar'
+import { readBrowseFilters, writeBrowseFilters, type BrowseFilters, type FilterState } from '@/lib/browseFilterParams'
+import FilterSidebar, { CATEGORIES, catMatchesProduct, genderMatchesProduct } from './components/FilterSidebar'
 import { BROWSE_SORTS, resolveSort } from '@/lib/productSorts'
 import { partitionPreview } from '@/lib/preview'
 import { useRevealInBatches } from '@/hooks/use-reveal-in-batches'
@@ -69,32 +69,23 @@ function BekleidungContent() {
   const [loading, setLoading]           = useState(true)
   // The full products behind the cards, for quick add.
   const [byId, setById]                 = useState(new Map<string, ApiProduct>())
-  const [initial] = useState(() => readBrowseFilters(searchParams))
-  const [activeCat, setActiveCat] = useState(() =>
-    CATEGORIES.some(c => c.id === initial.cat) ? initial.cat : 'alle'
-  )
-  const [gender, setGender] = useState(initial.gender)
+  // The address is the only place the choices live, so links, a new search and Back all agree with the list.
+  const { cat, gender, filters } = useMemo(() => readBrowseFilters(searchParams), [searchParams])
+  const activeCat = CATEGORIES.some(c => c.id === cat) ? cat : 'alle'
   const [filterOpen, setFilterOpen]     = useState(false)
   const [openSections, setOpenSections] = useState<string[]>(['kategorien'])
-  const [filters, setFilters]           = useState<FilterState>(initial.filters)
   // '' means "not chosen yet": the list's first sort applies.
   const activeSort = resolveSort(BROWSE_SORTS, filters.sortieren)
 
-  // Keep activeCat in sync when the URL changes via CategoryNavigation links
-  useEffect(() => {
-    const cat = searchParams.get('cat')
-    // Derive the active category from the URL when it changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setActiveCat(cat && CATEGORIES.some(c => c.id === cat) ? cat : 'alle')
-  }, [searchParams])
-
-  // The choices live in the address too, so going back from a product brings them back.
-  useEffect(() => {
-    const before = window.location.search.slice(1)
-    const query = writeBrowseFilters(before, { cat: activeCat, gender, filters })
-    if (query === new URLSearchParams(before).toString()) return
-    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
-  }, [activeCat, gender, filters])
+  // Starts from the live address, not from this render: Next updates searchParams a moment later.
+  const choose = (change: (now: BrowseFilters) => Partial<BrowseFilters>) => {
+    const { search, pathname } = window.location
+    const now = readBrowseFilters(new URLSearchParams(search))
+    const query = writeBrowseFilters(search, { ...now, ...change(now) })
+    window.history.replaceState(null, '', query ? `?${query}` : pathname)
+  }
+  const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = next =>
+    choose(now => ({ filters: typeof next === 'function' ? next(now.filters) : next }))
 
   useEffect(() => {
     // Re-show the loading state whenever the search query changes and we refetch.
@@ -150,9 +141,10 @@ function BekleidungContent() {
       return { ...prev, [key]: arr.includes(val) ? arr.filter(v => v !== val) : [...arr, val] }
     })
 
-  const resetFilters = () => setFilters({ kategorien: [], farben: [], groessen: [], marken: [], sortieren: '', catalogue: '' })
+  const noFilters: FilterState = { kategorien: [], farben: [], groessen: [], marken: [], sortieren: '', catalogue: '' }
+  const resetFilters = () => setFilters(noFilters)
   const toggleGender = (g: 'damen' | 'herren') =>
-    setGender(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])
+    choose(now => ({ gender: now.gender.includes(g) ? now.gender.filter(x => x !== g) : [...now.gender, g] }))
   const openAt = (section: string) => {
     setOpenSections(prev => prev.includes(section) ? prev : [...prev, section])
     setFilterOpen(true)
@@ -360,7 +352,7 @@ function BekleidungContent() {
                 : 'Zurzeit sind keine Artikel verfügbar'}
             </p>
             {(activeFilterCount > 0 || activeCat !== 'alle') && (
-              <button onClick={() => { resetFilters(); setActiveCat('alle') }} style={{
+              <button onClick={() => choose(() => ({ cat: 'alle', filters: noFilters }))} style={{
                 background: 'transparent', border: 'none', cursor: 'pointer',
                 fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase',
                 color: '#0A0A0A', fontFamily: 'inherit', padding: '2px 0',

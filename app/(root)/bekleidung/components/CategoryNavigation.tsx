@@ -22,7 +22,6 @@ const CATEGORIES = [
 export default function CategoryNavigation({ basePath = '/bekleidung' }: { basePath?: string }) {
   const searchParams = useSearchParams()
   const activeCat   = searchParams.get('cat') || ''
-  const gender      = searchParams.get('gender') || ''
   const barRef      = useRef<HTMLDivElement>(null)
 
   // The bar scrolls sideways and starts at the left, so on a phone a selected tab further along
@@ -40,9 +39,11 @@ export default function CategoryNavigation({ basePath = '/bekleidung' }: { baseP
   }, [activeCat])
 
   function buildHref(cat: string) {
-    const p = new URLSearchParams()
-    if (cat)    p.set('cat',    cat)
-    if (gender) p.set('gender', gender)
+    // The other choices stay; a search ends, because a category starts from the whole shop.
+    const p = new URLSearchParams(searchParams)
+    p.delete('q')
+    if (cat) p.set('cat', cat)
+    else p.delete('cat')
     const q = p.toString()
     return q ? `${basePath}?${q}` : basePath
   }

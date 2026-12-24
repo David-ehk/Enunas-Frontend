@@ -1,4 +1,11 @@
-import type { FilterState } from '@/app/(root)/bekleidung/components/FilterSidebar'
+export interface FilterState {
+  kategorien: string[]
+  farben:     string[]
+  groessen:   string[]
+  marken:     string[]
+  sortieren:  string
+  catalogue:  string
+}
 
 type Gender = 'damen' | 'herren'
 
