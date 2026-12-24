@@ -13,7 +13,7 @@ import { VPageHeader } from './vshared'
 import { ChevronDown, ChevronUp, Edit2, Package, Plus, Trash2, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
 import { isSoldOut, variantsToSellOut } from '@/lib/soldOut'
-import { STATUS_FILTERS, BTN_PRIMARY } from './products/constants'
+import { STATUS_FILTERS, matchesStatusFilter, BTN_PRIMARY } from './products/constants'
 import CreateWizard from './products/CreateWizard'
 import EditPanel from './products/EditPanel'
 import VariantsPanel from './products/VariantsPanel'
@@ -207,10 +207,9 @@ export default function Products() {
   }
 
   const filtered = products.filter(p => {
-    const matchStatus = filter === 'ALL' || p.status === filter
     const q = search.toLowerCase()
     const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q)
-    return matchStatus && matchSearch
+    return matchesStatusFilter(filter, p.status) && matchSearch
   })
 
   if (loading) return <Loader />
@@ -286,7 +285,7 @@ export default function Products() {
 
       <SectionCard title="Produkte" count={filtered.length}>
         {filtered.length === 0 ? (
-          <EmptyState message={search ? 'Keine Produkte gefunden.' : 'Noch keine Produkte erstellt.'} />
+          <EmptyState message={products.length === 0 ? 'Noch keine Produkte erstellt.' : 'Keine Produkte gefunden.'} />
         ) : (
           <table className="w-full">
             <thead>

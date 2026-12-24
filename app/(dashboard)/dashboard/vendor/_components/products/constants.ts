@@ -3,6 +3,7 @@
 
 import type { PriceInputMode } from '@/types/api'
 import type { ChartKind, ProductFit } from '@/lib/sizeChart'
+import { isProductLive } from '@/lib/product'
 
 export const CATALOGUE_OPTS = [
   { id: 'STREETWEAR',   label: 'Streetwear' },
@@ -61,6 +62,18 @@ export const STATUS_FILTERS = [
   { id: 'REJECTED',    label: 'Abgelehnt' },
   { id: 'DEACTIVATED', label: 'Deaktiviert' },
 ]
+
+const OUT_OF_SHOP = ['SUSPENDED', 'INACTIVE', 'ARCHIVED', 'HIDDEN', 'DEACTIVATED']
+
+/** Whether a product belongs under a filter tab. The backend calls an approved product ACTIVE. */
+export function matchesStatusFilter(filter: string, status: string): boolean {
+  switch (filter) {
+    case 'ALL':         return true
+    case 'APPROVED':    return isProductLive(status)
+    case 'DEACTIVATED': return OUT_OF_SHOP.includes(status)
+    default:            return status === filter
+  }
+}
 
 // ─── Shared input styles ─────────────────────────────────────────────────────
 export const INPUT = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]'
