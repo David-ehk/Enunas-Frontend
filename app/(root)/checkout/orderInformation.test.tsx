@@ -113,6 +113,32 @@ describe('delivery time before the order', () => {
   })
 })
 
+describe('an item that is no longer sold', () => {
+  const GONE = /„Mantel \(M\)“ ist nicht mehr erhältlich\. Bitte entferne den Artikel aus dem Warenkorb\./
+  const refusal = new FetchError(409, 'Listing 5 is not active', 'Listing 5 is not active')
+
+  it('does not hide the delivery time of the other items of its brand, and is named', async () => {
+    const [gone] = shop.cart.cartItems
+    shop.cart = { ...shop.cart, cartItems: [gone, { ...gone, id: '2', productId: '10', name: 'Schal', defaultListingId: '6' }] }
+    brands.getShippingOrNull.mockImplementation(async (id: string) => (id === '10' ? shipping(40) : null))
+    api.preview.mockRejectedValue(refusal)
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(GONE)).length).toBe(2)
+  })
+
+  it('is named as the reason also when the delivery time cannot be loaded because of it', async () => {
+    brands.getShippingOrNull.mockResolvedValue(null)
+    api.preview.mockRejectedValue(refusal)
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText(GONE)).length).toBe(2)
+    expect(screen.queryByText(/Wir konnten die Lieferzeit nicht laden/)).toBeNull()
+    buy()
+    await settled()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
+
 describe('total at the order button', () => {
   it('shows no estimate as the total and orders nothing until the backend has priced the order', async () => {
     let answer: (value: unknown) => void = () => {}

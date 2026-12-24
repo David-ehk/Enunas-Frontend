@@ -148,9 +148,10 @@ export default function CheckoutPage() {
 
   const profiles = Object.values(brandProfiles.byBrand)
   const orderBlocker: OrderBlocker | null =
-    profiles.some((profile) => profile.kind === 'failed') ? { kind: 'delivery-failed' }
+    // First, because only the price knows when an item is no longer sold. That can fail the delivery time too.
+    orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error, cartItems) }
+    : profiles.some((profile) => profile.kind === 'failed') ? { kind: 'delivery-failed' }
     : profiles.some((profile) => profile.kind === 'loading') ? { kind: 'delivery-loading' }
-    : orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error) }
     : orderPrice.kind === 'loading' ? { kind: 'price-loading' }
     : null
 
@@ -264,7 +265,7 @@ export default function CheckoutPage() {
       removeOffer()
       return
     }
-    setError(orderErrorMessage(err))
+    setError(orderErrorMessage(err, cartItems))
     // Stock, price or code may have changed since the total was shown.
     retryPrice()
   }
