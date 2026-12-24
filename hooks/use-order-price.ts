@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FetchError, orderApi, type CreateOrderDto, type OrderPreviewResponseDto } from '@/lib/api'
+import { withTimeout } from '@/lib/withTimeout'
 
 /** Only 'final' may be ordered: the backend's price together with exactly the request it priced. */
 export type OrderPrice =
@@ -55,7 +56,9 @@ export function useOrderPrice(request: CreateOrderDto | null): {
     const asked: CreateOrderDto = JSON.parse(key)
     let current = true
     const timer = setTimeout(() => {
-      priceOrder(asked).then(outcome => { if (current) setAnswer({ key, outcome }) })
+      withTimeout(priceOrder(asked))
+        .catch((error: unknown): Answer['outcome'] => ({ kind: 'failed', error }))
+        .then(outcome => { if (current) setAnswer({ key, outcome }) })
     }, DEBOUNCE_MS)
     return () => {
       current = false

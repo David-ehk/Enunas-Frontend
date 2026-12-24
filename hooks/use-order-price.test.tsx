@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { FetchError, type CreateOrderDto, type OrderPreviewResponseDto } from '@/lib/api'
 import { useOrderPrice } from './use-order-price'
@@ -19,6 +19,7 @@ function answersOnDemand() {
 }
 
 beforeEach(() => { preview.mockReset() })
+afterEach(() => { vi.useRealTimers() })
 
 it.each([
   ['address', order(3), order(4)],
@@ -54,6 +55,24 @@ it('prices again after a failure when asked to', async () => {
   expect(result.current.price.kind).toBe('loading')
   await waitFor(() => expect(result.current.price).toEqual({ kind: 'final', request: order(3), preview: priced(20) }))
   expect(preview).toHaveBeenCalledTimes(2)
+})
+
+it('fails when no answer comes for 15 s, and ignores the late one after a retry', async () => {
+  vi.useFakeTimers()
+  const answers = answersOnDemand()
+  const { result } = renderHook(() => useOrderPrice(order(3)))
+  await act(() => vi.advanceTimersByTimeAsync(14_000))
+  expect(result.current.price.kind).toBe('loading')
+  await act(() => vi.advanceTimersByTimeAsync(2_000))
+  expect(result.current.price.kind).toBe('failed')
+
+  act(() => result.current.retry())
+  await act(() => vi.advanceTimersByTimeAsync(1_000))
+  expect(answers.length).toBe(2)
+  await act(async () => answers[0].resolve(priced(10)))
+  expect(result.current.price.kind).toBe('loading')
+  await act(async () => answers[1].resolve(priced(20)))
+  expect(result.current.price).toEqual({ kind: 'final', request: order(3), preview: priced(20) })
 })
 
 it('asks nothing while there is nothing to price', async () => {
