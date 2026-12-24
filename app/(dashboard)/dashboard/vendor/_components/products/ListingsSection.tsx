@@ -6,9 +6,11 @@ import type { CreateListingDto, UpdateListingDto } from '@/lib/api/modules/brand
 import type { AdminApiProduct, AdminApiVariant, ApiListing, PriceInputMode } from '@/types/api'
 import { SectionCard, Loader, fmtEur } from '../../../admin/_components/shared'
 import { Plus, Trash2, Edit2, X } from 'lucide-react'
-import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, round2, PRICE_MODE_CONFIG } from './constants'
+import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, PRICE_MODE_CONFIG } from './constants'
+import PricePreview from './PricePreview'
 import { saleUpdateValue } from '@/lib/productEdit'
 import { listingPrices } from '@/lib/listingTemplate'
+import { readListingPrices } from '@/lib/euroInput'
 
 export default function ListingsSection({ product }: { product: AdminApiProduct }) {
   const [listings, setListings]             = useState<ApiListing[]>([])
@@ -40,13 +42,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   const variantLabel = (v: AdminApiVariant) =>
     [v.color, v.size, v.sku ? `· ${v.sku}` : ''].filter(Boolean).join(' ')
 
-  // Live breakdown
-  const parsedPrice = parseFloat(price.replace(',', '.'))
-  const validPrice  = !isNaN(parsedPrice) && parsedPrice > 0
-  const grossPrice  = validPrice ? (priceInputMode === 'GROSS' ? parsedPrice : round2(parsedPrice * 1.19)) : null
-  const netPrice    = validPrice ? (priceInputMode === 'NET'   ? parsedPrice : round2(parsedPrice / 1.19)) : null
-  // Derived as difference of primary values (not round2(net×0.19)), so the three displayed values always reconcile
-  const vatAmount   = grossPrice !== null && netPrice !== null ? round2(grossPrice - netPrice) : null
+  const typedPrices = readListingPrices(price, discountPrice)
 
   const { priceLabel, priceHint, discountLabel } = PRICE_MODE_CONFIG[priceInputMode]
 
@@ -86,13 +82,8 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   }
 
   async function saveForm() {
-    const p = parseFloat(price.replace(',', '.'))
-    if (!price || isNaN(p) || p <= 0) { setErr('Gültigen Preis eingeben.'); return }
-    const dp = discountPrice ? parseFloat(discountPrice.replace(',', '.')) : null
-    if (dp !== null && (isNaN(dp) || dp <= 0 || dp >= p)) {
-      setErr('Sale-Preis muss kleiner als der reguläre Preis sein (gleiche Basis).')
-      return
-    }
+    if (!typedPrices.ok) { setErr(typedPrices.error); return }
+    const { price: p, discountPrice: dp } = typedPrices
     if (!editingListing && !variantSel) {
       setErr('Variante wählen — Listings gelten pro Variante.')
       return
@@ -315,27 +306,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                 </div>
               </div>
 
-              {/* Live-Breakdown */}
-              {validPrice && grossPrice !== null && netPrice !== null && vatAmount !== null && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-px rounded-none overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
-                  {([
-                    { label: 'Netto',          value: netPrice,   color: '#2D2D2D' },
-                    { label: 'MwSt. 19 %',     value: vatAmount,  color: '#2D2D2D' },
-                    { label: 'Endkundenpreis', value: grossPrice, color: '#370E4D' },
-                  ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
-                    <div key={label} className="bg-[#FAFAF8] px-4 py-3">
-                      <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1"
-                        style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                        {label}
-                      </p>
-                      <p className="text-[14px] font-semibold tabular-nums"
-                        style={{ fontFamily: 'var(--font-league-spartan)', color }}>
-                        {fmtEur(value)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <PricePreview prices={typedPrices} mode={priceInputMode} />
 
               <div className="flex gap-2">
                 <button

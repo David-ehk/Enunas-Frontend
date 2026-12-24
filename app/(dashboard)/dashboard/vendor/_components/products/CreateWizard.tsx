@@ -9,11 +9,12 @@ import { SectionCard, fmtEur } from '../../../admin/_components/shared'
 import { Plus, Check, ChevronLeft, Package, ImagePlus, X } from 'lucide-react'
 import {
   CATALOGUE_OPTS, GENDERS, PRODUCT_TYPES, productTypeLabel, SIZES, COLORS, COLOR_LABELS, COLOR_SWATCHES,
-  INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, round2, PRICE_MODE_CONFIG,
+  INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, toGross, PRICE_MODE_CONFIG,
   EMPTY_WIZARD, type WizardData, type VariantRow, type WizardStep,
 } from './constants'
 import { LookPicker, toggleLookSelection } from './LookPicker'
 import FitFields from './FitFields'
+import PricePreview from './PricePreview'
 import { useProductSuggestions, SuggestionList } from './useProductSuggestions'
 import { garmentKindForType } from '@/lib/sizeChart'
 import { SafetyFields } from '../../../_shared/SafetyFields'
@@ -21,6 +22,7 @@ import { SAFETY_BANNER, SAFETY_CONTACT_FIELDS, safetyDefaultsStatus, safetyField
 import { safetyServerError, parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
+import { readListingPrices } from '@/lib/euroInput'
 import { returnPeriodError, duplicateVariants, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
 
 function StepIndicator({ step }: { step: WizardStep }) {
@@ -174,6 +176,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [price, setPrice]                 = useState('')
   const [discountPrice, setDiscountPrice] = useState('')
   const [region, setRegion]               = useState('DE')
+  const typedPrices = readListingPrices(price, discountPrice)
 
   const suggest = useProductSuggestions({ category: data.category, gender: data.gender })
 
@@ -240,17 +243,13 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   }
 
   function validateStep3() {
-    const p = parseFloat(price.replace(',', '.'))
-    if (!price || isNaN(p) || p <= 0) { setErr('Gültigen Preis eingeben.'); return false }
-    const dp = discountPrice ? parseFloat(discountPrice.replace(',', '.')) : null
-    if (dp !== null && (isNaN(dp) || dp <= 0 || dp >= p)) {
-      setErr('Sale-Preis muss kleiner als der reguläre Preis sein (gleiche Basis).')
-      return false
-    }
+    if (!typedPrices.ok) { setErr(typedPrices.error); return false }
     return true
   }
 
   async function submit() {
+    if (!typedPrices.ok) { setErr(typedPrices.error); return }
+    const { price: p, discountPrice: dp } = typedPrices
     setSubmitting(true); setErr(null)
     try {
       const dto: CreateProductDto = {
@@ -271,8 +270,6 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
       // Preis = Listing pro Variante (Backend: CreateListingDto.variantId @NotNull).
       // Best-effort: ein Listing je angelegter Variante mit demselben Preis; schlägt eines fehl,
       // existiert das Produkt trotzdem und der Preis kann in der Preisgestaltung gesetzt werden.
-      const p  = parseFloat(price.replace(',', '.'))
-      const dp = discountPrice ? parseFloat(discountPrice.replace(',', '.')) : null
       for (const v of created.variants ?? []) {
         const listingDto: CreateListingDto = {
           variantId: Number(v.id),
@@ -308,12 +305,6 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
 
   const totalStock = variants.reduce((s, v) => s + v.stockQuantity, 0)
 
-  // Live price breakdown (same rounding as backend / ListingsSection)
-  const parsedPrice = parseFloat(price.replace(',', '.'))
-  const validPrice  = !isNaN(parsedPrice) && parsedPrice > 0
-  const grossPrice  = validPrice ? (priceMode === 'GROSS' ? parsedPrice : round2(parsedPrice * 1.19)) : null
-  const netPrice    = validPrice ? (priceMode === 'NET'   ? parsedPrice : round2(parsedPrice / 1.19)) : null
-  const vatAmount   = grossPrice !== null && netPrice !== null ? round2(grossPrice - netPrice) : null
   const priceCfg    = PRICE_MODE_CONFIG[priceMode]
 
   return (
@@ -746,27 +737,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
               </div>
             </div>
 
-            {/* Live breakdown */}
-            {validPrice && grossPrice !== null && netPrice !== null && vatAmount !== null && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px overflow-hidden border border-[#F0F0EB] bg-[#F0F0EB]">
-                {([
-                  { label: 'Netto',          value: netPrice,   color: '#2D2D2D' },
-                  { label: 'MwSt. 19 %',     value: vatAmount,  color: '#2D2D2D' },
-                  { label: 'Endkundenpreis', value: grossPrice, color: '#370E4D' },
-                ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
-                  <div key={label} className="bg-[#FAFAF8] px-4 py-3">
-                    <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1"
-                      style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                      {label}
-                    </p>
-                    <p className="text-[14px] font-semibold tabular-nums"
-                      style={{ fontFamily: 'var(--font-league-spartan)', color }}>
-                      {fmtEur(value)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
+            <PricePreview prices={typedPrices} mode={priceMode} />
 
             {err && <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{err}</p>}
 
@@ -840,14 +811,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                 { label: 'Rückgabefrist', value: `${data.returnPeriodDays} Tage` },
                 { label: 'Varianten',     value: `${variants.length} Stk. · ${totalStock} Stk. Bestand gesamt` },
                 { label: `Preis (${LISTING_REGIONS.find(r => r.id === region)?.label ?? region})`,
-                  value: grossPrice !== null
-                    ? (() => {
-                        const dpRaw = discountPrice ? parseFloat(discountPrice.replace(',', '.')) : null
-                        const dpGross = dpRaw !== null && !isNaN(dpRaw)
-                          ? (priceMode === 'NET' ? round2(dpRaw * 1.19) : dpRaw)
-                          : null
-                        return `${fmtEur(grossPrice)} brutto${dpGross !== null ? ` · Sale ${fmtEur(dpGross)}` : ''}`
-                      })()
+                  value: typedPrices.ok
+                    ? `${fmtEur(toGross(typedPrices.price, priceMode))} brutto${typedPrices.discountPrice !== null ? ` · Sale ${fmtEur(toGross(typedPrices.discountPrice, priceMode))}` : ''}`
                     : '—' },
               ].map(({ label, value }) => (
                 <div key={label}>

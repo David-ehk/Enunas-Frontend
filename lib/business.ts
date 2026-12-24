@@ -2,6 +2,8 @@
 // Orientation view only: not accounting, not GoBD-compliant. The backend's figures are the truth;
 // everything computed here (VAT preview) is a typing aid that the response overrides.
 
+import { parseEuroInput } from '@/lib/euroInput'
+
 export type EntryType = 'COST' | 'INCOME'
 export type VatTreatment = 'GERMAN_VAT' | 'REVERSE_CHARGE' | 'VAT_NOT_DEDUCTIBLE' | 'NO_VAT'
 
@@ -210,13 +212,12 @@ export interface Totals {
 
 // ─── Numbers ─────────────────────────────────────────────────────────────────
 
-/** Reads "119,50", "1.234,56" or "119.50". Null for empty or unreadable input. */
+/** Reads "119,50", "1.234,56" or "119.50", also negative. Null for empty, unreadable or ambiguous input. */
 export function parseAmount(input: string): number | null {
-  let s = input.trim().replace(/\s/g, '')
-  if (!s) return null
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
-  if (!/^-?\d+(\.\d+)?$/.test(s)) return null
-  return Number(s)
+  const s = input.trim()
+  if (!s.startsWith('-')) return parseEuroInput(s)
+  const amount = parseEuroInput(s.slice(1))
+  return amount === null ? null : -amount
 }
 
 /** Cents, half away from zero (Java's HALF_UP), without binary-float drift (1.005 → 1.01). */

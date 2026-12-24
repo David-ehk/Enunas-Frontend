@@ -156,6 +156,10 @@ describe('parseFreeShippingThreshold', () => {
   it('rejects zero, below 0.01, negatives and non-numbers', () => {
     for (const raw of ['0', '0,001', '-5', 'abc']) expect(parseFreeShippingThreshold(raw)).toEqual({ ok: false })
   })
+  it('reads a thousands dot as thousands, not as a decimal point', () => {
+    expect(parseFreeShippingThreshold('1.299')).toEqual({ ok: true, value: 1299 })
+    expect(parseFreeShippingThreshold('1.299,00')).toEqual({ ok: true, value: 1299 })
+  })
   it('accepts the 0.01 minimum', () => {
     expect(parseFreeShippingThreshold('0,01')).toEqual({ ok: true, value: 0.01 })
   })
