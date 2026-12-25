@@ -477,7 +477,7 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
         </div>
         <p className="text-[12px] text-right mt-0.5 leading-tight"
           style={{ fontFamily: 'var(--font-league-spartan)', color: isSepa ? '#1A5A3C' : '#8B1E3F' }}>
-          {isSepa ? 'überweisen' : 'kein SEPA'}
+          {!isSepa ? 'kein SEPA' : periodOpen ? 'nach Monatsende' : 'überweisen'}
         </p>
       </TD>
       <TD>
@@ -912,7 +912,9 @@ export default function Settlements({
             <p className="text-[18px] font-bold tabular-nums leading-none text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {fmtEurDe(sepaTotal)}
             </p>
-            <p className="text-[12px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>jetzt überweisen</p>
+            <p className="text-[12px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              {periodOpen ? 'erst nach Monatsende überweisen' : 'jetzt überweisen'}
+            </p>
           </div>
           <div className="rounded-xl border border-[#E8E8E8] bg-white px-4 py-3.5">
             <p className="text-[12px] uppercase tracking-[0.06em] mb-1 text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Provision netto</p>

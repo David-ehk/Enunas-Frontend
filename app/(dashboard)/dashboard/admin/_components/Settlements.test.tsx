@@ -280,3 +280,16 @@ it('lets the settle dialog close again after a failed attempt', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
   expect(screen.queryByPlaceholderText('LEX-2026-06-001')).toBeNull()
 })
+
+it('does not tell the admin to transfer money before the month is over', async () => {
+  vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([row()])
+  const { container } = render(<Settlements />)
+  await screen.findByText('Echte Marke')
+  expect(screen.getByText('jetzt überweisen')).toBeTruthy()
+  const month = container.querySelector<HTMLInputElement>('input[type=month]')!
+  fireEvent.change(month, { target: { value: month.max } })
+  await screen.findByText(/Periode noch nicht abgeschlossen/)
+  await screen.findByText('Echte Marke')
+  expect(screen.queryAllByText(/^(jetzt )?überweisen$/)).toEqual([])
+  expect(screen.getByText('erst nach Monatsende überweisen')).toBeTruthy()
+})
