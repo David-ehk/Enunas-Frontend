@@ -231,6 +231,13 @@ describe('the month and its tabs', () => {
     expect(screen.queryAllByText('Juli-Marke').length).toBeGreaterThan(0)
     expect(screen.queryByText('Juni-Marke')).toBeNull()
   })
+
+  it('have no count beside "Offene Abrechnungen" when the month could not be loaded', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockRejectedValue(new Error('500'))
+    render(<Settlements />)
+    await screen.findByText('Erneut versuchen')
+    expect(screen.getByRole('heading', { name: /^Offene Abrechnungen/ }).textContent).toBe('Offene Abrechnungen')
+  })
 })
 
 describe('payouts', () => {
@@ -242,6 +249,17 @@ describe('payouts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Auszahlungen' }))
     await screen.findByText('Brand #7')
   }
+
+  it('are marked as paid once, however often Enter is pressed', async () => {
+    const paid = vi.spyOn(adminApi.payouts, 'markPaid').mockReturnValue(new Promise(() => {}))
+    await show('APPROVED')
+    fireEvent.click(screen.getByRole('button', { name: 'Als bezahlt markieren' }))
+    const reference = screen.getByPlaceholderText(/SEPA-Transaktionsreferenz/)
+    fireEvent.change(reference, { target: { value: 'SEPA-1' } })
+    fireEvent.keyDown(reference, { key: 'Enter' })
+    fireEvent.keyDown(reference, { key: 'Enter' })
+    expect(paid).toHaveBeenCalledTimes(1)
+  })
 
   it('that are already approved do not say "Warnungen unbekannt"', async () => {
     await show('APPROVED', null)

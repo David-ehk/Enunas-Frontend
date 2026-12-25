@@ -656,7 +656,7 @@ export default function Settlements({
   }
 
   async function markPayoutPaid(id: string) {
-    if (!payRef.trim()) return
+    if (!payRef.trim() || payoutActing === id) return
     setPayoutActing(id)
     try {
       await adminApi.payouts.markPaid(id, payRef.trim())
@@ -1221,7 +1221,7 @@ export default function Settlements({
 
       {/* Open settlements table */}
       {view === 'open' && (
-        <SectionCard title="Offene Abrechnungen" count={rows.length}>
+        <SectionCard title="Offene Abrechnungen" count={monthKnown ? rows.length : undefined}>
           {loading ? <Loader /> : error ? (
             <div className="py-12 text-center">
               <p className="text-[13px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{error}</p>
