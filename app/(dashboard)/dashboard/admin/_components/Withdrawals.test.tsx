@@ -73,3 +73,25 @@ describe('Withdrawals refund due date', () => {
     expect(screen.queryByText(/fällig/)).toBeNull()
   })
 })
+
+describe('Withdrawals that could not be loaded', () => {
+  it('are not called "Keine Widerrufe" and have no count, also while they load again', async () => {
+    api.adminList.mockRejectedValueOnce(new FetchError(500, 'Serverfehler.'))
+    render(<Withdrawals />)
+    expect(await screen.findByText('Serverfehler.')).toBeTruthy()
+    expect(screen.queryByText('Keine Widerrufe')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Widerrufe')
+
+    api.adminList.mockReturnValueOnce(new Promise(() => {}))
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut laden' }))
+    await waitFor(() => expect(screen.queryByText('Serverfehler.')).toBeNull())
+    expect(screen.queryByText('Keine Widerrufe')).toBeNull()
+  })
+
+  it('are called "Keine Widerrufe" only when the list is loaded and empty', async () => {
+    api.adminList.mockResolvedValue({ content: [], totalPages: 0 })
+    render(<Withdrawals />)
+    expect(await screen.findByText('Keine Widerrufe')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Widerrufe0')
+  })
+})

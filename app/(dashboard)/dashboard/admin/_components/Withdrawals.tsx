@@ -10,7 +10,9 @@ import { PageHeader, SectionCard, EmptyState, Loader, ActionDialog, TH, TD } fro
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
 export default function Withdrawals() {
-  const [rows, setRows] = useState<AdminWithdrawal[]>([])
+  // null until the list was loaded once
+  const [loadedRows, setRows] = useState<AdminWithdrawal[] | null>(null)
+  const rows = loadedRows ?? []
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -51,7 +53,7 @@ export default function Withdrawals() {
     try {
       const next = page + 1
       const res = await withdrawalApi.adminList(next)
-      setRows(prev => [...prev, ...res.content])
+      setRows(prev => [...(prev ?? []), ...res.content])
       setTotalPages(res.totalPages)
       setPage(next)
       pageRef.current = next
@@ -68,7 +70,7 @@ export default function Withdrawals() {
     setBusy(true)
     try {
       const updated = await withdrawalApi.adminRefund(id, itemIds, !answered)
-      setRows(prev => prev.map(r => (r.declarationId === id ? updated : r)))
+      setRows(prev => prev && prev.map(r => (r.declarationId === id ? updated : r)))
       setRowErrors(e => ({ ...e, [id]: '' }))
       setConfirm(null)
     } catch (err) {
@@ -106,8 +108,10 @@ export default function Withdrawals() {
         </div>
       )}
 
-      <SectionCard title="Widerrufe" count={rows.length}>
-        {rows.length === 0 ? (
+      <SectionCard title="Widerrufe" count={loadedRows?.length}>
+        {!loadedRows ? (
+          loadError ? <EmptyState message="Widerrufe konnten nicht geladen werden." /> : <Loader />
+        ) : rows.length === 0 ? (
           <EmptyState message="Keine Widerrufe" />
         ) : (
           <div className="overflow-x-auto">
