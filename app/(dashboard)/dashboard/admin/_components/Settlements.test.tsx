@@ -218,6 +218,19 @@ describe('the month and its tabs', () => {
     }
     await screen.findByText(/^Keine abgerechneten Einträge/)
   })
+
+  it('do not show an older month whose answer comes last', async () => {
+    const answers: Record<string, (rows: SettlementRow[]) => void> = {}
+    vi.spyOn(settlementApi, 'getSettlements').mockImplementation(month => new Promise(resolve => { answers[month] = resolve }))
+    const { container } = render(<Settlements />)
+    const month = container.querySelector<HTMLInputElement>('input[type="month"]')!
+    fireEvent.change(month, { target: { value: '2026-06' } })
+    fireEvent.change(month, { target: { value: '2026-07' } })
+    await act(async () => answers['2026-07']([row({ brandName: 'Juli-Marke' })]))
+    await act(async () => answers['2026-06']([row({ brandName: 'Juni-Marke' })]))
+    expect(screen.queryAllByText('Juli-Marke').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Juni-Marke')).toBeNull()
+  })
 })
 
 describe('payouts', () => {

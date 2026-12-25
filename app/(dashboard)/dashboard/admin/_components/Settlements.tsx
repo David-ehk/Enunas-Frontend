@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { settlementApi, adminApi, FetchError } from '@/lib/api'
 import type { SettlementRow, SettlementDashboard } from '@/lib/api'
 import type { AdminPayout, ApiOrder } from '@/types/api'
@@ -553,16 +553,17 @@ export default function Settlements({
     } catch { /* storage blocked — nothing to clean */ }
   }, [])
 
+  const latestRows = useRef(0)
+
   async function loadRows(p: string, settled: boolean) {
+    const request = ++latestRows.current
     setLoading(true); setError(null)
     if (settled) { setRows(getArchive(p)); setLoading(false); return }
-    try {
-      setRows(await settlementApi.getSettlements(p))
-    } catch {
-      setRows([]); setError('Abrechnungsdaten konnten nicht geladen werden.')
-    } finally {
-      setLoading(false)
-    }
+    const loaded = await settlementApi.getSettlements(p).catch(() => null)
+    if (request !== latestRows.current) return
+    setRows(loaded ?? [])
+    if (!loaded) setError('Abrechnungsdaten konnten nicht geladen werden.')
+    setLoading(false)
   }
 
   async function loadPayouts() {
