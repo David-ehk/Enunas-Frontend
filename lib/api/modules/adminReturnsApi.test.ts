@@ -74,6 +74,20 @@ describe('adminReturnsApi.reconcileRefund', () => {
   })
 })
 
+describe('the orders behind the lists of returns', () => {
+  it('are the newest ones for the brand, the backend sends the oldest first by default', async () => {
+    spy.mockResolvedValue(jsonResponse({ content: [] }))
+    await returnsApi.listForBrand()
+    expect(call().url).toBe('https://api.test/brand/orders?page=0&size=100&sort=createdAt,desc')
+  })
+
+  it('are 200 for the admin, as the note in the list says', async () => {
+    spy.mockResolvedValue(jsonResponse({ content: [] }))
+    await adminReturnsApi.getAdminReturns()
+    expect(call().url).toBe('https://api.test/admin/orders?page=0&size=200')
+  })
+})
+
 describe('returnsApi.confirmReceived (brand)', () => {
   it('posts "Ware erhalten" to the brand endpoint', async () => {
     await returnsApi.confirmReceived('RET-2026-1FVC6C')

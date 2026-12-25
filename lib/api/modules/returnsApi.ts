@@ -166,7 +166,7 @@ export function buildReturnRequest(args: {
 export const returnsApi = {
   /** Every return addressed to the signed-in brand. */
   async listForBrand(): Promise<ReturnWithOrder[]> {
-    const res = await fetcher<{ content?: ApiOrder[] } | ApiOrder[]>('/brand/orders?page=0&size=100')
+    const res = await fetcher<{ content?: ApiOrder[] } | ApiOrder[]>('/brand/orders?page=0&size=100&sort=createdAt,desc')
     const orders = Array.isArray(res) ? res : (res.content ?? [])
     return flattenReturns(orders)
   },
