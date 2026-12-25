@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { adminApi } from '@/lib/api'
+import { adminApi, FetchError } from '@/lib/api'
 import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason } from '@/types/api'
 import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
@@ -260,7 +260,11 @@ function CancelModal({
       const updated = await adminApi.orders.cancel(order.id, reason, note.trim() || undefined)
       onCancelled(updated)
     } catch (e: unknown) {
-      const msg = cancelOrderErrorMessage(order.status, e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.')
+      const msg = cancelOrderErrorMessage(
+        order.status,
+        e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.',
+        e instanceof FetchError ? e.status : 0,
+      )
       setErr(msg)
     } finally {
       setSubmitting(false)

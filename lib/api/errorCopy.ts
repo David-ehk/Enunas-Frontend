@@ -100,18 +100,27 @@ export function germanErrorMessage(
 }
 
 // Domain-specific error messages for POST /admin/orders/{id}/cancel.
-// `status` is the order's OrderStatus (used to infer 400 vs 409 context).
 // `serverMessage` is the backend error message.
+// `httpStatus` decides. Always pass it, 0 when there was no answer: without it only the words are
+// left, and most 409 messages speak of a refund that did not fail.
 export function cancelOrderErrorMessage(
   orderStatus: string | undefined,
   serverMessage: string,
+  httpStatus?: number,
 ): string {
   // 400: Mollie refund failed — the order was NOT cancelled, safe to retry.
-  if (serverMessage.toLowerCase().includes('mollie') || serverMessage.toLowerCase().includes('refund')) {
+  const refundFailed = httpStatus === undefined ? /mollie|refund/i.test(serverMessage) : httpStatus === 400;
+  if (refundFailed) {
     return 'Erstattung bei Mollie fehlgeschlagen — die Bestellung wurde NICHT storniert. Bitte erneut versuchen.';
   }
 
-  // 409: Cannot cancel (already shipped, already refunded, race condition, etc). Pass through verbatim.
+  // 409 after the refund went out: the order changed meanwhile. The backend sends no code for it,
+  // only this sentence. If it is ever reworded, its own message is shown, which is still true.
+  if (httpStatus === 409 && serverMessage.includes('The refund was issued and recorded')) {
+    return 'Die Erstattung wurde ausgelöst, aber die Bestellung wurde NICHT storniert. Bitte nicht erneut versuchen, sondern die Bestellung prüfen.';
+  }
+
+  // Any other 409: cannot cancel (already shipped, already refunded, etc). Pass through verbatim.
   if (serverMessage) {
     return serverMessage;
   }
