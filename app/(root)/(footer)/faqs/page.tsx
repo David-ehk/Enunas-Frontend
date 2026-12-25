@@ -120,11 +120,11 @@ const faqs = [
     items: [
       {
         q: 'Wie werden Marken auf Enunas ausgewählt?',
-        a: 'Jede Marke auf Enunas wird sorgfältig geprüft und kuratiert. Wir arbeiten ausschließlich mit authentischen, qualitätsbewussten Labels zusammen.',
+        a: 'Marken bewerben sich bei uns. Wir sehen uns jede Bewerbung an und entscheiden, welche Marken wir aufnehmen.',
       },
       {
         q: 'Sind alle Produkte auf Enunas original?',
-        a: 'Ja. Wir garantieren die Authentizität aller Produkte auf unserer Plattform — jede Marke ist ein direkter Partner von Enunas.',
+        a: 'Wir arbeiten mit jeder Marke direkt zusammen. Die Marke verschickt ihre Artikel selbst. Stimmt etwas nicht, schreib uns an info@enunas.com.',
       },
       {
         q: 'Kann ich als Marke auf Enunas verkaufen?',

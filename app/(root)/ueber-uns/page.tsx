@@ -8,7 +8,7 @@ const values = [
   {
     n: '01',
     title: 'Kuration',
-    body: 'Jedes Stück bei Enunas wurde sorgfältig ausgewählt. Qualität, Haltung und Originalität sind unsere einzigen Maßstäbe — kein Algorithmus, nur Urteilsvermögen.',
+    body: 'Wir entscheiden selbst, welche Marken wir aufnehmen. Qualität, Haltung und Originalität sind unsere Maßstäbe — kein Algorithmus, nur Urteilsvermögen.',
     // Reused from CatalogueDescription's confirmed Streetwear photo — curation of the marketplace's
     // designer/streetwear range is literally what this photo already represents on /catalogue.
     image: 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbtHIlEDhG6Y2kcfPEpBKhCNUQTLJxsWyoARO0',

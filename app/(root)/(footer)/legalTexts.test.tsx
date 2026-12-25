@@ -1,6 +1,7 @@
 // Enunas is the seller (owner decision of 24 Dec 2026): what the legal pages say about it must agree.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
+import AboutPage from '@/app/(root)/ueber-uns/page'
 import AgbsPage from './agbs/page'
 import CookieSettingsPage from './cookie-einstellungen/page'
 import CookiePolicyPage from './cookie-richtlinien/page'
@@ -91,5 +92,12 @@ describe('measuring the use of the site', () => {
       expect(text).toMatch(/Testwert .*sofort wieder gelöscht/)
       expect(text).not.toMatch(/ohne Speicher auf|keine Angaben auf (Ihrem|deinem) Gerät/)
     }
+  })
+})
+
+describe('what we promise about products', () => {
+  it('no guarantee and no check of single products: they go live without our approval', () => {
+    expect(faq('Marken')).not.toMatch(/garantier|sorgfältig geprüft/)
+    expect(textOf(render(<AboutPage />).container)).not.toContain('Jedes Stück bei Enunas wurde')
   })
 })
