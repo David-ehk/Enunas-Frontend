@@ -24,6 +24,15 @@ function faq(group: string) {
   return textOf(container)
 }
 
+/** The return steps show one at a time: read the page once per step. */
+function deliveryPage() {
+  const { container, getAllByRole } = render(<DeliveryPage />)
+  return getAllByRole('tab').map(step => {
+    fireEvent.click(step)
+    return textOf(container)
+  }).join(' ')
+}
+
 describe('who sells', () => {
   it('terms § 1 and FAQ say: you buy from Enunas, the brand only ships', () => {
     expect(termsSection('s1')).toContain('Sie kaufen bei Enunas. Enunas verkauft Ihnen die Artikel im eigenen Namen. Die jeweilige Marke verschickt sie nur.')
@@ -51,5 +60,23 @@ describe('rights for faulty goods in the terms', () => {
     const s6 = termsSection('s6')
     expect(s6).toContain('Für mangelhafte Ware gilt § 7.')
     expect(s6).not.toContain('Ist die Ware mangelhaft')
+  })
+})
+
+// § 355 (1) BGB: a clear statement is enough. Nobody has to approve a withdrawal.
+describe('a withdrawal is not an application', () => {
+  const pages: [string, () => string][] = [
+    ['terms', () => termsSection('s6')],
+    ['FAQ', () => faq('Rücksendung')],
+    ['delivery page', deliveryPage],
+  ]
+  it.each(pages)('%s: a return in the account counts as a withdrawal', (_, read) => {
+    const text = read()
+    expect(text).toContain('gilt als Widerruf')
+    expect(text).not.toMatch(/beantrag|Antrag|genehmigt/)
+  })
+
+  it('the refund may wait for the goods, which go to the brand and not to us', () => {
+    expect(faq('Rücksendung')).not.toContain('bis die Ware bei uns ist')
   })
 })

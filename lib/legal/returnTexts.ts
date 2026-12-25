@@ -17,4 +17,4 @@ export const FAULTY_GOODS =
 
 /** Same start and same right to wait as in the withdrawal instruction. */
 export const REFUND_TIME =
-  `Nach deinem Widerruf erstatten wir dir den Betrag innerhalb von ${SERVICE_FACTS.refundDays} Tagen über deine ursprüngliche Zahlungsmethode. Die Frist beginnt, wenn dein Widerruf bei uns ankommt. Wir können mit der Erstattung warten, bis die Ware bei uns ist oder du die Rücksendung nachgewiesen hast.`
+  `Nach deinem Widerruf erstatten wir dir den Betrag innerhalb von ${SERVICE_FACTS.refundDays} Tagen über deine ursprüngliche Zahlungsmethode. Die Frist beginnt, wenn dein Widerruf bei uns ankommt. Wir können mit der Erstattung warten, bis die Ware zurück ist oder du die Rücksendung nachgewiesen hast.`

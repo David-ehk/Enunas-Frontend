@@ -94,7 +94,7 @@ const faqs = [
     items: [
       {
         q: 'Wie initiiere ich eine Rücksendung?',
-        a: 'Melde dich in deinem Konto an, wähle die Bestellung und klicke auf „Retoure einleiten“. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite. Danach nennen wir dir die Rücksendeadresse der Marke und eine Retourennummer.',
+        a: 'Melde dich in deinem Konto an, wähle die Bestellung und klicke auf „Retoure einleiten“. Das gilt als Widerruf, wir müssen ihn nicht genehmigen. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite. Danach nennen wir dir die Rücksendeadresse der Marke und eine Retourennummer.',
       },
       {
         q: 'Wie lange habe ich Zeit für eine Rücksendung?',

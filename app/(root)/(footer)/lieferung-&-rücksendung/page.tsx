@@ -25,13 +25,13 @@ const deliveryTimes = [
 const returnSteps = [
   {
     n: '01',
-    title: 'Rücksendung beantragen',
-    body: 'Wähle in deinem Konto die Bestellung aus. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite.',
+    title: 'Widerruf erklären',
+    body: 'Wähle in deinem Konto die Bestellung aus und klicke auf „Retoure einleiten“. Das gilt als Widerruf, wir müssen ihn nicht genehmigen. Ohne Anmeldung geht es über „Vertrag widerrufen“ am Ende jeder Seite.',
   },
   {
     n: '02',
     title: 'Retourennummer erhalten',
-    body: 'Nach dem Antrag zeigen wir dir die Rücksendeadresse der jeweiligen Marke und eine Retourennummer an. Jede Marke versendet eigenständig, deshalb gehen Rücksendungen direkt an die Marke. Bei Bestellungen mehrerer Marken sendest du bitte getrennt zurück.',
+    body: 'Nach dem Widerruf nennen wir dir die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Jede Marke versendet eigenständig, deshalb gehen Rücksendungen direkt an die Marke. Bei Bestellungen mehrerer Marken sendest du bitte getrennt zurück.',
   },
   {
     n: '03',

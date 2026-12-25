@@ -69,7 +69,7 @@ describe('returnRequestErrorMessage', () => {
   })
 
   it('falls back to a generic message', () => {
-    expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht beantragt werden. Bitte versuche es später erneut.')
+    expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut.')
   })
 })
 

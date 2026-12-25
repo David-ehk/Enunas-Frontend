@@ -5,7 +5,7 @@ import type {
 import type { ReturnRequestDto } from './orderApi'
 import { isItemActive } from '@/lib/orderItemCancellation'
 import { formatEuro } from '@/lib/format'
-import type { ReturnShipmentDto } from '@/lib/returnShipment'
+import { isPostageReimbursable, type ReturnShipmentDto } from '@/lib/returnShipment'
 
 /**
  * Adapter boundary for the returns subsystem.
@@ -24,6 +24,11 @@ export const RETURN_LIFECYCLE: ReturnStatus[] = ['REQUESTED', 'APPROVED', 'RECEI
 
 export function returnStageIndex(status: ReturnStatus): number {
   return RETURN_LIFECYCLE.indexOf(status)
+}
+
+/** What the customer reads. A withdrawal needs no approval (§ 355 (1) BGB), so nothing sounds like an application. */
+export const CUSTOMER_RETURN_STAGE_LABELS: Record<ReturnStatus, string> = {
+  REQUESTED: 'Angemeldet', APPROVED: 'Rücksendung erwartet', RECEIVED: 'Eingegangen', REFUNDED: 'Erstattet',
 }
 
 /** German label for each lifecycle stage — the one wording admin and vendor both show. */
@@ -67,6 +72,19 @@ export function customerRefundText(r: Pick<ReturnSummary, 'status' | 'refundStat
     case 'PENDING':  return 'Erstattung wird bearbeitet'
     case 'REFUNDED': return r.refundAmount != null ? `Erstattet: ${formatEuro(r.refundAmount)}` : 'Erstattet'
     case 'FAILED':   return 'Erstattung wird erneut veranlasst'
+    default:         return null
+  }
+}
+
+/** What the customer has to do next, or null once the refund speaks for itself. */
+export function customerReturnText(r: Pick<ReturnSummary, 'status' | 'reason'>): string | null {
+  switch (r.status) {
+    case 'REQUESTED':
+    case 'APPROVED': {
+      const text = 'Deine Retoure ist angemeldet. Bitte sende die Ware innerhalb von 14 Tagen ab der Anmeldung an die Adresse unten zurück.'
+      return isPostageReimbursable(r.reason) ? `${text} Den Mangel prüfen wir nur wegen deiner Rücksendekosten.` : text
+    }
+    case 'RECEIVED': return 'Deine Rücksendung ist eingegangen. Die Erstattung wird vorbereitet.'
     default:         return null
   }
 }

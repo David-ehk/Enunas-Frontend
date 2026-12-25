@@ -14,7 +14,7 @@ import { describeShipment } from '@/lib/orderShipments'
 import { isItemActive } from '@/lib/orderItemCancellation'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
 import { mergeOrderUpdate } from '@/lib/mergeOrderUpdate'
-import { returnableLines, buildReturnRequest, toReturnsWithOrder, customerRefundText, effectiveRefundState, RETURN_STAGE_LABELS } from '@/lib/api/modules/returnsApi'
+import { returnableLines, buildReturnRequest, toReturnsWithOrder, customerRefundText, customerReturnText, effectiveRefundState, CUSTOMER_RETURN_STAGE_LABELS } from '@/lib/api/modules/returnsApi'
 import { returnRequestErrorMessage } from '@/lib/api/errorCopy'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import AccountButton from './AccountButton'
@@ -49,8 +49,8 @@ const STATUS_META: Record<string, { label: string; toneClass: string }> = {
   SHIPPING_PROBLEM: { label: 'Versandproblem',      toneClass: 'text-enunas-error' },
   AWAITING_ADMIN:   { label: 'In Prüfung',          toneClass: 'text-enunas-warning' },
   MANUAL_REVIEW:    { label: 'Manuelle Prüfung',    toneClass: 'text-enunas-warning' },
-  RETURN_REQUESTED: { label: 'Retoure beantragt',   toneClass: 'text-enunas-gray-medium' },
-  RETURN_APPROVED:  { label: 'Retoure genehmigt',   toneClass: 'text-enunas-gray-medium' },
+  RETURN_REQUESTED: { label: 'Retoure angemeldet',  toneClass: 'text-enunas-gray-medium' },
+  RETURN_APPROVED:  { label: 'Rücksendung erwartet', toneClass: 'text-enunas-gray-medium' },
   RETURN_RECEIVED:  { label: 'Retoure erhalten',    toneClass: 'text-enunas-gray-medium' },
   REFUNDED:         { label: 'Erstattet',           toneClass: 'text-enunas-success' },
   CANCELLED:        { label: 'Storniert',           toneClass: 'text-enunas-error' },
@@ -145,7 +145,7 @@ function OrderRow({
       setReturnError(
         err instanceof FetchError
           ? returnRequestErrorMessage(err.status)
-          : 'Retoure konnte nicht vollständig beantragt werden.'
+          : 'Retoure konnte nicht vollständig angemeldet werden.'
       )
     } finally {
       setReturnLoading(false)
@@ -344,7 +344,11 @@ function OrderRow({
           {canReturn && returnOpen && (
             <form onSubmit={submitReturn} className="mt-4 border-t border-enunas-gray-light pt-4 space-y-3">
               <p className="font-league-spartan text-[11px] tracking-[0.15em] uppercase text-enunas-gray-medium">
-                Retoure beantragen
+                Retoure anmelden
+              </p>
+              <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed">
+                Damit widerrufst du den Kauf der gewählten Artikel und bekommst dein Geld zurück. Möchtest du
+                bei einem Mangel lieber eine Reparatur oder Ersatz? Dann schreib uns an info@enunas.com.
               </p>
               {returnableItems.length > 0 && (
                 <div>
@@ -443,7 +447,7 @@ function OrderRow({
                   disabled={returnLoading}
                   className="font-league-spartan text-[11px] tracking-[0.15em] uppercase px-5 py-2.5 bg-enunas-purple text-white hover:bg-enunas-purple-light disabled:opacity-50 transition-colors duration-200"
                 >
-                  {returnLoading ? 'Wird gesendet …' : 'Retoure beantragen'}
+                  {returnLoading ? 'Wird gesendet …' : 'Retoure anmelden'}
                 </button>
                 <button
                   type="button"
@@ -469,7 +473,7 @@ function OrderRow({
                         {r.brandName && <>{' · '}{r.brandName}</>}
                       </p>
                       <p className="font-league-spartan text-[11px] tracking-[0.15em] uppercase text-enunas-gray-dark">
-                        {RETURN_STAGE_LABELS[r.status] ?? r.status}
+                        {CUSTOMER_RETURN_STAGE_LABELS[r.status] ?? r.status}
                       </p>
                     </div>
                     <ul className="font-league-spartan text-xs text-enunas-black space-y-0.5">
@@ -484,12 +488,7 @@ function OrderRow({
                       })}
                     </ul>
                     <p className={cn('font-league-spartan text-xs leading-relaxed', effectiveRefundState(r) === 'REFUNDED' ? 'text-enunas-success' : 'text-enunas-gray-dark')}>
-                      {refundText ?? (
-                        r.status === 'REQUESTED' ? 'Dein Antrag ist eingegangen und wird geprüft. Du kannst die Ware bereits an die unten stehende Adresse zurücksenden.'
-                        : r.status === 'APPROVED' ? 'Genehmigt — bitte sende die Ware innerhalb von 14 Tagen an die unten stehende Adresse zurück.'
-                        : r.status === 'RECEIVED' ? 'Deine Rücksendung ist eingegangen. Die Erstattung wird vorbereitet.'
-                        : null
-                      )}
+                      {refundText ?? customerReturnText(r)}
                     </p>
                     {(r.status === 'REQUESTED' || r.status === 'APPROVED') && r.shipToAddress && (
                       <pre className="font-league-spartan text-sm text-enunas-black whitespace-pre-line leading-relaxed">

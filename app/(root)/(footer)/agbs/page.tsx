@@ -56,7 +56,7 @@ const sections: LegalSection[] = [
       ['Folgen des Widerrufs', ...WITHDRAWAL_CONSEQUENCES],
       { href: LEGAL_LINKS.withdrawalInstruction, label: 'Widerrufsbelehrung mit Muster-Widerrufsformular' },
       { href: LEGAL_LINKS.withdraw, label: 'Vertrag online widerrufen' },
-      ['Ergänzende Hinweise', 'Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Für mangelhafte Ware gilt § 7.'],
+      ['Ergänzende Hinweise', 'Eine Retoure, die Sie im Kundenkonto anlegen, gilt als Widerruf für die gewählten Artikel. Wir müssen sie nicht genehmigen. Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Für mangelhafte Ware gilt § 7.'],
     ],
   },
   {
