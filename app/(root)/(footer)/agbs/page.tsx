@@ -10,6 +10,7 @@ const sections: LegalSection[] = [
     id: 's1', num: '§ 1', label: 'Geltungsbereich', title: 'Geltungsbereich',
     paras: [
       'Diese Allgemeinen Geschäftsbedingungen gelten für alle Verträge zwischen David Emmanuel Hod Konan (Einzelunternehmen „Enunas"), Appenzellerstr. 113, 81475 München („Enunas") und Verbraucherinnen und Verbrauchern sowie Unternehmerinnen und Unternehmern („Kund:in"), die über den Online-Shop www.enunas.com abgeschlossen werden.',
+      'Sie kaufen bei Enunas. Enunas verkauft Ihnen die Artikel im eigenen Namen. Die jeweilige Marke verschickt sie nur.',
       'Abweichende Bedingungen des Kunden werden nicht anerkannt, es sei denn, Enunas stimmt ihrer Geltung ausdrücklich schriftlich zu.',
     ],
   },

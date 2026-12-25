@@ -13,6 +13,10 @@ const faqs = [
     category: 'Einkaufen',
     items: [
       {
+        q: 'Bei wem kaufe ich?',
+        a: 'Du kaufst bei Enunas. Die Marke verschickt nur die Ware. Bei allen Fragen zu deiner Bestellung sind wir für dich da.',
+      },
+      {
         q: 'Wie gebe ich eine Bestellung auf?',
         a: 'Wählen Sie Ihre gewünschten Artikel aus, fügen Sie diese dem Warenkorb hinzu und folgen Sie dem Checkout-Prozess. Sie können mit einem Konto bestellen.',
       },
