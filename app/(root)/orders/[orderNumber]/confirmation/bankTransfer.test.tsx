@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import ConfirmationClient from './ConfirmationClient'
 import { rememberPendingCheckout } from '@/lib/paymentOutcome'
 
@@ -25,7 +25,8 @@ describe('confirmation of an order waiting for a bank transfer', () => {
     expect(await screen.findByRole('heading', { name: 'Wir warten auf deine Überweisung.' })).toBeTruthy()
     expect(screen.getByText(/85,00\s€/)).toBeTruthy()
     expect(screen.queryByText(/storniert/)).toBeNull()
-    expect(mocks.clearCart).toHaveBeenCalledTimes(1)
+    // The page empties the cart in an effect, which React may run a moment after the heading is there.
+    await waitFor(() => expect(mocks.clearCart).toHaveBeenCalledTimes(1))
   })
 
   it('leaves a newer cart alone when the page is opened later', async () => {
