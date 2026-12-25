@@ -63,8 +63,9 @@ function ActionBtn({
 ═══════════════════════════════════════════════════════════════ */
 /** `orders` is null when they could not be loaded. */
 export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
-  const [brands, setBrands]     = useState<AdminBrand[]>([])
-  const [products, setProducts] = useState<AdminApiProduct[]>([])
+  // null when they could not be loaded, like the payouts.
+  const [brands, setBrands]     = useState<AdminBrand[] | null>(null)
+  const [products, setProducts] = useState<AdminApiProduct[] | null>(null)
   const [loading, setLoading]   = useState(true)
   const [filter, setFilter]     = useState<Filter>('all')
   const [search, setSearch]     = useState('')
@@ -93,18 +94,21 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
 
   // Financial panel
   const [selectedBrand, setSelectedBrand] = useState<AdminBrand | null>(null)
-  const productSales = selectedBrand && orders && brandProductSales(orders, products, selectedBrand.id)
+  const productSales = selectedBrand && orders && products && brandProductSales(orders, products, selectedBrand.id)
   const brandTotals = useBrandTotals()
 
   useEffect(() => {
     Promise.all([
-      adminApi.brands.getAll().catch(() => []),
-      adminApi.products.getAll().catch(() => []),
+      adminApi.brands.getAll().catch(() => null),
+      adminApi.products.getAll().catch(() => null),
       adminApi.payouts.getAll().catch(() => null),
     ]).then(([b, p, py]) => { setBrands(b); setProducts(p); setPayouts(py) }).finally(() => setLoading(false))
   }, [])
 
-  const productsByBrand = (brandName: string) => products.filter(p => p.brandName === brandName)
+  const missing = loading ? '…' : NOT_AVAILABLE
+  const productsByBrand = (brandName: string) => products && products.filter(p => p.brandName === brandName)
+  const patchBrand = (id: string, patch: Partial<AdminBrand>) =>
+    setBrands(prev => prev && prev.map(b => b.id === id ? { ...b, ...patch } : b))
 
   const kpiData = useMemo(() => {
     const now = new Date()
@@ -116,9 +120,10 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
       const d = new Date(s); return d.getFullYear() === ty && d.getMonth() === tm
     }
 
-    const active    = brands.filter(b => isBrandApproved(b.status))
+    const list      = brands ?? []
+    const active    = list.filter(b => isBrandApproved(b.status))
     const activeCount = active.length
-    const avgProducts = activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
+    const avgProducts = !brands || !products ? null : activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
 
     const released    = (payouts ?? []).filter(p => p.status === 'PAID' || p.status === 'APPROVED')
     const mtdPayouts  = released.filter(p => inMonth(p.createdAt))
@@ -126,8 +131,8 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
     const payoutsMTD  = mtdPayouts.reduce((s, p) => s + p.amount, 0)
     const payoutsPrev = prevPayouts.reduce((s, p) => s + p.amount, 0)
 
-    const newMTD  = brands.filter(b => inMonth(b.createdAt)).length
-    const newPrev = brands.filter(b => inMonth(b.createdAt, prevY, prevM)).length
+    const newMTD  = list.filter(b => inMonth(b.createdAt)).length
+    const newPrev = list.filter(b => inMonth(b.createdAt, prevY, prevM)).length
 
     return {
       activeCount,
@@ -135,17 +140,20 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
       payoutsMTD,
       payoutsDelta:   weekDeltaStr(payoutsMTD, payoutsPrev),
       payoutSpark:    dailySumByKey(released, 'amount'),
-      pending:        brands.filter(b => awaitsApproval(b.status)).length,
+      pending:        list.filter(b => awaitsApproval(b.status)).length,
       newMTD,
       newBrandsDelta: weekDeltaStr(newMTD, newPrev),
-      brandSpark:     dailyCounts(brands.filter(b => !!b.createdAt) as { createdAt: string }[]),
+      brandSpark:     dailyCounts(list.filter(b => !!b.createdAt) as { createdAt: string }[]),
     }
   }, [brands, products, payouts])
   const payoutsKpi = payouts
     ? { value: fmtEur(kpiData.payoutsMTD), delta: kpiData.payoutsDelta, spark: kpiData.payoutSpark }
-    : { value: loading ? '…' : NOT_AVAILABLE }
+    : { value: missing }
+  const activeKpi = brands
+    ? { value: kpiData.activeCount, delta: kpiData.newBrandsDelta, spark: kpiData.brandSpark }
+    : { value: missing }
 
-  const visible = brands.filter(b => {
+  const visible = (brands ?? []).filter(b => {
     const q = search.toLowerCase()
     const matchSearch = !q || b.brandName.toLowerCase().includes(q) || (b.email ?? b.userEmail ?? b.contactEmail ?? '').toLowerCase().includes(q)
     if (!matchSearch) return false
@@ -161,7 +169,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
     try {
       await adminApi.brands[action](id)
       const nextStatus = action === 'approve' ? 'APPROVED' : action === 'reject' ? 'REJECTED' : 'SUSPENDED'
-      setBrands(prev => prev.map(b => b.id === id ? { ...b, status: nextStatus as AdminBrand['status'] } : b))
+      patchBrand(id, { status: nextStatus as AdminBrand['status'] })
     } catch (err) {
       const label = action === 'approve' ? 'Genehmigen' : action === 'reject' ? 'Ablehnen' : 'Sperren'
       const reason = err instanceof FetchError
@@ -185,9 +193,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
         bankAccountHolder: payoutDraft.bankAccountHolder.trim(),
       })
       // BrandPartnerResponseDto doesn't echo bank data — keep it locally for display
-      setBrands(prev => prev.map(b => b.id === brandId
-        ? { ...b, iban, bankAccountHolder: payoutDraft.bankAccountHolder.trim() }
-        : b))
+      patchBrand(brandId, { iban, bankAccountHolder: payoutDraft.bankAccountHolder.trim() })
       setEditingPayout(null)
     } catch {
       setPayoutError('Speichern fehlgeschlagen — bitte IBAN-Format prüfen und erneut versuchen.')
@@ -195,11 +201,11 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
   }
 
   function applyShippingPatch(brandId: string, patch: ShippingPatch) {
-    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
+    patchBrand(brandId, patch)
   }
 
   function applyVatPatch(brandId: string, patch: VatPatch) {
-    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
+    patchBrand(brandId, patch)
     setSelectedBrand(prev => prev && prev.id === brandId ? { ...prev, ...patch } : prev)
   }
 
@@ -216,12 +222,14 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
     } catch { /* silent */ } finally { setExporting(false) }
   }
 
+  const counted = (label: string, matches: (status: string) => boolean) =>
+    brands ? `${label} (${brands.filter(b => matches(b.status)).length})` : label
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',       label: 'Alle' },
-    { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitsApproval(b.status)).length})` },
-    { id: 'APPROVED',  label: `Genehmigt (${brands.filter(b => isBrandApproved(b.status)).length})` },
-    { id: 'REJECTED',  label: `Abgelehnt (${brands.filter(b => b.status === 'REJECTED').length})` },
-    { id: 'SUSPENDED', label: `Gesperrt (${brands.filter(b => b.status === 'SUSPENDED').length})` },
+    { id: 'PENDING',   label: counted('Ausstehend', awaitsApproval) },
+    { id: 'APPROVED',  label: counted('Genehmigt', isBrandApproved) },
+    { id: 'REJECTED',  label: counted('Abgelehnt', s => s === 'REJECTED') },
+    { id: 'SUSPENDED', label: counted('Gesperrt', s => s === 'SUSPENDED') },
   ]
 
   return (
@@ -235,21 +243,19 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
       <KPIGrid>
         <KPICell accent
           label="Ausstehend"
-          value={kpiData.pending}
+          value={brands ? kpiData.pending : missing}
           sub="Benötigen Genehmigung"
         />
         <KPICell
           label="Aktive Marken"
-          value={kpiData.activeCount}
+          {...activeKpi}
           sub="Genehmigt"
-          delta={kpiData.newBrandsDelta}
           period="MTD"
-          spark={kpiData.brandSpark}
         />
         <KPICell
           label="Ø Produkte / Marke"
-          value={kpiData.avgProducts}
-          sub={`${products.length} Produkte gesamt`}
+          value={kpiData.avgProducts ?? missing}
+          sub={products ? `${products.length} Produkte gesamt` : undefined}
         />
         <KPICell
           label="Payouts MTD"
@@ -278,10 +284,10 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
 
       <SectionCard
         title="Marken"
-        count={visible.length}
+        count={brands ? visible.length : undefined}
         note="Umsatz: was Kunden bezahlt haben, inkl. USt und Versand, nach Erstattungen. Das ist nicht die Provision von Enunas. Ausgeschlossene Testbestellungen zählen nicht mit."
       >
-        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Marken gefunden." /> : (
+        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message={brands ? 'Keine Marken gefunden.' : 'Marken konnten nicht geladen werden.'} /> : (
           <table className="w-full">
             <thead>
               <tr>
@@ -311,7 +317,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                       </TD>
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
                       <TD><StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
-                      <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
+                      <TD className="text-[#6B6B6B]">{brandProducts ? brandProducts.length : NOT_AVAILABLE}</TD>
                       <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => totalsOfBrand(totals, brand.id).sales)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
                       <TD>
@@ -373,14 +379,16 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                             </div>
                             <div>
                               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Produkte</p>
-                              <p className="text-[13px] text-[#0A0A0A]">{brandProducts.length} Produkte</p>
+                              <p className="text-[13px] text-[#0A0A0A]">{brandProducts ? `${brandProducts.length} Produkte` : NOT_AVAILABLE}</p>
                             </div>
                           </div>
 
                           {/* Produktliste */}
                           <div className="pt-3 border-t border-[#EBEBEB]">
                             <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Produktliste</p>
-                            {brandProducts.length === 0 ? (
+                            {!brandProducts ? (
+                              <p className="text-[12px] text-[#6B6B6B]">Produkte konnten nicht geladen werden.</p>
+                            ) : brandProducts.length === 0 ? (
                               <p className="text-[12px] text-[#6B6B6B]">Keine Produkte</p>
                             ) : (
                               <div className="flex flex-wrap gap-1.5">
@@ -415,7 +423,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                             </div>
 
                             {editingStamm === brand.id ? (
-                              <BrandStammdatenEditor brand={brand} onSaved={updated => { setBrands(prev => prev.map(b => b.id === brand.id ? { ...b, ...updated } : b)); setEditingStamm(null) }} onClose={() => setEditingStamm(null)} />
+                              <BrandStammdatenEditor brand={brand} onSaved={updated => { patchBrand(brand.id, updated); setEditingStamm(null) }} onClose={() => setEditingStamm(null)} />
                             ) : brand.legalName ? (
                               <div className="grid grid-cols-2 gap-3">
                                 <div>

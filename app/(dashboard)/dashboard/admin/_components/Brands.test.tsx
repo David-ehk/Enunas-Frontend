@@ -203,3 +203,42 @@ describe('the lists of the finance panel', () => {
     expect(await screen.findByText('Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen geladen sind oder sich nicht alle verkauften Artikel zuordnen lassen.')).toBeTruthy()
   })
 })
+
+describe('brands or products that could not be loaded', () => {
+  const figure = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!.textContent
+  beforeEach(() => { vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500')) })
+
+  it('are not shown as "no brands" or 0', async () => {
+    vi.spyOn(adminApi.brands, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Brands orders={[]} />)
+    expect(await screen.findByText('Marken konnten nicht geladen werden.')).toBeTruthy()
+    expect(screen.queryByText('Keine Marken gefunden.')).toBeNull()
+    expect(figure('Ausstehend')).toBe('Ausstehendnicht verfügbarBenötigen Genehmigung')
+    expect(figure('Aktive Marken')).toBe('Aktive Markennicht verfügbarGenehmigt')
+    expect(figure('Ø Produkte / Marke')).toBe('Ø Produkte / Markenicht verfügbar0 Produkte gesamt')
+    expect(screen.getByRole('button', { name: 'Gesperrt' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /\(0\)/ })).toBeNull()
+  })
+
+  it('are not shown as a brand without products', async () => {
+    vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Brands orders={[]} />)
+    const cells = (await screen.findByRole('button', { name: 'Acme' })).closest('tr')!.querySelectorAll('td')
+    expect(cells[3].textContent).toBe('nicht verfügbar')
+    expect(figure('Ø Produkte / Marke')).toBe('Ø Produkte / Markenicht verfügbar')
+    fireEvent.click(cells[6].querySelectorAll('button')[2])
+    expect(screen.getByText('Produkte konnten nicht geladen werden.')).toBeTruthy()
+    expect(screen.queryByText('Keine Produkte')).toBeNull()
+    expect(screen.queryByText('0 Produkte')).toBeNull()
+  })
+
+  it('are not shown as 0 in the finance panel', async () => {
+    vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Brands orders={[]} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme' }))
+    expect(screen.getByText('Produkte konnten nicht geladen werden.')).toBeTruthy()
+    expect(screen.queryByText(/0 Produkte im Katalog|Keine Produkte vorhanden|Noch keine Bestellungen/)).toBeNull()
+    expect(screen.getByRole('heading', { name: /^Produkte/ }).textContent).toBe('Produkte')
+    expect(screen.getByRole('heading', { name: /^Bestellverlauf/ }).textContent).toBe('Bestellverlauf')
+  })
+})

@@ -52,7 +52,7 @@ function FinStat({
 export default function BrandFinancialPanel({
   brand,
   totals,
-  products,
+  products: loadedProducts,
   sales,
   orders,
   payouts,
@@ -61,7 +61,8 @@ export default function BrandFinancialPanel({
   brand: AdminBrand
   /** Sales and paid orders per brand id, the same figures as in the list. */
   totals: Loadable<Map<string, BrandTotals>>
-  products: AdminApiProduct[]
+  /** null when they could not be loaded. */
+  products: AdminApiProduct[] | null
   /** Null when they cannot be given exactly. */
   sales: ProductSales | null
   /** null when they could not be loaded, like `payouts`. */
@@ -69,10 +70,12 @@ export default function BrandFinancialPanel({
   payouts: AdminPayout[] | null
   onClose: () => void
 }) {
+  const products = loadedProducts ?? []
   const skus = ownSkus(products)
   const brandOrders = (orders ?? []).filter(o => ownItems(o, skus).length > 0 || participatesIn(o, brand.id))
   const ordersCapped = orders !== null && ordersPageFull(orders)
   const noOrdersText = !orders ? 'Bestellungen konnten nicht geladen werden.'
+    : !loadedProducts ? 'Ohne die Produkte lassen sich nicht alle Bestellungen zuordnen.'
     : ordersCapped ? `Keine Bestellung unter den neuesten ${ADMIN_ORDERS_PAGE}.`
     : 'Noch keine Bestellungen.'
   const ordersNote = `Bestellungen in jedem Status. Warenwert vor Rabattcodes, Stornos und Erstattungen.${
@@ -141,7 +144,7 @@ export default function BrandFinancialPanel({
               icon={<ShoppingBag className="w-3 h-3" />}
               label="Verkaufte Artikel"
               value={soldItems === null ? NOT_AVAILABLE : String(soldItems)}
-              sub={`${products.length} Produkt${products.length !== 1 ? 'e' : ''} im Katalog`}
+              sub={loadedProducts ? `${products.length} Produkt${products.length !== 1 ? 'e' : ''} im Katalog` : undefined}
             />
             <FinStat
               icon={<Package className="w-3 h-3" />}
@@ -158,8 +161,8 @@ export default function BrandFinancialPanel({
           </div>
 
           {/* ── Produkte ── */}
-          <SectionCard title="Produkte" count={products.length} note={productsNote}>
-            {products.length === 0 ? <EmptyState message="Keine Produkte vorhanden." /> : (
+          <SectionCard title="Produkte" count={loadedProducts?.length} note={productsNote}>
+            {products.length === 0 ? <EmptyState message={loadedProducts ? 'Keine Produkte vorhanden.' : 'Produkte konnten nicht geladen werden.'} /> : (
               <table className="w-full">
                 <thead>
                   <tr>
@@ -192,7 +195,7 @@ export default function BrandFinancialPanel({
           </SectionCard>
 
           {/* ── Bestellverlauf ── */}
-          <SectionCard title="Bestellverlauf" count={orders ? brandOrders.length : undefined} note={ordersNote}>
+          <SectionCard title="Bestellverlauf" count={orders && loadedProducts ? brandOrders.length : undefined} note={ordersNote}>
             {brandOrders.length === 0 ? <EmptyState message={noOrdersText} /> : (
               <table className="w-full">
                 <thead>
