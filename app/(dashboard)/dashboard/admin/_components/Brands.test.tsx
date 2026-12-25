@@ -242,3 +242,21 @@ describe('brands or products that could not be loaded', () => {
     expect(screen.getByRole('heading', { name: /^Bestellverlauf/ }).textContent).toBe('Bestellverlauf')
   })
 })
+
+it('says in the order history that orders may be missing when the products could not be loaded', async () => {
+  const mayMiss = /Ohne die Produkte lassen sich nicht alle Bestellungen zuordnen\./
+  const orders = [{ id: 1, orderNumber: 'EN-1', status: 'PAID', createdAt: '2026-12-01T10:00:00', shippingSnapshots: [{ brandId: 7, amount: 4.9 }], items: [] }] as unknown as ApiOrder[]
+  const openPanel = async () => {
+    render(<Brands orders={orders} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme' }))
+    expect(screen.getByText('EN-1')).toBeTruthy()
+  }
+  vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+  await openPanel()
+  expect(screen.queryByText(mayMiss)).toBeNull()
+  cleanup()
+
+  vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))
+  await openPanel()
+  expect(screen.getByText(mayMiss)).toBeTruthy()
+})

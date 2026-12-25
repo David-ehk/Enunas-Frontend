@@ -74,12 +74,14 @@ export default function BrandFinancialPanel({
   const skus = ownSkus(products)
   const brandOrders = (orders ?? []).filter(o => ownItems(o, skus).length > 0 || participatesIn(o, brand.id))
   const ordersCapped = orders !== null && ordersPageFull(orders)
+  const mayMissOrders = 'Ohne die Produkte lassen sich nicht alle Bestellungen zuordnen.'
   const noOrdersText = !orders ? 'Bestellungen konnten nicht geladen werden.'
-    : !loadedProducts ? 'Ohne die Produkte lassen sich nicht alle Bestellungen zuordnen.'
+    : !loadedProducts ? mayMissOrders
     : ordersCapped ? `Keine Bestellung unter den neuesten ${ADMIN_ORDERS_PAGE}.`
     : 'Noch keine Bestellungen.'
   const ordersNote = `Bestellungen in jedem Status. Warenwert vor Rabattcodes, Stornos und Erstattungen.${
-    ordersCapped ? ` Nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen des Shops sind berücksichtigt.` : ''}`
+    ordersCapped ? ` Nur die neuesten ${ADMIN_ORDERS_PAGE} Bestellungen des Shops sind berücksichtigt.` : ''}${
+    !loadedProducts && brandOrders.length > 0 ? ` ${mayMissOrders}` : ''}`
   const productsNote = sales
     ? 'Verkauft und Umsatz: bezahlte Bestellungen ohne stornierte Artikel. Inkl. USt, ohne Versand, vor Rabattcodes und Erstattungen. Testbestellungen zählen mit.'
     : 'Verkauft und Umsatz sind nicht verfügbar, weil nicht alle Bestellungen geladen sind oder sich nicht alle verkauften Artikel zuordnen lassen.'
