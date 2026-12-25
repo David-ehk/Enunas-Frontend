@@ -103,7 +103,7 @@ export default function AdminPage() {
   const [customers, setCustomers] = useState<AdminCustomer[] | null>(null)
   const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[] | null>(null)
   const [loading, setLoading]     = useState(true)
-  const { orders, loading: ordersLoading, reload: reloadOrders } = useOrders()
+  const { orders, returnRequests, loading: ordersLoading, reload: reloadOrders } = useOrders()
 
   useEffect(() => {
     if (isLoading) return
@@ -151,7 +151,7 @@ export default function AdminPage() {
   const BADGES: Partial<Record<Tab, number | string | null>> = {
     brands:   pendingBrands,
     products: pendingProducts,
-    returns:  openReturns(orders),
+    returns:  openReturns(orders, returnRequests),
     alerts:   openPaymentAlerts,
   }
 
@@ -194,7 +194,7 @@ export default function AdminPage() {
         )}
         {ordersLoading && TABS_WITH_ORDER_FIGURES.has(activeTab) ? <Loader /> : (
           <>
-            {activeTab === 'overview'  && <Overview orders={orders} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={openTab} />}
+            {activeTab === 'overview'  && <Overview orders={orders} returnRequests={returnRequests} brands={brands} products={products} customers={customers} alerts={openPaymentAlerts} onNavigate={openTab} />}
             {activeTab === 'customers' && <Customers orders={orders} />}
             {activeTab === 'brands'    && <Brands orders={orders} />}
             {activeTab === 'products'  && <Products orders={orders} />}

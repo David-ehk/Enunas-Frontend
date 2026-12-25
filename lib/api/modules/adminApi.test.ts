@@ -100,3 +100,12 @@ describe('adminApi.brands.verifyVatId', () => {
     expect(res.vatIdVerifiedAt).toBe('2026-12-10T10:00:00Z')
   })
 })
+
+describe('adminApi.orders.countByStatus', () => {
+  it('asks for one order and answers with the total', async () => {
+    const spy = vi.fn().mockResolvedValue(jsonResponse({ content: [order], totalElements: 137, totalPages: 137 }))
+    vi.stubGlobal('fetch', spy)
+    expect(await adminApi.orders.countByStatus('RETURN_REQUESTED')).toBe(137)
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/admin/orders/status/RETURN_REQUESTED?page=0&size=1')
+  })
+})

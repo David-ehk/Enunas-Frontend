@@ -37,6 +37,7 @@ beforeEach(() => {
     { id: 1, userId: 7, firstName: 'Mia', lastName: 'Muster', email: 'mia@example.com', totalOrders: 1 },
   ] as unknown as AdminCustomer[])
   vi.spyOn(adminApi.payouts, 'getAll').mockResolvedValue([])
+  vi.spyOn(adminApi.orders, 'countByStatus').mockRejectedValue(new Error('500'))
   vi.spyOn(paymentAlertsApi, 'list').mockResolvedValue([])
   vi.spyOn(businessApi, 'totals').mockResolvedValue({ start: '2026-12', through: '2026-12' } as unknown as Totals)
   vi.spyOn(businessApi, 'overview').mockResolvedValue({ months: [] } as unknown as Overview)
@@ -203,4 +204,12 @@ it.each([
   render(<AdminPage />)
   await screen.findByText('Übersicht der Plattform')
   expect(screen.getAllByRole('button', { name: /^Rückgaben/ })[0].textContent).toBe(`Rückgaben${badge}`)
+})
+
+it('the menu shows the number of the backend, also for returns on orders that are not loaded', async () => {
+  vi.spyOn(adminApi.orders, 'countByStatus').mockResolvedValue(3)
+  ordersRequest().mockResolvedValue(Array.from({ length: 100 }, (_, id) => ({ ...order('ACTIVE'), id })) as unknown as ApiOrder[])
+  render(<AdminPage />)
+  await screen.findByText('Übersicht der Plattform')
+  expect(screen.getAllByRole('button', { name: /^Rückgaben/ })[0].textContent).toBe('Rückgaben3')
 })

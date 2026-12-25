@@ -1,5 +1,5 @@
 import { fetcher, getBaseUrl } from '../fetcher';
-import type { AdminBrand, ManufacturerContact, SellerIdentity, AdminCustomer, AdminPayout, ApiOrder, PayoutDashboard, AdminApiProduct, CancelReason, SafetyIncompleteRow } from '@/types/api';
+import type { ApiPage, AdminBrand, ManufacturerContact, SellerIdentity, AdminCustomer, AdminPayout, ApiOrder, PayoutDashboard, AdminApiProduct, CancelReason, SafetyIncompleteRow } from '@/types/api';
 
 interface Page<T> { content: T[] }
 function unpage<T>(res: Page<T> | T[]): T[] {
@@ -135,6 +135,9 @@ export const adminApi = {
     },
     async getByStatus(status: string): Promise<ApiOrder[]> {
       return unpage(await fetcher<Page<ApiOrder> | ApiOrder[]>(`/admin/orders/status/${status}?page=0&size=100`));
+    },
+    async countByStatus(status: string): Promise<number> {
+      return (await fetcher<ApiPage<ApiOrder>>(`/admin/orders/status/${status}?page=0&size=1`)).totalElements;
     },
     async updateStatus(orderId: string, status: string): Promise<ApiOrder> {
       return fetcher<ApiOrder>(`/admin/orders/${orderId}/status?status=${status}`, { method: 'PATCH' });

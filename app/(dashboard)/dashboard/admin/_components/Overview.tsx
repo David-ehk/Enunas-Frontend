@@ -21,6 +21,8 @@ const NO_CUSTOMERS: AdminCustomer[] = []
 /** Each list is null when it could not be loaded. */
 interface Props {
   orders: ApiOrder[] | null
+  /** Orders with an open return request, from the backend. Null when it could not be loaded. */
+  returnRequests?: number | null
   brands: AdminBrand[] | null
   products: AdminApiProduct[] | null
   customers: AdminCustomer[] | null
@@ -85,7 +87,7 @@ const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
 }
 
 export default function Overview({
-  orders: loadedOrders, brands: loadedBrands, products: loadedProducts, customers: loadedCustomers, alerts, onNavigate,
+  orders: loadedOrders, returnRequests = null, brands: loadedBrands, products: loadedProducts, customers: loadedCustomers, alerts, onNavigate,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -123,7 +125,7 @@ export default function Overview({
   const tasks = [
     { id: 'brands' as const,   count: loadedBrands && pendingBrands,   label: 'Marken warten auf Freigabe' },
     { id: 'products' as const, count: loadedProducts && pendingProducts, label: 'Produkte warten auf Freigabe' },
-    { id: 'returns' as const,  count: openReturns(loadedOrders), label: 'Rückgabeanfragen offen' },
+    { id: 'returns' as const,  count: openReturns(loadedOrders, returnRequests), label: 'Rückgabeanfragen offen' },
     { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
   ]
 
