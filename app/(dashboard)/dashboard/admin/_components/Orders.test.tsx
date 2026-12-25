@@ -72,3 +72,17 @@ it('sends the admin to Mollie when a cancel gets no answer', async () => {
   expect(await screen.findByText(/^Keine klare Antwort vom Server.*in Mollie prüfen/)).toBeTruthy()
   expect(screen.queryByText(/NICHT storniert/)).toBeNull()
 })
+
+it('lists every order under one status tab, also a partly shipped one and a return in progress', async () => {
+  const order = (id: number, status: string) => ({ id, orderNumber: `EN-${id}`, status, total: 10, createdAt: '2026-12-20T10:00:00', items: [] })
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    order(1, 'PARTIALLY_SHIPPED'), order(2, 'RETURN_APPROVED'), order(3, 'RETURN_RECEIVED'), order(4, 'SHIPPED'), order(5, 'RETURN_REQUESTED'),
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  await screen.findByText('EN-1')
+  const listed = () => screen.queryAllByText(/^EN-\d$/).map(e => e.textContent).sort()
+  fireEvent.click(screen.getByRole('button', { name: 'Versandt' }))
+  expect(listed()).toEqual(['EN-1', 'EN-4'])
+  fireEvent.click(screen.getByRole('button', { name: 'Rückgabe' }))
+  expect(listed()).toEqual(['EN-2', 'EN-3', 'EN-5'])
+})

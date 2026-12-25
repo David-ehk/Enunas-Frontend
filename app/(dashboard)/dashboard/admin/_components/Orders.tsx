@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
-import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason } from '@/types/api'
+import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason, OrderStatus } from '@/types/api'
 import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -32,6 +32,13 @@ const ORDER_STATUSES: { id: Filter; label: string }[] = [
   { id: 'CANCELLED',        label: 'Storniert' },
   { id: 'REFUNDED',         label: 'Erstattet' },
 ]
+
+// Statuses without a tab of their own. A new one that is missing here does not compile.
+const SHARED_TAB: Record<string, Filter | undefined> = {
+  PARTIALLY_SHIPPED: 'SHIPPED',
+  RETURN_APPROVED: 'RETURN_REQUESTED',
+  RETURN_RECEIVED: 'RETURN_REQUESTED',
+} satisfies Record<Exclude<OrderStatus, Filter>, Filter>
 
 function ActionBtn({
   onClick, disabled, variant, children,
@@ -342,7 +349,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
       const cLabel = orderCustomerLabel(o, customers).toLowerCase()
       const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || (o.buyerEmail ?? '').toLowerCase().includes(q) || cLabel.includes(q)
       if (!matchSearch) return false
-      if (filter !== 'all') return o.status === filter
+      if (filter !== 'all') return (SHARED_TAB[o.status] ?? o.status) === filter
       return true
     })
     const amt = (o: ApiOrder) => o.total ?? o.totalAmount ?? 0
