@@ -10,6 +10,7 @@ import {
   FilterBar, SearchInput, SelectFilter, TH, TD, TableRow,
 } from './shared'
 import DiscountForm from './DiscountForm'
+import { NOT_AVAILABLE } from './loadable'
 
 type TypeFilter = 'all' | 'ADMIN' | 'BRAND'
 type ActiveFilter = 'all' | 'active' | 'inactive'
@@ -130,6 +131,9 @@ export default function Discounts() {
     })
   }, [items, typeFilter, activeFilter, search])
 
+  // A failed load is never shown as 0.
+  const figure = (value: number | string) => error ? NOT_AVAILABLE : loading ? '…' : value
+
   const counts = useMemo(() => ({
     total:    items.length,
     admin:    items.filter(d => d.type === 'ADMIN').length,
@@ -153,9 +157,9 @@ export default function Discounts() {
   }
 
   const FILTERS: { id: TypeFilter; label: string }[] = [
-    { id: 'all',    label: `Alle (${counts.total})` },
-    { id: 'ADMIN',  label: `Admin (${counts.admin})` },
-    { id: 'BRAND',  label: `Marken (${counts.brand})` },
+    { id: 'all',    label: error ? 'Alle' : `Alle (${counts.total})` },
+    { id: 'ADMIN',  label: error ? 'Admin' : `Admin (${counts.admin})` },
+    { id: 'BRAND',  label: error ? 'Marken' : `Marken (${counts.brand})` },
   ]
 
   return (
@@ -178,10 +182,10 @@ export default function Discounts() {
       />
 
       <KPIGrid>
-        <KPICell accent label="Aktive Codes" value={counts.active} sub={`${counts.total} gesamt`} />
-        <KPICell label="Admin-Codes" value={counts.admin} sub={`Max. ${ADMIN_MAX_PERCENT}%`} />
-        <KPICell label="Marken-Codes" value={counts.brand} sub="Brand Partner" />
-        <KPICell label="Verwendungen" value={counts.used} sub="Gesamt eingelöst" />
+        <KPICell accent label="Aktive Codes" value={figure(counts.active)} sub={error ? undefined : `${counts.total} gesamt`} />
+        <KPICell label="Admin-Codes" value={figure(counts.admin)} sub={`Max. ${ADMIN_MAX_PERCENT}%`} />
+        <KPICell label="Marken-Codes" value={figure(counts.brand)} sub="Brand Partner" />
+        <KPICell label="Verwendungen" value={figure(counts.used)} sub="Gesamt eingelöst" />
       </KPIGrid>
 
       <div className="flex items-center gap-3 flex-wrap">
@@ -200,7 +204,7 @@ export default function Discounts() {
         </div>
       </div>
 
-      <SectionCard title="Rabattcodes" count={visible.length}>
+      <SectionCard title="Rabattcodes" count={error ? undefined : visible.length}>
         {loading ? (
           <Loader />
         ) : error ? (

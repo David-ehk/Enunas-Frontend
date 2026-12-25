@@ -10,6 +10,7 @@ import {
   VTH, VTD, VTR, Loader, EmptyState,
 } from './vshared'
 import DiscountForm from '../../admin/_components/DiscountForm'
+import { NOT_AVAILABLE } from '../../admin/_components/loadable'
 
 type ActiveFilter = 'all' | 'active' | 'inactive'
 const BRAND_MAX_PERCENT = 15
@@ -156,6 +157,9 @@ export default function Discounts() {
     })
   }, [items, activeFilter, search])
 
+  // A failed load is never shown as 0.
+  const figure = (value: number | string) => error ? NOT_AVAILABLE : loading ? '…' : value
+
   const counts = useMemo(() => {
     const totalUsed = items.reduce((s, d) => s + d.usedCount, 0)
     const activeCount = items.filter(d => d.active).length
@@ -189,9 +193,9 @@ export default function Discounts() {
       />
 
       <VKPIGrid cols={4}>
-        <VKPI label="Aktive Codes" value={counts.active}  delta={`${counts.total} gesamt`} deltaTone="muted" />
-        <VKPI label="Verwendungen" value={counts.used}    delta="Bisher eingelöst"          deltaTone="muted" />
-        <VKPI label="Ø Rabatt"     value={`${(counts.avgPct * 100).toFixed(1).replace(/\.0$/, '')}%`} delta={`Limit: ${BRAND_MAX_PERCENT}%`} deltaTone="muted" />
+        <VKPI label="Aktive Codes" value={figure(counts.active)}  delta={error ? undefined : `${counts.total} gesamt`} deltaTone="muted" />
+        <VKPI label="Verwendungen" value={figure(counts.used)}    delta="Bisher eingelöst"          deltaTone="muted" />
+        <VKPI label="Ø Rabatt"     value={figure(`${(counts.avgPct * 100).toFixed(1).replace(/\.0$/, '')}%`)} delta={`Limit: ${BRAND_MAX_PERCENT}%`} deltaTone="muted" />
         <VKPI label="Marken-Limit" value={`${BRAND_MAX_PERCENT}%`} delta="pro Code" deltaTone="muted" />
       </VKPIGrid>
 
