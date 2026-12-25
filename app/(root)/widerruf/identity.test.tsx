@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { FetchError } from '@/lib/api'
 import WiderrufPage from './page'
 
-const mocks = vi.hoisted(() => ({ lookup: vi.fn() }))
+const mocks = vi.hoisted(() => ({ lookup: vi.fn(), submit: vi.fn() }))
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('order=ENU-1') }))
-vi.mock('@/lib/api/modules/withdrawalApi', async (load) => ({ ...(await load<object>()), withdrawalApi: { lookup: mocks.lookup, submit: vi.fn() } }))
+vi.mock('@/lib/api/modules/withdrawalApi', async (load) => ({ ...(await load<object>()), withdrawalApi: { lookup: mocks.lookup, submit: mocks.submit } }))
 vi.mock('@/app/Homepage/components/navbar', () => ({ default: () => null }))
 vi.mock('@/app/Homepage/components/footer', () => ({ default: () => null }))
 
@@ -42,4 +43,14 @@ describe('what the customer confirms', () => {
     expect(screen.queryByText('Name')).toBeNull()
     expect(screen.getByText('a@b.de')).toBeTruthy()
   })
+})
+
+it('tells a customer who paid another way to withdraw when the submit is refused', async () => {
+  mocks.lookup.mockResolvedValue(lookup)
+  mocks.submit.mockRejectedValue(new FetchError(409, 'x', 'Return RET-1 for B is already being processed'))
+  await openSummary()
+  fireEvent.click(screen.getByRole('button', { name: 'Widerruf bestätigen' }))
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toContain('Schreib uns bitte an info@enunas.com, welche Artikel du widerrufst.')
+  expect(alert.textContent).not.toContain('bezahlt')
 })

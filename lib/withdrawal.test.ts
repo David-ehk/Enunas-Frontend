@@ -58,6 +58,10 @@ describe('withdrawalErrorMessage', () => {
     expect(withdrawalErrorMessage(new FetchError(409, 'x', 'Diese Bestellung ist noch nicht bezahlt.')))
       .toBe('Die Bestellung ist noch nicht bezahlt.')
   })
+  it('409 for any other reason does not claim that the order is unpaid', () => {
+    expect(withdrawalErrorMessage(new FetchError(409, 'x', 'Return RET-1 for Acme is already being processed')))
+      .toBe('Dein Widerruf konnte hier nicht gespeichert werden. Schreib uns bitte an info@enunas.com, welche Artikel du widerrufst. Das genügt.')
+  })
   it('409 with blocked items', () => {
     const body = { items: [{ itemId: 41, reasonNotWithdrawable: 'DEADLINE_PASSED' }] }
     expect(withdrawalErrorMessage(new FetchError(409, 'x', 'Mindestens ein Artikel kann nicht widerrufen werden.', 'DEADLINE_PASSED', undefined, body)))

@@ -35,7 +35,10 @@ export function withdrawalErrorMessage(err: unknown): string {
   if (!(err instanceof FetchError)) return errors.generic
   if (err.status === 404) return errors.notFound
   if (err.status === 429) return errors.tooMany
-  if (err.status === 409) return blockedReasons(err).size > 0 ? errors.blocked : errors.unpaid
+  if (err.status === 409) {
+    if (blockedReasons(err).size > 0) return errors.blocked
+    return err.serverMessage === 'Diese Bestellung ist noch nicht bezahlt.' ? errors.unpaid : errors.notStored
+  }
   if (err.status === 400 && err.serverMessage === 'Ein gewählter Artikel gehört nicht zu dieser Bestellung.') {
     return err.serverMessage
   }

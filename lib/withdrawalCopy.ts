@@ -47,6 +47,7 @@ export const withdrawalCopy = {
   errors: {
     notFound: 'Wir finden keine Bestellung zu diesen Angaben.',
     unpaid: 'Die Bestellung ist noch nicht bezahlt.',
+    notStored: 'Dein Widerruf konnte hier nicht gespeichert werden. Schreib uns bitte an info@enunas.com, welche Artikel du widerrufst. Das genügt.',
     blocked: 'Mindestens ein Artikel kann nicht widerrufen werden.',
     tooMany: 'Zu viele Versuche, bitte später erneut.',
     generic: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
