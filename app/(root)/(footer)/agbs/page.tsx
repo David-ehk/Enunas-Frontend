@@ -56,14 +56,15 @@ const sections: LegalSection[] = [
       ['Folgen des Widerrufs', ...WITHDRAWAL_CONSEQUENCES],
       { href: LEGAL_LINKS.withdrawalInstruction, label: 'Widerrufsbelehrung mit Muster-Widerrufsformular' },
       { href: LEGAL_LINKS.withdraw, label: 'Vertrag online widerrufen' },
-      ['Ergänzende Hinweise', 'Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Ist die Ware mangelhaft, tragen wir die Kosten der Rücksendung. Bitte geben Sie diese Kosten zusammen mit der Sendungsnummer im Kundenkonto an.'],
+      ['Ergänzende Hinweise', 'Nach dem Widerruf nennen wir Ihnen die Rücksendeadresse der jeweiligen Marke und eine Retourennummer. Ein vorfrankiertes Retourenlabel stellen wir nicht bereit. Für mangelhafte Ware gilt § 7.'],
     ],
   },
   {
     id: 's7', num: '§ 7', label: 'Mängelansprüche', title: 'Mängelansprüche und Garantie',
     paras: [
       `Ist ein Artikel mangelhaft, ist Enunas Ihr Ansprechpartner. Schreiben Sie uns an ${SELLER.email}. An die Marke müssen Sie sich nicht wenden.`,
-      'Es gelten die gesetzlichen Mängelhaftungsrechte. Die Verjährungsfrist für Mängelansprüche beträgt zwei Jahre ab Lieferung der Ware.',
+      'Es gelten die gesetzlichen Mängelhaftungsrechte. Die Verjährungsfrist für Mängelansprüche beträgt zwei Jahre ab Lieferung der Ware. Reparieren wir die Ware wegen eines Mangels, verlängert sich diese Frist einmalig um zwölf Monate, wenn Sie als Verbraucherin oder Verbraucher gekauft haben.',
+      'Ist die Ware mangelhaft, tragen wir die Kosten der Rücksendung. Bitte geben Sie diese Kosten zusammen mit der Sendungsnummer im Kundenkonto an oder schreiben Sie uns.',
       'Gewähren Hersteller eine Herstellergarantie, gelten deren Bedingungen zusätzlich zu den gesetzlichen Mängelansprüchen und schränken diese nicht ein.',
     ],
   },

@@ -39,3 +39,17 @@ describe('faulty goods', () => {
     expect(faq('Rücksendung')).toContain(customer)
   })
 })
+
+describe('rights for faulty goods in the terms', () => {
+  it('§ 7 names the 12 more months after a repair (§ 475e (5) BGB) and who pays the return', () => {
+    const s7 = termsSection('s7')
+    expect(s7).toContain('verlängert sich diese Frist einmalig um zwölf Monate')
+    expect(s7).toContain('tragen wir die Kosten der Rücksendung')
+  })
+
+  it('§ 6 points to § 7 instead of hiding the cost rule', () => {
+    const s6 = termsSection('s6')
+    expect(s6).toContain('Für mangelhafte Ware gilt § 7.')
+    expect(s6).not.toContain('Ist die Ware mangelhaft')
+  })
+})
