@@ -6,6 +6,7 @@ import type { SettlementRow, SettlementDashboard } from '@/lib/api'
 import type { AdminPayout, ApiOrder } from '@/types/api'
 import { paymentAlertsApi, alertsByBrand, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
+import { NOT_AVAILABLE } from './loadable'
 import { ALERTS_NOT_LOADED, AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
 import {
   PageHeader, SectionCard, EmptyState, Loader, TH, TD, TableRow,
@@ -528,6 +529,7 @@ export default function Settlements({
   const [payouts, setPayouts]           = useState<AdminPayout[]>([])
   const [brandNames, setBrandNames]     = useState<Record<string, string>>({})
   const [payoutLoading, setPayoutLoading] = useState(false)
+  const [payoutsFailed, setPayoutsFailed] = useState(false)
   const [payoutActing, setPayoutActing]   = useState<string | null>(null)
   const [generating, setGenerating]       = useState(false)
   const [payingId, setPayingId]           = useState<string | null>(null)
@@ -570,8 +572,10 @@ export default function Settlements({
         adminApi.brands.getAll().catch(() => []),
       ])
       setPayouts(list)
+      setPayoutsFailed(false)
       setBrandNames(Object.fromEntries(brands.map(b => [String(b.id), b.brandName])))
     } catch {
+      setPayoutsFailed(true)
       showToast('Auszahlungen konnten nicht geladen werden.', 'error')
     } finally {
       setPayoutLoading(false)
@@ -746,14 +750,14 @@ export default function Settlements({
       <KPIGrid>
         <KPICell
           label="SEPA fällig"
-          value={fmtEurDe(sepaTotal)}
-          sub={`${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
+          value={error ? NOT_AVAILABLE : fmtEurDe(sepaTotal)}
+          sub={error ? undefined : `${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
           delta={sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
         />
         <KPICell
           label="Σ Provision brutto"
-          value={fmtEurDe(commissionGrossTotal)}
-          sub={`Netto: ${fmtEurDe(commissionNetTotal)}`}
+          value={error ? NOT_AVAILABLE : fmtEurDe(commissionGrossTotal)}
+          sub={error ? undefined : `Netto: ${fmtEurDe(commissionNetTotal)}`}
         />
         <KPICell
           label="Ausgezahlt gesamt"
@@ -762,8 +766,8 @@ export default function Settlements({
         />
         <KPICell
           label="Brands diesen Monat"
-          value={rows.length}
-          sub={`${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
+          value={error ? NOT_AVAILABLE : rows.length}
+          sub={error ? undefined : `${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
           accent
         />
       </KPIGrid>
@@ -963,6 +967,9 @@ export default function Settlements({
 
       {/* Payouts view — SEPA-Workflow: generieren → genehmigen → als bezahlt markieren */}
       {view === 'payouts' && (() => {
+        if (payoutsFailed) {
+          return <SectionCard title="Payouts"><EmptyState message="Auszahlungen konnten nicht geladen werden." /></SectionCard>
+        }
         const pending  = payouts.filter(p => p.status === 'PENDING')
         const approved = payouts.filter(p => p.status === 'APPROVED')
         const paid     = payouts.filter(p => p.status === 'PAID')

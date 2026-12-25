@@ -245,6 +245,7 @@ function ReturnRow({
 export default function Returns({ customers = [] }: { customers?: AdminCustomer[] }) {
   const [returns, setReturns] = useState<ReturnWithOrder[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [filter, setFilter] = useState<ReturnStatus | 'ALL'>('ALL')
@@ -258,9 +259,10 @@ export default function Returns({ customers = [] }: { customers?: AdminCustomer[
 
   const load = useCallback(() => {
     setLoading(true)
+    setLoadError(null)
     adminReturnsApi.getAdminReturns()
       .then(setReturns)
-      .catch(() => setReturns([]))
+      .catch(() => { setReturns([]); setLoadError('Retouren konnten nicht geladen werden.') })
       .finally(() => setLoading(false))
   }, [])
 
@@ -325,13 +327,25 @@ export default function Returns({ customers = [] }: { customers?: AdminCustomer[
   if (loading) return <Loader />
 
   const visible = filter === 'ALL' ? returns : returns.filter(r => r.status === filter)
+  const header = (
+    <PageHeader
+      title="Rückgaben"
+      sub="Jede Marke einer Bestellung hat ihre eigene Rückgabe — Aktionen gelten immer genau einer Rückgabe."
+    />
+  )
+
+  if (loadError) {
+    return (
+      <div className="space-y-4">
+        {header}
+        <SectionCard title="Retouren"><EmptyState message={loadError} /></SectionCard>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Rückgaben"
-        sub="Jede Marke einer Bestellung hat ihre eigene Rückgabe — Aktionen gelten immer genau einer Rückgabe."
-      />
+      {header}
 
       <KPIGrid>
         <KPICell label="Beantragt"   value={kpi.requested} spark={kpi.spark} />

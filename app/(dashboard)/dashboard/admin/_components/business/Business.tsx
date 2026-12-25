@@ -50,7 +50,11 @@ function ExportControl() {
   )
 }
 
-export default function Business({ orders, onNavigate }: { orders: ApiOrder[]; onNavigate: (to: NavTarget) => void }) {
+export default function Business({ orders, onNavigate }: {
+  /** null when they could not be loaded. */
+  orders: ApiOrder[] | null
+  onNavigate: (to: NavTarget) => void
+}) {
   const [view, setView] = useState<View>('overview')
 
   return (

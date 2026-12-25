@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import Settlements from './Settlements'
-import { settlementApi } from '@/lib/api'
+import { adminApi, settlementApi } from '@/lib/api'
 import type { SettlementRow } from '@/lib/api'
 
 const SEEDED = ['Velva Athletic', 'Noir Atelier']
@@ -90,5 +90,33 @@ describe('reverse charge (ISS-0042)', () => {
     expect(screen.queryByText('Steuerschuldnerschaft des Leistungsempfängers')).toBeNull()
     expect(screen.getAllByText(/nicht in die ZM/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/keine USt-Id/i)).toBeNull()
+  })
+})
+
+describe('money that could not be loaded', () => {
+  const kpi = (label: string) => screen.getAllByText(label)[0].parentElement!.textContent
+
+  it('is not shown as 0 in the figures of the month', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockRejectedValue(new Error('500'))
+    render(<Settlements />)
+    await screen.findByText('Erneut versuchen')
+    expect(kpi('SEPA fällig')).toBe('SEPA fällignicht verfügbar')
+    expect(kpi('Σ Provision brutto')).toBe('Σ Provision bruttonicht verfügbar')
+    expect(kpi('Brands diesen Monat')).toBe('Brands diesen Monatnicht verfügbar')
+  })
+
+  it('is not shown as "no payouts" or 0 in the payouts', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([])
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([])
+    const payouts = vi.spyOn(adminApi.payouts, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Settlements />)
+    fireEvent.click(screen.getByRole('button', { name: 'Auszahlungen' }))
+    const list = (await screen.findByRole('heading', { name: 'Payouts' })).closest('section')!
+    await waitFor(() => expect(list.textContent).toBe('PayoutsAuszahlungen konnten nicht geladen werden.'))
+    expect(screen.queryByText(/^(Ausstehend|Genehmigt|Bezahlt) · 0$/)).toBeNull()
+
+    payouts.mockResolvedValue([])
+    fireEvent.click(screen.getByTitle('Ansicht neu laden'))
+    expect(await screen.findByText(/^Keine Payouts vorhanden/)).toBeTruthy()
   })
 })

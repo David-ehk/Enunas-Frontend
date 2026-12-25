@@ -312,6 +312,7 @@ function CancelModal({
 export default function Orders({ customers = [] }: { customers?: AdminCustomer[] }) {
   const [orders, setOrders]     = useState<ApiOrder[]>([])
   const [loading, setLoading]   = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter]     = useState<Filter>('all')
   const [search, setSearch]     = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -325,7 +326,10 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   const [reconcileTarget, setReconcileTarget] = useState<{ order: ApiOrder; item: ApiOrderItem } | null>(null)
 
   useEffect(() => {
-    adminApi.orders.getAll().catch(() => []).then(setOrders).finally(() => setLoading(false))
+    adminApi.orders.getAll()
+      .then(setOrders)
+      .catch(() => setLoadError('Bestellungen konnten nicht geladen werden.'))
+      .finally(() => setLoading(false))
   }, [])
 
   const visible = (() => {
@@ -421,8 +425,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
         </div>
       </div>
 
-      <SectionCard title="Bestellungen" count={visible.length}>
-        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Bestellungen gefunden." /> : (
+      <SectionCard title="Bestellungen" count={loadError ? undefined : visible.length}>
+        {loading ? <Loader /> : loadError ? <EmptyState message={loadError} /> : visible.length === 0 ? <EmptyState message="Keine Bestellungen gefunden." /> : (
           <table className="w-full">
             <thead>
               <tr>

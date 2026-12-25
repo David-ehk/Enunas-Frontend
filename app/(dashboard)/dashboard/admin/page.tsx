@@ -205,7 +205,7 @@ export default function AdminPage() {
             {activeTab === 'discounts'   && <Discounts />}
             {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={loadedOrders} />}
             {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
-            {activeTab === 'business'    && <Business orders={loadedOrders} onNavigate={openTab} />}
+            {activeTab === 'business'    && <Business orders={orders} onNavigate={openTab} />}
             {activeTab === 'analytics'   && <Analytics orders={orders} />}
             {activeTab === 'storefront'  && <Storefront products={products ?? NO_PRODUCTS} />}
             {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}

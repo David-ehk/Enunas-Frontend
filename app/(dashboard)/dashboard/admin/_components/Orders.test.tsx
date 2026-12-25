@@ -37,3 +37,11 @@ it('keeps the cancel dialog open while the cancel runs, and lets it close after 
   fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
   expect(screen.queryByText('Bestellung stornieren')).toBeNull()
 })
+
+it('does not show orders that could not be loaded as an empty list', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockRejectedValue(new Error('500'))
+  render(<Orders customers={[]} />)
+  expect(await screen.findByText('Bestellungen konnten nicht geladen werden.')).toBeTruthy()
+  expect(screen.queryByText('Keine Bestellungen gefunden.')).toBeNull()
+  expect(screen.getByRole('heading', { name: /^Bestellungen/ }).textContent).toBe('Bestellungen')
+})
