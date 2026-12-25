@@ -49,7 +49,7 @@ export default function SettingsTab({
   const [street, setStreet]                 = useState(brand?.addressStreet ?? '')
   const [postalCode, setPostalCode]         = useState(brand?.addressPostalCode ?? '')
   const [city, setCity]                     = useState(brand?.addressCity ?? '')
-  const [country, setCountry]               = useState(brand?.addressCountry ?? 'DE')
+  const country = brand?.addressCountry ?? 'DE'
   const [vatId, setVatId]                   = useState(brand?.vatId ?? '')
   const [taxNumber, setTaxNumber]           = useState(brand?.taxNumber ?? '')
   const [addrSaving, setAddrSaving]         = useState(false)
@@ -119,7 +119,6 @@ export default function SettingsTab({
     if (changed(b => b.addressStreet)) setStreet(brand.addressStreet ?? '')
     if (changed(b => b.addressPostalCode)) setPostalCode(brand.addressPostalCode ?? '')
     if (changed(b => b.addressCity)) setCity(brand.addressCity ?? '')
-    if (changed(b => b.addressCountry)) setCountry(brand.addressCountry ?? 'DE')
     if (changed(b => b.vatId)) setVatId(brand.vatId ?? '')
     if (changed(b => b.taxNumber)) setTaxNumber(brand.taxNumber ?? '')
     if (changed(b => b.returnRecipient)) setRetRecipient(brand.returnRecipient ?? '')
@@ -144,7 +143,6 @@ export default function SettingsTab({
     setStreet(b?.addressStreet ?? '')
     setPostalCode(b?.addressPostalCode ?? '')
     setCity(b?.addressCity ?? '')
-    setCountry(b?.addressCountry ?? 'DE')
     setVatId(b?.vatId ?? '')
     setTaxNumber(b?.taxNumber ?? '')
     setAddrError(null)
@@ -338,7 +336,6 @@ export default function SettingsTab({
     street !== (brand?.addressStreet ?? '') ||
     postalCode !== (brand?.addressPostalCode ?? '') ||
     city !== (brand?.addressCity ?? '') ||
-    country !== (brand?.addressCountry ?? 'DE') ||
     vatId !== (brand?.vatId ?? '') ||
     taxNumber !== (brand?.taxNumber ?? '')
 
@@ -587,16 +584,12 @@ export default function SettingsTab({
 
           <div>
             <p className={labelCls} style={{ fontFamily: 'var(--font-league-spartan)' }}>Land</p>
-            <select
-              value={country}
-              onChange={e => setCountry(e.target.value)}
-              className={inputCls}
-              style={{ fontFamily: 'var(--font-league-spartan)', cursor: 'pointer' }}
-            >
-              {COUNTRIES.map(c => (
-                <option key={c.code} value={c.code}>{c.name}</option>
-              ))}
-            </select>
+            <p className="text-[14px] text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              {COUNTRIES.find(c => c.code === country)?.name ?? country}
+            </p>
+            <p className="mt-1 text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              Dein Land kannst du nicht selbst ändern. Schreib uns dafür an info@enunas.com.
+            </p>
           </div>
 
           {/* Steuertyp — read-only, server-seitig aus dem Land abgeleitet (DE ⇒ Inland 19 % USt, sonst Reverse Charge) */}

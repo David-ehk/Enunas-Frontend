@@ -37,3 +37,18 @@ it('refuses a short password and a German postcode that is none, before sending'
   expect(screen.getByText('PLZ: 5 Ziffern.')).toBeTruthy()
   expect(fetchMock).not.toHaveBeenCalled()
 })
+
+// ISS-0035: German brands only for now.
+it('offers only Germany as the country and sends it', async () => {
+  fetchMock.mockResolvedValue(new Response('{}', { status: 201, headers: { 'Content-Type': 'application/json' } }))
+  render(<RegisterPage />)
+  expect(screen.getByText('Deutschland')).toBeTruthy()
+  expect(screen.queryByText('Frankreich')).toBeNull()
+  fillAll()
+  fill('input[type=password]', 'lang genug 1')
+  fill('input[autocomplete=postal-code]', '10115')
+  fill('input[placeholder=DE123456789]', 'DE123456789')
+  fireEvent.submit(form())
+  expect(await screen.findByText('Bewerbung eingegangen')).toBeTruthy()
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body).addressCountry).toBe('DE')
+})

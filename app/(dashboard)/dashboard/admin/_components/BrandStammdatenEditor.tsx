@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { adminApi } from '@/lib/api'
+import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand } from '@/types/api'
 import { FLabel, FInput } from './brandFormFields'
 import { SafetyFields } from '../../_shared/SafetyFields'
@@ -68,7 +68,8 @@ export default function BrandStammdatenEditor({ brand, onSaved, onClose }: {
       })
       onSaved(updated)
     } catch (e) {
-      setStammError(safety.applyServerError(e) ?? 'Speichern fehlgeschlagen — Änderungen wurden nicht übernommen.')
+      setStammError(safety.applyServerError(e)
+        ?? (e instanceof FetchError && e.status === 409 ? e.message : 'Speichern fehlgeschlagen — Änderungen wurden nicht übernommen.'))
       setConfirmStamm(false)
     } finally { setSavingStamm(false) }
   }

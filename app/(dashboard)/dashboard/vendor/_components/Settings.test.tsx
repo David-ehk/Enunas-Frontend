@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import SettingsTab from './Settings'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { ApiBrandPartner } from '@/types/api'
@@ -100,5 +100,17 @@ describe('emptying a stored number', () => {
     fireEvent.click([...taxNumber.closest('.p-6')!.querySelectorAll('button')].find(b => b.textContent === 'Speichern')!)
     // Only what changed: a field that was not touched must not overwrite the stored one.
     expect(update).toHaveBeenCalledWith({ taxNumber: '', vatId: '' })
+  })
+})
+
+// ISS-0035: the country decides the commission VAT. The backend refuses a change by the brand with 409.
+describe('the country of the company', () => {
+  const card = () => within(screen.getByPlaceholderText('z. B. Muster GmbH').closest<HTMLElement>('.p-6')!)
+
+  it('is text with the way to change it, not a choice', () => {
+    render(<SettingsTab brand={{ ...initial, addressCountry: 'AT' } as ApiBrandPartner} onUpdate={() => {}} />)
+    expect(card().getByText('Österreich')).toBeTruthy()
+    expect(card().getByText('Dein Land kannst du nicht selbst ändern. Schreib uns dafür an info@enunas.com.')).toBeTruthy()
+    expect(card().queryByRole('combobox')).toBeNull()
   })
 })

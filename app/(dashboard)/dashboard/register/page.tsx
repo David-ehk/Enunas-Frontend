@@ -9,7 +9,6 @@ import { FetchError } from '@/lib/api'
 import { SellerIdentityFields } from '../_shared/SellerIdentityFields'
 import { identityPatch, EMPTY_IDENTITY, vatIdError, normalizeVatId } from '@/lib/brandSettingsValidation'
 import { useSellerIdentity } from '@/hooks/useSellerIdentity'
-import { COUNTRIES, isEuCountry } from '@/lib/euCountries'
 
 interface FormState {
   email: string
@@ -51,7 +50,7 @@ export default function RegisterPage() {
   const [markMissing, setMarkMissing] = useState(false)
 
   function set(field: keyof FormState) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    return (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm(f => ({ ...f, [field]: e.target.value }))
   }
 
@@ -250,12 +249,11 @@ export default function RegisterPage() {
                 </div>
               </div>
               <div>
-                <label style={fieldLabel}>Land</label>
-                <select required value={form.addressCountry} onChange={set('addressCountry')} className={inputBase} style={{ ...inputStyle, cursor: 'pointer' }}>
-                  {COUNTRIES.map(c => (
-                    <option key={c.code} value={c.code}>{c.name}</option>
-                  ))}
-                </select>
+                <p style={fieldLabel}>Land</p>
+                <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 13, color: '#0A0A0A' }}>Deutschland</p>
+                <p className="mt-1" style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, lineHeight: 1.6, color: '#6B6B6B' }}>
+                  Zurzeit können sich nur Marken mit Sitz in Deutschland bewerben. Fragen? Schreiben Sie uns an info@enunas.com.
+                </p>
               </div>
               <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 10, lineHeight: 1.6, color: '#9B9B9B' }}>
                 Diese Adresse gilt zunächst auch als Retourenadresse. Eine abweichende Adresse für
@@ -272,7 +270,7 @@ export default function RegisterPage() {
                 <label style={fieldLabel}>
                   USt-IdNr.{' '}
                   <span style={{ textTransform: 'none', fontSize: 10, letterSpacing: '0.04em', color: '#6B6B6B' }}>
-                    {isEuCountry(form.addressCountry) ? '— Pflicht für Brands in der EU' : '— optional außerhalb der EU'}
+                    — Pflicht für Brands in der EU
                   </span>
                 </label>
                 <input type="text" value={form.vatId} onChange={set('vatId')} className={inputBase} style={inputStyle} placeholder="DE123456789" />
