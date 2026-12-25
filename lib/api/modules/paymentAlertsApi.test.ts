@@ -111,7 +111,7 @@ describe('paymentAlertCopy', () => {
   it('says that the customer did not get the money when a refund failed', () => {
     expect(paymentAlertCopy('ITEM_REFUND_FAILED')).toEqual({
       label: 'Erstattung fehlgeschlagen',
-      text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten.',
+      text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten. Der Marke ist der Betrag schon abgezogen. Die neue Erstattung erscheint hier als „Erstattung außerhalb des Dashboards“: dafür nichts mehr abziehen.',
     })
   })
 

@@ -64,7 +64,7 @@ export const PAYMENT_ALERT_COPY: Record<PaymentAlertType, { label: string; text:
   },
   ITEM_REFUND_FAILED: {
     label: 'Erstattung fehlgeschlagen',
-    text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten.',
+    text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten. Der Marke ist der Betrag schon abgezogen. Die neue Erstattung erscheint hier als „Erstattung außerhalb des Dashboards“: dafür nichts mehr abziehen.',
   },
 }
 
