@@ -57,7 +57,7 @@ it('tells the admin not to try again when the refund was issued but the order wa
   fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
   fireEvent.click(screen.getAllByRole('button', { name: 'Stornieren' }).at(-1)!)
   expect(await screen.findByText(/Die Erstattung wurde ausgelöst.*NICHT storniert.*nicht erneut versuchen/)).toBeTruthy()
-  expect(screen.queryByText(/Erstattung bei Mollie fehlgeschlagen/)).toBeNull()
+  expect(screen.queryByText(/Mollie hat die Erstattung nicht bestätigt/)).toBeNull()
 })
 
 it('sends the admin to Mollie when a cancel gets no answer', async () => {
