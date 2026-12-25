@@ -10,6 +10,7 @@ import { berlinDate, berlinMonth } from '@/lib/business'
 import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
 import PlatformFigures from './PlatformFigures'
 import { NOT_AVAILABLE } from './loadable'
+import { openReturns } from './openReturns'
 import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
 const NO_ORDERS: ApiOrder[] = []
@@ -101,7 +102,6 @@ export default function Overview({
   // ── KPI values ──
   const salesToday = sales?.filter(o => berlinDayOf(o.createdAt) === berlinDate())
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
-  const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
   const activeBrands    = brands.filter(b => isBrandApproved(b.status)).length
@@ -123,7 +123,7 @@ export default function Overview({
   const tasks = [
     { id: 'brands' as const,   count: loadedBrands && pendingBrands,   label: 'Marken warten auf Freigabe' },
     { id: 'products' as const, count: loadedProducts && pendingProducts, label: 'Produkte warten auf Freigabe' },
-    { id: 'returns' as const,  count: loadedOrders && returns, label: 'Rückgabeanfragen offen' },
+    { id: 'returns' as const,  count: openReturns(loadedOrders), label: 'Rückgabeanfragen offen' },
     { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
   ]
 
@@ -311,7 +311,7 @@ export default function Overview({
         {tasks.map(t => (
           <button key={t.id} type="button" onClick={() => onNavigate(t.id)}
             className="group flex items-center gap-4 bg-white px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[#FAFAF8]">
-            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: t.count === null ? 18 : 32, fontWeight: 500, color: t.count ? '#370E4D' : '#767676' }}>{t.count ?? NOT_AVAILABLE}</span>
+            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: typeof t.count === 'number' ? 32 : 18, fontWeight: 500, color: t.count ? '#370E4D' : '#767676' }}>{t.count ?? NOT_AVAILABLE}</span>
             <span className="flex-1 text-[14px] leading-snug text-[#0A0A0A]">{t.label}</span>
             <ArrowRight aria-hidden strokeWidth={1.5} className="w-4 h-4 text-[#6B6B6B] transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
           </button>

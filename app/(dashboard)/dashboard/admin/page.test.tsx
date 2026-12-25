@@ -186,3 +186,14 @@ describe('lists that could not be loaded', () => {
     for (const label of ['Marken', 'Produkte', 'Rückgaben', 'Zahlungswarnungen']) expect(menuEntry(label)).toBe(label)
   })
 })
+
+it.each([
+  [2, 'mind. 2'],
+  [0, '?nicht verfügbar'],
+])('the menu does not hide that older returns may be missing (%i open in a full page of orders)', async (open, badge) => {
+  ordersRequest().mockResolvedValue(Array.from({ length: 100 }, (_, id) =>
+    ({ ...order('ACTIVE'), id, status: id < open ? 'RETURN_REQUESTED' : 'PAID' })) as unknown as ApiOrder[])
+  render(<AdminPage />)
+  await screen.findByText('Übersicht der Plattform')
+  expect(screen.getAllByRole('button', { name: /^Rückgaben/ })[0].textContent).toBe(`Rückgaben${badge}`)
+})

@@ -17,6 +17,7 @@ import {
 import DashboardShell, { type ShellNavGroup } from '../_shared/DashboardShell'
 import { Loader, PageHeader } from './_components/shared'
 import { useOrders } from './_components/useOrders'
+import { openReturns } from './_components/openReturns'
 import Overview    from './_components/Overview'
 import Customers   from './_components/Customers'
 import Brands      from './_components/Brands'
@@ -144,14 +145,13 @@ export default function AdminPage() {
   const pendingBrands   = brands && brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products && products.filter(p => p.status === 'PENDING').length
   const loadedOrders    = orders ?? NO_ORDERS
-  const pendingReturns  = orders && orders.filter(o => o.status === 'RETURN_REQUESTED').length
   const openPaymentAlerts = paymentAlerts && paymentAlerts.length
   const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev && prev.filter(a => a.id !== id))
 
-  const BADGES: Partial<Record<Tab, number | null>> = {
+  const BADGES: Partial<Record<Tab, number | string | null>> = {
     brands:   pendingBrands,
     products: pendingProducts,
-    returns:  pendingReturns,
+    returns:  openReturns(orders),
     alerts:   openPaymentAlerts,
   }
 

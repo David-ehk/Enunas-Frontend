@@ -156,3 +156,15 @@ describe('lists that could not be loaded', () => {
     expect(screen.getByText('Nicht durchsucht, weil nicht geladen: Bestellungen, Kunden.')).toBeTruthy()
   })
 })
+
+it.each([
+  ['a full page with 2 returns', 100, 2, 'mind. 2'],
+  ['a full page without returns', 100, 0, 'nicht verfügbar'],
+  ['all orders', 99, 0, '0'],
+])('counts the open returns only as far as the orders are loaded: %s', (_, loaded, open, shown) => {
+  vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+  const orders = Array.from({ length: loaded }, (_, i) => order(String(i), i < open ? 'RETURN_REQUESTED' : 'PAID', 10))
+  render(<Overview orders={orders} brands={[]} products={[]} customers={[]} alerts={0} onNavigate={vi.fn()} />)
+  expect(screen.getByRole('button', { name: /Rückgabeanfragen offen/ }).textContent).toBe(`${shown}Rückgabeanfragen offen`)
+})
