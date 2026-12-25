@@ -224,6 +224,14 @@ describe('discount code', () => {
     expect(screen.queryByText(REFUSED)).toBeNull()
   })
 
+  it('valid: says that the discount is applied', async () => {
+    api.preview.mockResolvedValue({ ...price(82.5), discountAmount: 10 })
+    render(<CheckoutPage />)
+    enterCode('WINTER')
+    expect((await screen.findAllByText(/✓ Rabatt angewendet \(−10,00/, {}, { timeout: 3000 })).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Wird geprüft…')).toBeNull()
+  })
+
   it('valid: is sent again once the quantity was fixed', async () => {
     api.preview.mockRejectedValue(soldOut)
     putInCart(2)
