@@ -68,6 +68,10 @@ describe('returnRequestErrorMessage', () => {
     expect(returnRequestErrorMessage(409)).toContain('noch bearbeitet')
   })
 
+  it('names the way to withdraw in time although the form refuses (409)', () => {
+    expect(returnRequestErrorMessage(409)).toContain('Läuft deine Frist noch? Dann schreib uns an info@enunas.com, welche Artikel du widerrufst. Das genügt.')
+  })
+
   it('falls back to a generic message', () => {
     expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut.')
   })
