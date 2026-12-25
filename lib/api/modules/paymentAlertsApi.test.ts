@@ -123,8 +123,8 @@ describe('paymentAlertCopy', () => {
 describe('alertBookingText', () => {
   const text = (over: Partial<PaymentAlert>) => alertBookingText(alert(over))
 
-  it('warns against cutting the payout again when the chargeback is booked', () => {
-    expect(text({ bookingStatus: 'BOOKED' })).toBe('Dem Guthaben der Marke bereits abgezogen. Die Auszahlung nicht noch einmal kürzen.')
+  it('says that a payout generated before the booked chargeback may still be too high', () => {
+    expect(text({ bookingStatus: 'BOOKED' })).toBe('Dem Guthaben der Marke bereits abgezogen. Auszahlungen, die vor der Rückbuchung erzeugt wurden, können den Betrag noch enthalten: alle offenen, noch nicht überwiesenen Auszahlungen der Marke stornieren und neu generieren.')
   })
 
   it('says that a chargeback is not booked, and why', () => {
