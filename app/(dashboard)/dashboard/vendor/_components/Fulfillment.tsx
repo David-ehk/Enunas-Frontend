@@ -284,7 +284,7 @@ function NotShippedDialog({
       submitting={submitting}
       submitColor="#370E4D"
       onSubmit={submit}
-      onClose={submitting ? () => {} : onClose}
+      onClose={onClose}
     >
       <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         {withdrawalCopy.brand.confirmNotShipped}

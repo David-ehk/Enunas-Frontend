@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Orders from './Orders'
 import { adminApi } from '@/lib/api'
 import type { ApiOrder } from '@/types/api'
@@ -16,4 +16,24 @@ it('names the customer of each order and finds the order by it', async () => {
   fireEvent.change(screen.getByPlaceholderText(/Kundenname/), { target: { value: 'tom@' } })
   expect(screen.getByText('EN-2')).toBeTruthy()
   expect(screen.queryByText('EN-1')).toBeNull()
+})
+
+it('keeps the cancel dialog open while the cancel runs, and lets it close after an error', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 84.9, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  let refuse: (reason: Error) => void = () => {}
+  vi.spyOn(adminApi.orders, 'cancel').mockReturnValue(new Promise((_, reject) => { refuse = reject }))
+  render(<Orders customers={[]} />)
+  fireEvent.click(within((await screen.findByText('EN-1')).closest('tr')!).getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Stornieren' }).at(-1)!)
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(screen.getByRole('button', { name: 'Wird storniert…' })).toBeTruthy()
+
+  refuse(new Error('500'))
+  await screen.findAllByRole('button', { name: 'Stornieren' })
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Wird storniert…' })).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(screen.queryByText('Bestellung stornieren')).toBeNull()
 })

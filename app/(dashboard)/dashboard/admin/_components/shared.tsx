@@ -63,7 +63,7 @@ export function StatusBadge({ status }: { status: string }) {
 // cancel, ship confirmation, reconcile, …). Owns the backdrop, header, optional warning banner,
 // error line and submit/cancel footer; callers supply only their form body and the submit action.
 export function ActionDialog({
-  eyebrow, orderLabel, warning, error, submitLabel, busyLabel, submitting, submitColor, onSubmit, onClose, children,
+  eyebrow, orderLabel, warning, error, submitLabel, busyLabel, submitting, submitDisabled, submitColor, onSubmit, onClose, children,
 }: {
   eyebrow: string
   orderLabel: string
@@ -71,18 +71,22 @@ export function ActionDialog({
   error?: string | null
   submitLabel: string
   busyLabel: string
+  /** The dialog cannot be closed meanwhile, so this has to become false again after an error. */
   submitting: boolean
+  /** There is nothing to submit yet. The dialog can still be closed. */
+  submitDisabled?: boolean
   submitColor: string
   onSubmit: () => void
   onClose: () => void
   children: ReactNode
 }) {
+  const close = submitting ? () => {} : onClose
   const BTN_PRIMARY = 'flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40'
   const BTN_GHOST = 'flex items-center gap-2 h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="relative bg-white rounded-none shadow-[0_24px_48px_rgba(0,0,0,0.18)] w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0F0EB]" style={{ background: '#FAFAF8' }}>
           <div>
@@ -95,7 +99,7 @@ export function ActionDialog({
               {orderLabel}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+          <button onClick={close} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -115,13 +119,13 @@ export function ActionDialog({
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={onSubmit}
-              disabled={submitting}
+              disabled={submitting || submitDisabled}
               className={BTN_PRIMARY}
               style={{ background: submitColor, fontFamily: 'var(--font-league-spartan)', flex: 1, justifyContent: 'center' }}
             >
               {submitting ? busyLabel : submitLabel}
             </button>
-            <button onClick={onClose} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <button onClick={close} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Abbrechen
             </button>
           </div>

@@ -221,7 +221,7 @@ export default function Withdrawals() {
           submitting={busy}
           submitColor={confirm.group.answered ? '#370E4D' : '#7A5C1E'}
           onSubmit={refund}
-          onClose={busy ? () => {} : () => setConfirm(null)}
+          onClose={() => setConfirm(null)}
         >
           <p className="text-[14px] leading-[1.6]" style={{ ...FONT, color: '#2D2D2D' }}>
             {confirm.group.answered ? withdrawalCopy.admin.refundConfirmAnswered : withdrawalCopy.admin.refundConfirmUnanswered}

@@ -106,10 +106,11 @@ export default function RefundReleaseDialog({
       error={error ?? loadError}
       submitLabel={total != null ? `${fmtEur(total)} erstatten` : 'Erstatten'}
       busyLabel="Wird an Mollie gesendet…"
-      submitting={submitting || !preview}
+      submitting={submitting}
+      submitDisabled={!preview}
       submitColor="#370E4D"
       onSubmit={submit}
-      onClose={submitting ? () => {} : onClose}
+      onClose={onClose}
     >
       {preview ? <RefundPreviewBreakdown preview={preview} total={total ?? undefined} /> : !loadError && (
         <p className="text-[13px]" style={{ ...FONT, color: '#6B6B6B' }}>Vorschau wird geladen…</p>
