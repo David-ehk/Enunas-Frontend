@@ -67,6 +67,26 @@ export function errorRemedies(code?: string): ErrorRemedy[] {
   return ERROR_CODE_COPY[code as ApiErrorCode]?.remedies ?? [];
 }
 
+// A brand cannot archive a product that Enunas blocked, so there the archive is no way out.
+const BLOCKED_PRODUCT_COPY: Partial<typeof ERROR_CODE_COPY> = {
+  PRODUCT_HAS_ORDERS: {
+    message:
+      'Dieses Produkt wurde bereits bestellt und kann deshalb nicht mehr gelöscht werden. ' +
+      'Enunas hat es gesperrt oder abgelehnt, deshalb ist es nicht im Shop.',
+    remedies: [],
+  },
+  PRODUCT_HAS_LISTINGS: {
+    message: 'Für dieses Produkt gibt es noch Listings. Lösche zuerst die Listings und versuche es erneut.',
+    remedies: ['delete-listings'],
+  },
+};
+
+/** Why a brand's product could not be deleted, null for a code without copy. */
+export function productDeleteError(code: string | undefined, productStatus: string | undefined) {
+  const blocked = productStatus === 'SUSPENDED' || productStatus === 'REJECTED';
+  return (blocked && BLOCKED_PRODUCT_COPY[code as ApiErrorCode]) || ERROR_CODE_COPY[code as ApiErrorCode] || null;
+}
+
 const CONCURRENT_EDIT =
   'Der Eintrag wurde zwischenzeitlich geändert. Bitte lade die Seite neu und versuche es erneut.';
 

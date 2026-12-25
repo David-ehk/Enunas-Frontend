@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { germanErrorMessage, errorRemedies, returnRequestErrorMessage, brandVerifyErrorMessage, signupErrorMessage, passwordChangeErrorMessage, brandApplyErrorMessage } from './errorCopy'
+import { germanErrorMessage, errorRemedies, productDeleteError, returnRequestErrorMessage, brandVerifyErrorMessage, signupErrorMessage, passwordChangeErrorMessage, brandApplyErrorMessage } from './errorCopy'
 
 describe('germanErrorMessage', () => {
   it('translates infra statuses instead of echoing the English backend string', () => {
@@ -97,5 +97,31 @@ describe('account messages are German whatever the backend says', () => {
     expect(brandApplyErrorMessage(400, 'Brand name already taken: Acme')).toBe(nameTaken)
     expect(brandApplyErrorMessage(400, 'Brand name produces an invalid or already-taken URL slug. Please choose a different brand name.')).toBe(nameTaken)
     expect(brandApplyErrorMessage(400, 'websiteUrl: must be a valid URL')).toBe('Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.')
+  })
+})
+
+describe('productDeleteError', () => {
+  it.each(['SUSPENDED', 'REJECTED'])('does not send a brand to the archive for a %s product, only Enunas can change its status', status => {
+    expect(productDeleteError('PRODUCT_HAS_ORDERS', status)).toEqual({
+      message: 'Dieses Produkt wurde bereits bestellt und kann deshalb nicht mehr gelöscht werden. Enunas hat es gesperrt oder abgelehnt, deshalb ist es nicht im Shop.',
+      remedies: [],
+    })
+    expect(productDeleteError('PRODUCT_HAS_LISTINGS', status)).toEqual({
+      message: 'Für dieses Produkt gibt es noch Listings. Lösche zuerst die Listings und versuche es erneut.',
+      remedies: ['delete-listings'],
+    })
+  })
+
+  it('keeps the archive as the way out for any other product', () => {
+    for (const code of ['PRODUCT_HAS_ORDERS', 'PRODUCT_HAS_LISTINGS']) {
+      const error = productDeleteError(code, 'ACTIVE')
+      expect(error?.message).toMatch(/[Aa]rchiviere/)
+      expect(error?.remedies).toContain('archive')
+    }
+  })
+
+  it('knows nothing about other codes', () => {
+    expect(productDeleteError('PRODUCT_SOMETHING_NEW', 'SUSPENDED')).toBeNull()
+    expect(productDeleteError(undefined, 'SUSPENDED')).toBeNull()
   })
 })

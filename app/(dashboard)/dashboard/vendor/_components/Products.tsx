@@ -3,7 +3,7 @@
 import { useState, useEffect, Fragment } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
-import { errorRemedies, type ErrorRemedy } from '@/lib/api/errorCopy'
+import { errorRemedies, productDeleteError, type ErrorRemedy } from '@/lib/api/errorCopy'
 import type { AdminApiProduct, AdminApiVariant } from '@/types/api'
 import {
   StatusBadge, SectionCard, EmptyState, Loader,
@@ -143,6 +143,12 @@ export default function Products() {
       .finally(() => setLoading(false))
   }
 
+  function deleteFailure(id: string, err: unknown) {
+    if (!(err instanceof FetchError)) return { id, message: 'Produkt konnte nicht gelöscht werden.', remedies: [] }
+    const known = productDeleteError(err.code, products.find(p => p.id === id)?.status)
+    return { id, ...(known ?? { message: err.message, remedies: [] }) }
+  }
+
   async function deleteProduct(id: string) {
     setDeleting(id)
     setDeleteError(null)
@@ -154,11 +160,7 @@ export default function Products() {
       // Branch on the stable `code`, never on the message — that text is English human copy and
       // is reworded over time. An error with no code, or one we don't recognise yet, simply
       // offers no remedy rather than guessing at one.
-      setDeleteError({
-        id,
-        message: err instanceof FetchError ? err.message : 'Produkt konnte nicht gelöscht werden.',
-        remedies: err instanceof FetchError ? errorRemedies(err.code) : [],
-      })
+      setDeleteError(deleteFailure(id, err))
     } finally {
       setDeleting(null)
     }
@@ -178,11 +180,7 @@ export default function Products() {
       setProducts(prev => prev.filter(p => p.id !== id))
       setConfirmDelete(null)
     } catch (err) {
-      setDeleteError({
-        id,
-        message: err instanceof FetchError ? err.message : 'Produkt konnte nicht gelöscht werden.',
-        remedies: err instanceof FetchError ? errorRemedies(err.code) : [],
-      })
+      setDeleteError(deleteFailure(id, err))
     } finally {
       setClearingListings(null)
     }
