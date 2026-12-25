@@ -123,7 +123,7 @@ const HeroBrand = ({ brandName, logoUrl, heroImageUrl, count, loading = false }:
           maxWidth: 460,
           lineHeight: 1.58,
         }}>
-          Kuratierte Pieces von {brandName} — ausgewählt für ihre unverkennbare Handschrift bei Enunas.
+          Entdecke die Pieces von {brandName} bei Enunas.
         </p>
 
         {/* Article count with horizontal rules */}

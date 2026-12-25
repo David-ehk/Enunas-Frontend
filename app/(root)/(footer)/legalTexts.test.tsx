@@ -1,6 +1,7 @@
 // Enunas is the seller (owner decision of 24 Dec 2026): what the legal pages say about it must agree.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
+import HeroBrand from '@/app/(root)/marken/components/HeroBrand'
 import AboutPage from '@/app/(root)/ueber-uns/page'
 import AgbsPage from './agbs/page'
 import CookieSettingsPage from './cookie-einstellungen/page'
@@ -95,7 +96,17 @@ describe('measuring the use of the site', () => {
   })
 })
 
+it('the cookie page says which events are meant', () => {
+  expect(textOf(render(<CookieSettingsPage />).container)).toContain('Welche Ereignisse wir dann messen, steht in der Datenschutzerklärung.')
+})
+
 describe('what we promise about products', () => {
+  it('a brand page does not say that we chose the single pieces', () => {
+    const text = textOf(render(<HeroBrand brandName="Acme" />).container)
+    expect(text).toContain('Entdecke die Pieces von Acme bei Enunas.')
+    expect(text).not.toMatch(/Kuratiert|ausgewählt/)
+  })
+
   it('no guarantee and no check of single products: they go live without our approval', () => {
     expect(faq('Marken')).not.toMatch(/garantier|sorgfältig geprüft/)
     expect(textOf(render(<AboutPage />).container)).not.toContain('Jedes Stück bei Enunas wurde')
