@@ -422,7 +422,7 @@ function OrderRow({
                 </select>
                 <p className="font-league-spartan text-xs text-enunas-gray-dark leading-relaxed mt-2">
                   {isPostageReimbursable(returnReason)
-                    ? 'Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein.'
+                    ? 'Die Rücksendekosten erstatten wir dir. Trag sie nach dem Versand zusammen mit der Sendungsnummer bei deiner Retoure ein. Fehlt dort das Feld für die Kosten, schreib uns an info@enunas.com.'
                     : 'Die Kosten der Rücksendung trägst du.'}
                 </p>
               </div>
