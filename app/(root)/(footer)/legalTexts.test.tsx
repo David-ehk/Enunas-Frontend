@@ -2,6 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import AgbsPage from './agbs/page'
+import CookieSettingsPage from './cookie-einstellungen/page'
+import CookiePolicyPage from './cookie-richtlinien/page'
+import PrivacyPage from './datenschutzerklaerung/page'
 import FaqsPage from './faqs/page'
 import DeliveryPage from './lieferung-&-rücksendung/page'
 
@@ -78,5 +81,15 @@ describe('a withdrawal is not an application', () => {
 
   it('the refund may wait for the goods, which go to the brand and not to us', () => {
     expect(faq('Rücksendung')).not.toContain('bis die Ware bei uns ist')
+  })
+})
+
+describe('measuring the use of the site', () => {
+  it('all three pages admit the test value and none denies any storage', () => {
+    for (const Page of [CookieSettingsPage, CookiePolicyPage, PrivacyPage]) {
+      const text = textOf(render(<Page />).container)
+      expect(text).toMatch(/Testwert .*sofort wieder gelöscht/)
+      expect(text).not.toMatch(/ohne Speicher auf|keine Angaben auf (Ihrem|deinem) Gerät/)
+    }
   })
 })

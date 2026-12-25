@@ -49,8 +49,9 @@ export default function CookieEinstellungenPage() {
             <div>
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#0A0A0A] font-medium mb-1">Reichweitenmessung</p>
               <p className="text-[13px] text-[#6B6B6B] leading-relaxed">
-                Falls wir die Nutzung der Website messen, dann ohne Cookies, ohne Speicher auf
-                deinem Gerät und ohne Verknüpfung mit deinem Konto. Welche Ereignisse das sind,
+                Falls wir die Nutzung der Website messen, dann ohne Cookies und ohne Verknüpfung mit
+                deinem Konto. Auf deinem Gerät bleibt dafür nichts gespeichert. Nur beim Start wird ein
+                Testwert geschrieben und sofort wieder gelöscht. Welche Ereignisse das sind,
                 steht in der <a href="/datenschutzerklaerung#c" className="underline underline-offset-4 hover:text-[#370E4D] transition-colors duration-200">Datenschutzerklärung</a>.
               </p>
             </div>
