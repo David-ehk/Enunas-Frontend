@@ -55,6 +55,8 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
       if (list.length > 0) {
         const preferred = list.find((a) => a.isDefault) ?? list[0]
         setSelection({ mode: 'saved', id: preferred.id })
+        // A guest who logs in here still has the empty form open.
+        setView('list')
       } else {
         // No saved addresses — automatically show the address form inline (only on a genuine
         // empty list, not on a load failure — an error still offers manual entry, just via the
