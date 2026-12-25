@@ -442,16 +442,17 @@ export function HealthBar({
   label, value, sub, color = '#370E4D',
 }: {
   label: string
-  value: number
+  /** null when it is not known: no percentage, `sub` says why. */
+  value: number | null
   sub?: string
   color?: string
 }) {
-  const pct = Math.min(100, Math.max(0, value))
+  const pct = Math.min(100, Math.max(0, value ?? 0))
   return (
     <div>
       <div className="flex items-baseline justify-between mb-2">
         <p className="text-[14px] text-[#0A0A0A]">{label}</p>
-        <span className="text-[14px] font-semibold" style={{ color }}>{pct}%</span>
+        {value !== null && <span className="text-[14px] font-semibold" style={{ color }}>{pct}%</span>}
       </div>
       <div className="h-1 bg-[#EFEFEA]"><div className="dash-bar h-full" style={{ width: `${pct}%`, backgroundColor: color }} /></div>
       {sub && <p className="text-[13px] text-[#6B6B6B] mt-1.5">{sub}</p>}

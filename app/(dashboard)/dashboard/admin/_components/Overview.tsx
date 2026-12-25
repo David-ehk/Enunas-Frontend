@@ -9,6 +9,7 @@ import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
 import { berlinDate, berlinMonth } from '@/lib/business'
 import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
 import PlatformFigures from './PlatformFigures'
+import { NOT_AVAILABLE } from './loadable'
 import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
 const NO_ORDERS: ApiOrder[] = []
@@ -112,7 +113,7 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
   const tasks = [
     { id: 'brands' as const,   count: pendingBrands,   label: 'Marken warten auf Freigabe' },
     { id: 'products' as const, count: pendingProducts, label: 'Produkte warten auf Freigabe' },
-    { id: 'returns' as const,  count: returns,         label: 'Rückgabeanfragen offen' },
+    { id: 'returns' as const,  count: loadedOrders && returns, label: 'Rückgabeanfragen offen' },
     { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
   ]
 
@@ -295,7 +296,7 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
         {tasks.map(t => (
           <button key={t.id} type="button" onClick={() => onNavigate(t.id)}
             className="group flex items-center gap-4 bg-white px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[#FAFAF8]">
-            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: 32, fontWeight: 500, color: t.count > 0 ? '#370E4D' : '#767676' }}>{t.count}</span>
+            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: t.count === null ? 18 : 32, fontWeight: 500, color: t.count ? '#370E4D' : '#767676' }}>{t.count ?? NOT_AVAILABLE}</span>
             <span className="flex-1 text-[14px] leading-snug text-[#0A0A0A]">{t.label}</span>
             <ArrowRight aria-hidden strokeWidth={1.5} className="w-4 h-4 text-[#6B6B6B] transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
           </button>
@@ -363,8 +364,8 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 px-4 sm:px-6 py-6">
           <HealthBar label="Aktive Marken"          value={brandHealthPct}   sub={`${activeBrands} von ${brands.length}`} />
           <HealthBar label="Freigegebene Produkte"  value={productHealthPct} sub={`${approvedProducts} von ${products.length}`} />
-          <HealthBar label="Gelieferte Bestellungen" value={orderFulfillPct} sub={`${deliveredOrders} von ${orders.length}, ${openOrders} noch offen`} />
-          <HealthBar label="Bestellungen der letzten 30 Tage" value={activityPct} sub={`${orders30d} von ${orders.length}, ${activeCustomers || customers.length} aktive Kunden`} />
+          <HealthBar label="Gelieferte Bestellungen" value={loadedOrders && orderFulfillPct} sub={loadedOrders ? `${deliveredOrders} von ${orders.length}, ${openOrders} noch offen` : NOT_AVAILABLE} />
+          <HealthBar label="Bestellungen der letzten 30 Tage" value={loadedOrders && activityPct} sub={`${loadedOrders ? `${orders30d} von ${orders.length}` : NOT_AVAILABLE}, ${activeCustomers || customers.length} aktive Kunden`} />
         </div>
       </SectionCard>
 

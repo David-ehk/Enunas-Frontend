@@ -4,7 +4,7 @@ import Overview from './Overview'
 import { adminApi } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { berlinMonth, lastMonths, type Overview as BusinessOverview, type Totals } from '@/lib/business'
-import type { AdminBrand, ApiOrder } from '@/types/api'
+import type { AdminBrand, AdminCustomer, ApiOrder } from '@/types/api'
 
 const thisMonth = berlinMonth()
 const previousMonth = lastMonths(thisMonth, 2).from
@@ -70,6 +70,24 @@ describe('sales figures', () => {
     render(<Overview orders={null} brands={[]} products={[]} customers={[]} alerts={0} onNavigate={vi.fn()} />)
     expect(within(cell('Heute')).getByText('nicht verfügbar')).toBeTruthy()
     expect(within(cell('Heute')).queryByText(/€|Bestellung/)).toBeNull()
+  })
+
+  it('leave the open returns and the order bars without a number when the orders could not be loaded, never 0', () => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+    render(<Overview orders={null} brands={[]} products={[]} customers={[{ status: 'ACTIVE' } as unknown as AdminCustomer]} alerts={0} onNavigate={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Rückgabeanfragen offen/ }).textContent).toBe('nicht verfügbarRückgabeanfragen offen')
+    const bar = (label: string) => screen.getByText(label).parentElement!.parentElement!.textContent
+    expect(bar('Gelieferte Bestellungen')).toBe('Gelieferte Bestellungennicht verfügbar')
+    expect(bar('Bestellungen der letzten 30 Tage')).toBe('Bestellungen der letzten 30 Tagenicht verfügbar, 1 aktive Kunden')
+  })
+
+  it('are 0 when there are no orders', () => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+    render(<Overview orders={[]} brands={[]} products={[]} customers={[]} alerts={0} onNavigate={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Rückgabeanfragen offen/ }).textContent).toBe('0Rückgabeanfragen offen')
+    expect(screen.getByText('0 von 0, 0 noch offen')).toBeTruthy()
   })
 
   it('takes the sales per brand from the backend', async () => {
