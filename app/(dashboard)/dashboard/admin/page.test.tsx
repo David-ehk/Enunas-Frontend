@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminPage from './page'
-import { adminApi } from '@/lib/api'
+import { adminApi, brandApi } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
 import type { Overview, Totals } from '@/lib/business'
@@ -64,6 +64,26 @@ describe('the orders behind the figures of the tabs', () => {
     expect((await customerRow()).getByText('€ 54,90')).toBeTruthy()
     openTab('Marken')
     expect((await soldItems()).getByText('1')).toBeTruthy()
+  })
+
+  it.each(['Übersicht', 'Analytics', 'Kunden', 'Marken', 'Produkte'])('are asked for again when "%s" opens', async tab => {
+    const request = ordersRequest().mockResolvedValue(before)
+    render(<AdminPage />)
+    await screen.findByText('Übersicht der Plattform')
+    openTab('Bestellungen')
+    expect(request).toHaveBeenCalledTimes(1)
+    request.mockReturnValue(new Promise(() => {}))
+    openTab(tab)
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('do not make a product look unsold in "Produkte" when loading them fails', async () => {
+    vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+    ordersRequest().mockRejectedValue(new Error('500'))
+    render(<AdminPage />)
+    await screen.findByText('Übersicht der Plattform')
+    openTab('Produkte')
+    expect(within((await screen.findByText('Jacke')).closest('tr')!).getByText('nicht verfügbar')).toBeTruthy()
   })
 
   it('are never the old ones while the new ones load', async () => {
