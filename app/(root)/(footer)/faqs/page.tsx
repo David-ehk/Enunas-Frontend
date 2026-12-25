@@ -2,7 +2,7 @@
 
 import { SERVICE_FACTS } from '@/app/constants'
 import { paymentMethodsText } from '@/lib/paymentMethods'
-import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
+import { FAULTY_GOODS, REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import Link from 'next/link'
@@ -103,6 +103,10 @@ const faqs = [
       {
         q: 'Wer bezahlt die Rücksendung?',
         a: RETURN_POSTAGE,
+      },
+      {
+        q: 'Was mache ich, wenn ein Artikel fehlerhaft ist?',
+        a: FAULTY_GOODS,
       },
       {
         q: 'Wann erhalte ich meine Rückerstattung?',

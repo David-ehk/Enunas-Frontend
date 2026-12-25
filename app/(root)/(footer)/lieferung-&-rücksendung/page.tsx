@@ -2,7 +2,7 @@ import { SERVICE_FACTS } from '@/app/constants'
 import Image from 'next/image'
 import Link from 'next/link'
 import { LEGAL_LINKS } from '@/lib/legal/seller'
-import { REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
+import { FAULTY_GOODS, REFUND_TIME, RETURN_CONDITION, RETURN_POSTAGE } from '@/lib/legal/returnTexts'
 import HorizontalHero from '@/app/(root)/ueber-uns/components/HorizontalHero'
 import CurationBand from '@/app/(root)/ueber-uns/components/CurationBand'
 
@@ -124,6 +124,9 @@ export default function LieferungRuecksendungPage() {
         </p>
         <p className="max-w-[720px] mx-auto text-center text-[15px] font-light leading-[1.8] text-[#2D2D2D] m-0 mt-8">
           {RETURN_CONDITION}
+        </p>
+        <p className="max-w-[720px] mx-auto text-center text-[15px] font-light leading-[1.8] text-[#2D2D2D] m-0 mt-8">
+          {FAULTY_GOODS}
         </p>
         <p className="text-center text-[15px] m-0 mt-8">
           <Link

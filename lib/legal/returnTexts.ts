@@ -1,4 +1,5 @@
 import { SERVICE_FACTS } from '@/app/constants'
+import { SELLER } from '@/lib/legal/seller'
 
 // The return texts customers read on the delivery page, in the FAQ and in their account. One
 // source, because each of these pages once stated its own (unlawful) conditions.
@@ -9,6 +10,10 @@ export const RETURN_CONDITION =
 
 export const RETURN_POSTAGE =
   'Die Kosten der Rücksendung trägst du. Ist die Ware beschädigt, defekt oder nicht wie beschrieben, tragen wir sie.'
+
+/** Enunas is the seller, so complaints never go to the brand. */
+export const FAULTY_GOODS =
+  `Ist ein Artikel beschädigt, defekt oder nicht wie beschrieben? Schreib uns an ${SELLER.email}. An die Marke musst du dich nicht wenden. Das gilt auch, wenn die 14 Tage für den Widerruf vorbei sind.`
 
 /** Same start and same right to wait as in the withdrawal instruction. */
 export const REFUND_TIME =

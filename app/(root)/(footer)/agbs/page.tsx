@@ -1,5 +1,5 @@
 import { SERVICE_FACTS } from '@/app/constants'
-import { LEGAL_LINKS } from '@/lib/legal/seller'
+import { LEGAL_LINKS, SELLER } from '@/lib/legal/seller'
 import { paymentMethodsText } from '@/lib/paymentMethods'
 import { WITHDRAWAL_CONSEQUENCES, WITHDRAWAL_RIGHT } from '@/lib/legal/withdrawalInstruction'
 import LegalPage from '../components/LegalPage'
@@ -62,6 +62,7 @@ const sections: LegalSection[] = [
   {
     id: 's7', num: '§ 7', label: 'Mängelansprüche', title: 'Mängelansprüche und Garantie',
     paras: [
+      `Ist ein Artikel mangelhaft, ist Enunas Ihr Ansprechpartner. Schreiben Sie uns an ${SELLER.email}. An die Marke müssen Sie sich nicht wenden.`,
       'Es gelten die gesetzlichen Mängelhaftungsrechte. Die Verjährungsfrist für Mängelansprüche beträgt zwei Jahre ab Lieferung der Ware.',
       'Gewähren Hersteller eine Herstellergarantie, gelten deren Bedingungen zusätzlich zu den gesetzlichen Mängelansprüchen und schränken diese nicht ein.',
     ],

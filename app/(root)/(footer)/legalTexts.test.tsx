@@ -30,3 +30,12 @@ describe('who sells', () => {
     expect(faq('Einkaufen')).toContain('Du kaufst bei Enunas. Die Marke verschickt nur die Ware.')
   })
 })
+
+describe('faulty goods', () => {
+  it('terms § 7, delivery page and FAQ send the customer to Enunas, not to the brand', () => {
+    expect(termsSection('s7')).toContain('Schreiben Sie uns an info@enunas.com. An die Marke müssen Sie sich nicht wenden.')
+    const customer = 'Schreib uns an info@enunas.com. An die Marke musst du dich nicht wenden.'
+    expect(textOf(render(<DeliveryPage />).container)).toContain(customer)
+    expect(faq('Rücksendung')).toContain(customer)
+  })
+})
