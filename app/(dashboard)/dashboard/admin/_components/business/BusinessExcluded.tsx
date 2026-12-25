@@ -17,7 +17,7 @@ const fmtTs = (ts: string) => parseUtc(ts).toLocaleString('de-DE', { dateStyle: 
 
 /** `orders` is null when they could not be loaded. */
 export default function BusinessExcluded({ orders }: { orders: ApiOrder[] | null }) {
-  const [list, setList] = useState<ExcludedOrder[]>([])
+  const [list, setList] = useState<ExcludedOrder[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
@@ -38,7 +38,7 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] | null
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [])
 
-  const excludedIds = useMemo(() => new Set(list.map(x => String(x.orderId))), [list])
+  const excludedIds = useMemo(() => new Set(list?.map(x => String(x.orderId))), [list])
   const candidates = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (orders ?? [])
@@ -77,10 +77,10 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] | null
         Eine echte Kundenbestellung auszuschließen lässt Dashboard und Brand-Auszahlung auseinanderlaufen.
         Echte Erstattungen laufen immer über Storno oder Rückgabe, nie über Ausschließen.
       </Notice>
-      <SectionCard title="Ausgeschlossene Bestellungen" count={list.length}
+      <SectionCard title="Ausgeschlossene Bestellungen" count={list?.length}
         action={<Button variant="primary" onClick={() => setPicking(true)}><Plus className="w-3.5 h-3.5" />Test- oder interne Bestellung ausschließen</Button>}>
         {error && <div className="p-4"><Notice tone="error">{error}</Notice></div>}
-        {loading ? <Loader /> : list.length === 0 ? <EmptyState message="Keine Bestellung ausgeschlossen." /> : (
+        {loading ? <Loader /> : !list ? null : list.length === 0 ? <EmptyState message="Keine Bestellung ausgeschlossen." /> : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead><tr><TH>Bestellung</TH><TH>Grund</TH><TH>Ausgeschlossen</TH><TH>Aktion</TH></tr></thead>

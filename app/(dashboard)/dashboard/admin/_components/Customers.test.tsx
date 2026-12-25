@@ -26,6 +26,13 @@ describe('spending of the customers', () => {
     expect(kpi('Ø LTV').getByText('nicht verfügbar')).toBeTruthy()
   })
 
+  it('has no count beside "Kunden" when the customers could not be loaded', async () => {
+    vi.spyOn(adminApi.customers, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Customers orders={[paid]} />)
+    await screen.findByText('Kunden konnten nicht geladen werden.')
+    expect(screen.getByRole('heading', { name: /^Kunden\s*\d*$/ }).textContent).toBe('Kunden')
+  })
+
   it('shows no 0 when the customers could not be loaded', async () => {
     vi.spyOn(adminApi.customers, 'getAll').mockRejectedValue(new Error('500'))
     render(<Customers orders={[paid]} />)

@@ -205,7 +205,7 @@ export default function Customers({ orders }: { orders: ApiOrder[] | null }) {
 
       <SectionCard
         title="Kunden"
-        count={visible.length}
+        count={customers ? visible.length : undefined}
         note="Ausgaben: inkl. USt und Versand, nach Erstattungen. Ausgeschlossene Testbestellungen zählen hier mit, deshalb kann die Summe höher sein als der Gesamtumsatz. „Nicht verfügbar“ heißt, dass sich der genaue Betrag nicht berechnen lässt."
       >
         {loading ? <Loader /> : !customers ? <EmptyState message="Kunden konnten nicht geladen werden." /> : visible.length === 0 ? <EmptyState message="Keine Kunden gefunden." /> : (

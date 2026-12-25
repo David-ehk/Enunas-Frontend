@@ -101,7 +101,7 @@ function RecurringFormPanel({
 }
 
 export default function BusinessRecurring() {
-  const [list, setList] = useState<RecurringCost[]>([])
+  const [list, setList] = useState<RecurringCost[] | null>(null)
   const [suppliers, setSuppliers] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -126,10 +126,10 @@ export default function BusinessRecurring() {
         Jeder aktive Posten erscheint in jedem laufenden und vergangenen Monat als <strong>erwartet</strong>, bis er in der Übersicht bestätigt wird.
         Erwartete Beträge sind in den Kosten schon enthalten. Wird der bestätigende Eintrag storniert, ist der Posten wieder erwartet.
       </Notice>
-      <SectionCard title="Wiederkehrende Kosten" count={list.length}
+      <SectionCard title="Wiederkehrende Kosten" count={list?.length}
         action={<Button variant="primary" onClick={() => setPanel({ editing: null })}><Plus className="w-3.5 h-3.5" />Neu</Button>}>
         {error && <div className="p-4"><Notice tone="error">{error}</Notice></div>}
-        {loading ? <Loader /> : list.length === 0 ? <EmptyState message="Noch keine wiederkehrenden Kosten." /> : (
+        {loading ? <Loader /> : !list ? null : list.length === 0 ? <EmptyState message="Noch keine wiederkehrenden Kosten." /> : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead><tr><TH>Anbieter</TH><TH>Kategorie</TH><TH right>Erwartet</TH><TH>USt</TH><TH>Zeitraum</TH><TH>Status</TH><TH>Aktion</TH></tr></thead>
