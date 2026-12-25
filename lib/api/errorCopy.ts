@@ -121,17 +121,21 @@ export function germanErrorMessage(
 
 // Domain-specific error messages for POST /admin/orders/{id}/cancel.
 // `serverMessage` is the backend error message.
-// `httpStatus` decides. Always pass it, 0 when there was no answer: without it only the words are
-// left, and most 409 messages speak of a refund that did not fail.
+// `httpStatus` decides, 0 when there was no answer.
 export function cancelOrderErrorMessage(
   orderStatus: string | undefined,
   serverMessage: string,
-  httpStatus?: number,
+  httpStatus: number,
 ): string {
-  // 400: Mollie refund failed — the order was NOT cancelled, safe to retry.
-  const refundFailed = httpStatus === undefined ? /mollie|refund/i.test(serverMessage) : httpStatus === 400;
-  if (refundFailed) {
-    return 'Erstattung bei Mollie fehlgeschlagen — die Bestellung wurde NICHT storniert. Bitte erneut versuchen.';
+  // 400: the refund call failed or timed out, or Mollie sent no refund id. The order was not
+  // cancelled, but the refund may exist.
+  if (httpStatus === 400) {
+    return 'Mollie hat die Erstattung nicht bestätigt — die Bestellung wurde NICHT storniert. Bitte zuerst in Mollie prüfen, dann erneut versuchen.';
+  }
+
+  // Here even the cancel may have worked.
+  if (httpStatus === 0 || httpStatus >= 500) {
+    return 'Keine klare Antwort vom Server. Storno und Erstattung können trotzdem schon ausgeführt sein. Bitte die Seite neu laden und in Mollie prüfen, erst dann erneut versuchen.';
   }
 
   // 409 after the refund went out: the order changed meanwhile. The backend sends no code for it,
