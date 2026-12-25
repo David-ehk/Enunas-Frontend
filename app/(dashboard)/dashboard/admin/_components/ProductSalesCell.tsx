@@ -3,7 +3,7 @@ import type { AdminApiProduct } from '@/types/api'
 import { NOT_AVAILABLE } from './loadable'
 import { fmtEur, TD } from './shared'
 
-/** What was sold of a product. `sales` is null when the orders could not be loaded. */
+/** What was sold of a product. `sales` is null when not all orders could be loaded. */
 export default function ProductSalesCell({ product, sales }: { product: AdminApiProduct; sales: ProductSales | null }) {
   const sold = sales?.get(String(product.id))
   if (!sold) return <TD><span className="text-[12px] text-[#767676]">{sales ? '—' : NOT_AVAILABLE}</span></TD>

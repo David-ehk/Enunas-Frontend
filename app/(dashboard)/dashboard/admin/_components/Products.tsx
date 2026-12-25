@@ -5,6 +5,7 @@ import { adminApi, brandApi, FetchError } from '@/lib/api'
 import { requiredTextPatch } from '@/lib/productEdit'
 import SafetyIncomplete from './SafetyIncomplete'
 import ProductSalesCell from './ProductSalesCell'
+import { NOT_AVAILABLE } from './loadable'
 import ProductStatusCell, { useBrandStatuses } from './ProductStatusCell'
 import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
@@ -17,6 +18,7 @@ import ImageDropzone from '@/components/ui/ImageDropzone'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { isProductLive } from '@/lib/product'
 import { productStatusTab, type ProductStatusTab } from '@/lib/adminProductStatus'
+import { ordersPageFull } from '@/lib/platformRevenue'
 import { matchesProductSearch } from '@/lib/adminProductSearch'
 import { adminProductCover } from '@/lib/adminProductCover'
 import { adminProductSkus, adminProductPrice, adminProductSales, type AdminProductPrice } from '@/lib/adminProductColumns'
@@ -315,7 +317,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
     [...new Set(products.map(p => p.brandName))].filter(Boolean).sort()
   , [products])
 
-  const salesMap = useMemo(() => orders && adminProductSales(orders, products), [orders, products])
+  const salesMap = useMemo(() => orders && !ordersPageFull(orders) ? adminProductSales(orders, products) : null, [orders, products])
 
   const visible = useMemo(() => {
     const result = products.filter(p => {
@@ -540,7 +542,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
             { value: 'price_desc', label: 'Preis ↓' },
             { value: 'price_asc',  label: 'Preis ↑' },
             { value: 'name',       label: 'Name A–Z' },
-            { value: 'sales_desc', label: 'Meistverkauft' },
+            { value: 'sales_desc', label: salesMap ? 'Meistverkauft' : `Meistverkauft (${NOT_AVAILABLE})`, disabled: !salesMap },
           ]}
         />
         <div className="flex-1 min-w-[160px] max-w-xs">

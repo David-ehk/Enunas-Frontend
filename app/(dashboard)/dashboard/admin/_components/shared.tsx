@@ -494,7 +494,7 @@ export function SelectFilter({
 }: {
   value: string
   onChange: (v: string) => void
-  options: { value: string; label: string }[]
+  options: { value: string; label: string; disabled?: boolean }[]
 }) {
   return (
     <div className="relative flex-shrink-0">
@@ -509,7 +509,7 @@ export function SelectFilter({
         }}
       >
         {options.map(o => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+          <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
         ))}
       </select>
       <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 pointer-events-none text-[#6B6B6B]"

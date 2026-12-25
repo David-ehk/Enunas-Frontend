@@ -2,7 +2,7 @@ import { it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Products from './Products'
 import { adminApi, brandApi } from '@/lib/api'
-import type { AdminApiProduct, AdminBrand } from '@/types/api'
+import type { AdminApiProduct, AdminBrand, ApiOrder } from '@/types/api'
 
 beforeEach(() => { vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([]) })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
@@ -87,4 +87,29 @@ it('says that a product the admin hid also has to be reactivated when its brand 
   const hint = 'Danach auch das Produkt reaktivieren.'
   expect(await within((await screen.findByText('Jacke Eins')).closest('tr')!).findByText(hint)).toBeTruthy()
   expect(within(screen.getByText('Hose Zwei').closest('tr')!).queryByText(hint)).toBeNull()
+})
+
+it('says that a product of a rejected brand is not in the shop', async () => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([{ id: 7, status: 'REJECTED' }] as unknown as AdminBrand[])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 1, name: 'Jacke Eins', brandName: 'Acme', brandId: 7, status: 'ACTIVE', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  render(<Products orders={[]} />)
+  expect(await screen.findByText('Marke abgelehnt, erst nach Freigabe der Marke sichtbar')).toBeTruthy()
+})
+
+it.each([
+  [100, 'nicht verfügbar', 'Meistverkauft (nicht verfügbar)', true],
+  [99, '99×', 'Meistverkauft', false],
+])('counts and sorts by sales only when no older orders can be missing (%i loaded)', async (loaded, sold, option, disabled) => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 1, name: 'Jacke Eins', brandName: 'Acme', status: 'ACTIVE', createdAt: '2026-12-01T10:00:00', variants: [{ sku: 'AAA' }] },
+  ] as unknown as AdminApiProduct[])
+  const orders = Array.from({ length: loaded }, (_, id) =>
+    ({ id, status: 'PAID', createdAt: '2026-12-01T10:00:00', items: [{ variantSku: 'AAA', quantity: 1, lineTotal: 10 }] })) as unknown as ApiOrder[]
+  render(<Products orders={orders} />)
+  expect(within((await screen.findByText('Jacke Eins')).closest('tr')!).getByText(sold)).toBeTruthy()
+  expect(screen.getByRole<HTMLOptionElement>('option', { name: option }).disabled).toBe(disabled)
 })
