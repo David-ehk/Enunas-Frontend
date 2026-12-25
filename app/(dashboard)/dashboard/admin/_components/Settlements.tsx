@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { settlementApi, adminApi, FetchError } from '@/lib/api'
 import type { SettlementRow, SettlementDashboard } from '@/lib/api'
 import type { AdminPayout, ApiOrder } from '@/types/api'
-import { paymentAlertsApi, alertsByBrand, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
+import { paymentAlertsApi, alertsByBrand, alertBookingText, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
 import { NOT_AVAILABLE } from './loadable'
 import { ALERTS_NOT_LOADED, AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
@@ -606,6 +606,9 @@ export default function Settlements({
     () => alertsByBrand(paymentAlerts, [...orders, ...alertOrders]),
     [paymentAlerts, orders, alertOrders],
   )
+  // Without its order an alert names no brand, so a payout without a warning may still have one.
+  const alertsWithBrand = new Set(Object.values(alertsForBrand).flat())
+  const brandsUnknown = !loadedAlerts || paymentAlerts.some(a => !alertsWithBrand.has(a))
 
   // Load global payout dashboard stats once on mount
   useEffect(() => {
@@ -985,7 +988,7 @@ export default function Settlements({
                   {paymentAlerts.length} offene Zahlungswarnung{paymentAlerts.length > 1 ? 'en' : ''} — vor dem Genehmigen prüfen
                 </p>
                 <p className="text-[12px] text-[#2D2D2D]">
-                  Nicht gebucht: Guthaben und Auszahlung der Brand enthalten diese Beträge noch, die Auszahlung ist nicht gesperrt.
+                  Die Auszahlung wird nicht automatisch gesperrt.
                 </p>
                 <ul className="space-y-1.5">
                   {paymentAlerts.map(a => (
@@ -994,6 +997,7 @@ export default function Settlements({
                       <span className="font-mono">{a.orderNumber}</span>
                       <span className="font-semibold tabular-nums">{fmtEurDe(a.amount)}</span>
                       <span className="text-[#6B6B6B]">{fmtDetectedAt(a.detectedAt)}</span>
+                      <span className="basis-full">{alertBookingText(a) ?? paymentAlertCopy(a.type).text}</span>
                     </li>
                   ))}
                 </ul>
@@ -1069,9 +1073,9 @@ export default function Settlements({
                             <TD className="font-mono text-[12px] text-[#6B6B6B]">{p.externalReference ?? '—'}</TD>
                             <TD>
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                {p.status === 'PENDING' && !loadedAlerts && (
+                                {p.status === 'PENDING' && brandsUnknown && brandAlerts.length === 0 && (
                                   <span
-                                    title={ALERTS_NOT_LOADED}
+                                    title={loadedAlerts ? 'Zu einer Zahlungswarnung fehlt die Marke. Vor dem Genehmigen die Warnungen oben prüfen.' : ALERTS_NOT_LOADED}
                                     className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[12px] font-medium text-[#8B1E3F]"
                                     style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)' }}>
                                     <AlertTriangle className="w-3 h-3" />

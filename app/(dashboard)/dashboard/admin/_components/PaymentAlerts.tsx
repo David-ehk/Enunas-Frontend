@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { FetchError } from '@/lib/api'
 import {
-  paymentAlertsApi, paymentAlertCopy, resolveNoteError, resolveAlertErrorMessage, parseUtc,
+  paymentAlertsApi, paymentAlertCopy, alertBookingText, resolveNoteError, resolveAlertErrorMessage, parseUtc,
   RESOLVE_NOTE_MAX,
 } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
@@ -69,7 +69,8 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
             <span className="text-[14px] font-semibold tabular-nums text-[#0A0A0A]" style={FONT}>{fmtEur(alert.amount)}</span>
           </div>
           <p className="text-[13px] text-[#2D2D2D] leading-relaxed max-w-[640px]" style={FONT}>
-            {paymentAlertCopy(alert.type).text}
+            {paymentAlertCopy(alert.type).text}{' '}
+            <strong className="font-semibold">{alertBookingText(alert)}</strong>
           </p>
           <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
             Erkannt {fmtDetectedAt(alert.detectedAt)} · Mollie-Referenz{' '}
@@ -98,7 +99,7 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
             rows={3}
             value={note}
             onChange={e => { setNote(e.target.value); setError(null) }}
-            placeholder="z. B. Brand informiert, Auszahlung manuell um 119 € gekürzt"
+            placeholder="z. B. Marke informiert, Zahlung in Mollie geprüft"
             className="w-full text-[13px] border border-[#E8E8E8] bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-[#370E4D]/40 transition-colors duration-200 resize-y"
             style={FONT}
           />
@@ -148,12 +149,11 @@ export default function PaymentAlerts({
        
         joined title="Zahlungs"
         italicTitle="warnungen."
-        sub="Geld, das ohne das Dashboard an Kunden zurückging — Rückbuchungen und Erstattungen direkt in Mollie."
+        sub="Rückbuchungen, Erstattungen direkt in Mollie und fehlgeschlagene Erstattungen."
       />
       <div className="flex items-start gap-2 text-[12px] text-[#2D2D2D] bg-white border border-[#E8E8E8] rounded-xl px-4 py-3" style={FONT}>
         <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#7A5C1E]" />
-        Eine Warnung bucht nichts: Umsatz, Provision und Guthaben der Brand bleiben unverändert, und die Auszahlung ist nicht gesperrt.
-        Vor dem Genehmigen einer Auszahlung prüfen.
+        Vor dem Genehmigen einer Auszahlung jede offene Warnung prüfen. Die Auszahlung wird nicht automatisch gesperrt.
       </div>
       <SectionCard title="Offene Warnungen" count={alerts?.length}>
         {!alerts ? <EmptyState message={ALERTS_NOT_LOADED} /> : alerts.length === 0

@@ -171,6 +171,13 @@ describe('lists that could not be loaded', () => {
     expect(screen.queryAllByText(failed)).toHaveLength(warnings)
   })
 
+  it('are named in the banner without saying where the money is, because a failed refund never reached the customer', async () => {
+    vi.spyOn(paymentAlertsApi, 'list').mockResolvedValue([{ id: 1, type: 'ITEM_REFUND_FAILED' }] as unknown as Awaited<ReturnType<typeof paymentAlertsApi.list>>)
+    await open()
+    expect(screen.getByRole('button', { name: /offene Zahlungswarnung/ }).textContent)
+      .toBe('1 offene Zahlungswarnung — vor dem Genehmigen von Auszahlungen prüfen.')
+  })
+
   it('are marked as unknown in the menu for brands, products and returns', async () => {
     vi.spyOn(adminApi.brands, 'getAll').mockRejectedValue(new Error('500'))
     vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))

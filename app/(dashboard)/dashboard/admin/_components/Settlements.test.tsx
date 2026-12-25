@@ -3,6 +3,8 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 import Settlements from './Settlements'
 import { adminApi, settlementApi } from '@/lib/api'
 import type { SettlementRow } from '@/lib/api'
+import { paymentAlertsApi, type PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
+import type { AdminPayout, ApiOrder } from '@/types/api'
 
 const SEEDED = ['Velva Athletic', 'Noir Atelier']
 const LS = 'enunas_admin_settlements_'
@@ -141,4 +143,52 @@ it('keeps the settle dialog open while it submits, so the month cannot be change
 
   answer(row())
   await waitFor(() => expect(screen.queryByPlaceholderText('LEX-2026-06-001')).toBeNull())
+})
+
+describe('payment alerts beside the payouts', () => {
+  const alert = (over: Partial<PaymentAlert> = {}): PaymentAlert => ({
+    id: 1, orderId: 42, orderNumber: 'EN-42', type: 'CHARGEBACK', providerReference: 'chb_1', amount: 119,
+    detectedAt: '2026-12-20T09:15:00', resolvedAt: null, resolvedByAdminEmail: null, resolutionNote: null, ...over,
+  })
+  const orderOf = (id: number, brandId: number) =>
+    ({ id, status: 'PAID', shipments: [{ brandId, brandName: `Marke ${brandId}`, status: 'SHIPPED' }] }) as unknown as ApiOrder
+  const payout = (id: string, brandPartnerId: number, status: string) =>
+    ({ id, brandPartnerId, amount: 100, status, createdAt: '2026-12-20T10:00:00' }) as unknown as AdminPayout
+  const brandRow = (brandId: number) => screen.getByText(`Marke ${brandId}`).closest('tr')!.textContent
+
+  const show = async (alerts: PaymentAlert[], orders: ApiOrder[], payouts: AdminPayout[]) => {
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([])
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue(
+      [7, 8].map(id => ({ id, brandName: `Marke ${id}` })) as unknown as Awaited<ReturnType<typeof adminApi.brands.getAll>>)
+    vi.spyOn(adminApi.payouts, 'getAll').mockResolvedValue(payouts)
+    render(<Settlements paymentAlerts={alerts} orders={orders} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Auszahlungen' }))
+    await screen.findByText('Marke 7')
+  }
+
+  it('say for each alert whether it is booked, and never that all are not booked', async () => {
+    vi.spyOn(paymentAlertsApi, 'missingOrders').mockResolvedValue([])
+    await show([alert({ bookingStatus: 'BOOKED' }), alert({ id: 2, orderNumber: 'EN-43', type: 'EXTERNAL_REFUND' })],
+      [orderOf(42, 7)], [payout('1', 7, 'PENDING')])
+    expect(screen.getByText('EN-42').closest('li')!.textContent).toContain('Dem Guthaben der Marke bereits abgezogen.')
+    expect(screen.getByText('EN-43').closest('li')!.textContent).toContain('Nicht gebucht.')
+    expect(screen.queryByText(/enthalten diese Beträge noch/)).toBeNull()
+  })
+
+  it('make every open payout without a warning say "Warnungen unbekannt" while the brand of one alert is not known', async () => {
+    vi.spyOn(paymentAlertsApi, 'missingOrders').mockResolvedValue([])
+    await show([alert(), alert({ id: 2, orderId: 99, orderNumber: 'EN-99' })],
+      [orderOf(42, 7)], [payout('1', 7, 'PENDING'), payout('2', 8, 'PENDING')])
+    expect(brandRow(7)).toContain('1 Warnung')
+    expect(brandRow(7)).not.toContain('Warnungen unbekannt')
+    expect(brandRow(8)).toContain('Warnungen unbekannt')
+  })
+
+  it('do not mark other brands when the brand of every alert is known', async () => {
+    vi.spyOn(paymentAlertsApi, 'missingOrders').mockResolvedValue([orderOf(99, 7)])
+    await show([alert(), alert({ id: 2, orderId: 99, orderNumber: 'EN-99' })],
+      [orderOf(42, 7)], [payout('1', 7, 'PENDING'), payout('2', 8, 'PENDING')])
+    await waitFor(() => expect(brandRow(7)).toContain('2 Warnungen'))
+    expect(brandRow(8)).not.toContain('Warnungen unbekannt')
+  })
 })

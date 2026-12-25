@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   paymentAlertsApi, resolveNoteError, resolveAlertErrorMessage, parseUtc,
-  alertsByBrand, RESOLVE_NOTE_MAX,
+  alertsByBrand, RESOLVE_NOTE_MAX, paymentAlertCopy, alertBookingText,
 } from './paymentAlertsApi'
 import type { PaymentAlert } from './paymentAlertsApi'
 import type { ApiOrder } from '@/types/api'
@@ -104,5 +104,45 @@ describe('alertsByBrand', () => {
 
   it('leaves out alerts whose order is unknown', () => {
     expect(alertsByBrand([alert({ orderId: 99 })], [order('42', [3])])).toEqual({})
+  })
+})
+
+describe('paymentAlertCopy', () => {
+  it('says that the customer did not get the money when a refund failed', () => {
+    expect(paymentAlertCopy('ITEM_REFUND_FAILED')).toEqual({
+      label: 'Erstattung fehlgeschlagen',
+      text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten.',
+    })
+  })
+
+  it('claims nothing about a type it does not know', () => {
+    expect(paymentAlertCopy('SOMETHING_NEW')).toEqual({ label: 'SOMETHING_NEW', text: 'Bitte prüfen.' })
+  })
+})
+
+describe('alertBookingText', () => {
+  const text = (over: Partial<PaymentAlert>) => alertBookingText(alert(over))
+
+  it('warns against cutting the payout again when the chargeback is booked', () => {
+    expect(text({ bookingStatus: 'BOOKED' })).toBe('Dem Guthaben der Marke bereits abgezogen. Die Auszahlung nicht noch einmal kürzen.')
+  })
+
+  it('says that a chargeback is not booked, and why', () => {
+    expect(text({ bookingStatus: 'SKIPPED_PRIOR_REFUNDS' }))
+      .toBe('Nicht gebucht, weil es für diese Bestellung schon eine Erstattung gab. Bitte das Guthaben der Marke prüfen.')
+    expect(text({ bookingStatus: 'FAILED', bookingNote: 'Order has no brand' }))
+      .toBe('Nicht gebucht: Order has no brand. Bitte das Guthaben der Marke prüfen.')
+    expect(text({ bookingStatus: 'FAILED', bookingNote: null })).toBe('Nicht gebucht. Bitte das Guthaben der Marke prüfen.')
+    expect(text({ bookingStatus: null })).toBe('Nicht gebucht. Bitte das Guthaben der Marke prüfen.')
+  })
+
+  it('says that a refund made in Mollie is not booked', () => {
+    expect(text({ type: 'EXTERNAL_REFUND', bookingStatus: null })).toBe('Nicht gebucht. Bitte das Guthaben der Marke prüfen.')
+  })
+
+  it('claims nothing about the balance for other types or an unknown booking status', () => {
+    expect(text({ type: 'ITEM_REFUND_FAILED', bookingStatus: null })).toBeNull()
+    expect(text({ type: 'SOMETHING_NEW' })).toBeNull()
+    expect(text({ bookingStatus: 'SOMETHING_NEW' })).toBeNull()
   })
 })

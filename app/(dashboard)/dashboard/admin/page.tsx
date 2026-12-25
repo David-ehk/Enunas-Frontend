@@ -187,7 +187,7 @@ export default function AdminPage() {
               <strong className="font-semibold">
                 {openPaymentAlerts} offene Zahlungswarnung{openPaymentAlerts > 1 ? 'en' : ''}
               </strong>
-              {' '}— Geld ging ohne das Dashboard an Kunden zurück. Vor dem Genehmigen von Auszahlungen prüfen.
+              {' '}— vor dem Genehmigen von Auszahlungen prüfen.
             </span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-out-quart group-hover:translate-x-0.5" />
           </button>
