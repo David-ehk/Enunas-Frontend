@@ -125,3 +125,19 @@ it('does not show products that could not be loaded as an empty catalogue', asyn
   fireEvent.click(screen.getByRole('button', { name: /^Archiviert/ }))
   expect(screen.getByText('Produkte konnten nicht geladen werden.')).toBeTruthy()
 })
+
+it('asks before it hides a product', async () => {
+  vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+  vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+    { id: 2, name: 'Hose Zwei', brandName: 'Acme', status: 'ACTIVE', createdAt: '2026-12-01T10:00:00' },
+  ] as unknown as AdminApiProduct[])
+  const hide = vi.spyOn(adminApi.products, 'hide').mockResolvedValue(undefined as never)
+  render(<Products orders={[]} />)
+  fireEvent.click(await screen.findByTitle('Verstecken'))
+  expect(screen.getByText(/Das Produkt ist danach nicht mehr im Shop/)).toBeTruthy()
+  expect(hide).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Produkt verstecken' }))
+  expect(await screen.findByTitle('Reaktivieren')).toBeTruthy()
+  expect(hide.mock.calls).toEqual([[2]])
+  expect(screen.queryByRole('button', { name: 'Produkt verstecken' })).toBeNull()
+})

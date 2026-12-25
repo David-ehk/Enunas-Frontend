@@ -4,7 +4,7 @@ import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
 import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand, AdminApiProduct, ApiOrder, AdminPayout } from '@/types/api'
-import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, TH, TD, TableRow, fmt, fmtEur, dailyCounts, dailySumByKey, weekDeltaStr } from './shared'
+import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, ActionDialog, EmptyState, Loader, FilterBar, SearchInput, TH, TD, TableRow, fmt, fmtEur, dailyCounts, dailySumByKey, weekDeltaStr } from './shared'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import BrandFinancialPanel from './BrandFinancialPanel'
 import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile'
@@ -72,6 +72,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [acting, setActing]     = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [confirmSuspend, setConfirmSuspend] = useState<AdminBrand | null>(null)
   const [editingPayout, setEditingPayout] = useState<string | null>(null)
   const [payoutDraft, setPayoutDraft] = useState<PayoutDraft>({ iban: '', bankAccountHolder: '' })
   const [savingPayout, setSavingPayout] = useState(false)
@@ -352,7 +353,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                             </>
                           )}
                           {isBrandApproved(brand.status) && (
-                            <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => act(brand.id, 'suspend')}>
+                            <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => setConfirmSuspend(brand)}>
                               Sperren
                             </ActionBtn>
                           )}
@@ -607,6 +608,24 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
           </table>
         )}
       </SectionCard>
+
+      {confirmSuspend && (
+        <ActionDialog
+          eyebrow="Marke sperren"
+          orderLabel={confirmSuspend.brandName}
+          submitLabel="Marke sperren"
+          busyLabel="Wird gesperrt…"
+          submitting={acting === confirmSuspend.id}
+          submitColor="#7A5C1E"
+          onSubmit={() => act(confirmSuspend.id, 'suspend').then(() => setConfirmSuspend(null))}
+          onClose={() => setConfirmSuspend(null)}
+        >
+          <p className="text-[14px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+            Die Produkte der Marke sind danach nicht mehr im Shop, und es werden keine Auszahlungen für sie
+            erzeugt. Mit „Entsperren“ machst du das rückgängig.
+          </p>
+        </ActionDialog>
+      )}
 
       {/* Financial slide-over panel */}
       {selectedBrand && (

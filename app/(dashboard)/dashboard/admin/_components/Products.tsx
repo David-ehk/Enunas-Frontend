@@ -12,7 +12,7 @@ import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import type { AdminApiProduct, ApiOrder, ApiProductImage, ApiProductVideo } from '@/types/api'
-import { PageHeader, SectionCard, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
+import { PageHeader, SectionCard, ActionDialog, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Pencil, RotateCcw, X, Download } from 'lucide-react'
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
@@ -260,6 +260,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
   const [search, setSearch]     = useState('')
   const [acting, setActing]     = useState<string | null>(null)
   const [confirmArchive, setConfirmArchive] = useState<string | null>(null)
+  const [confirmHide, setConfirmHide] = useState<AdminApiProduct | null>(null)
   const [actionErr, setActionErr] = useState<{ id: string; msg: string } | null>(null)
   // Admin-side archive. The backend has no archive state, and DELETE /admin/products/{id}
   // returns 409 "Data integrity violation" for any product that ever had a listing, variant
@@ -674,7 +675,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
                         {/* Hide */}
                         {!isArch && isProductLive(p.status) && (
                           <button
-                            onClick={() => act(p.id, 'hide')} disabled={acting === p.id}
+                            onClick={() => setConfirmHide(p)} disabled={acting === p.id}
                             className="p-1.5 rounded-lg text-[#6B6B6B] hover:bg-[#F5F5F0] transition-all duration-200 disabled:opacity-40"
                             title="Verstecken"
                           >
@@ -989,6 +990,24 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
           </table>
         )}
       </SectionCard>
+
+      {confirmHide && (
+        <ActionDialog
+          eyebrow="Produkt verstecken"
+          orderLabel={confirmHide.name}
+          submitLabel="Produkt verstecken"
+          busyLabel="Wird versteckt…"
+          submitting={acting === confirmHide.id}
+          submitColor="#7A5C1E"
+          onSubmit={() => act(confirmHide.id, 'hide').then(() => setConfirmHide(null))}
+          onClose={() => setConfirmHide(null)}
+        >
+          <p className="text-[14px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+            Das Produkt ist danach nicht mehr im Shop, und die Marke kann es nicht selbst zurückholen.
+            Mit „Reaktivieren“ machst du das rückgängig.
+          </p>
+        </ActionDialog>
+      )}
     </div>
   )
 }

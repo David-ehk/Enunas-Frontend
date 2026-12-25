@@ -260,3 +260,16 @@ it('says in the order history that orders may be missing when the products could
   await openPanel()
   expect(screen.getByText(mayMiss)).toBeTruthy()
 })
+
+it('asks before it blocks a brand', async () => {
+  vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+  const suspend = vi.spyOn(adminApi.brands, 'suspend').mockResolvedValue(undefined as never)
+  render(<Brands orders={[]} />)
+  fireEvent.click((await row('Acme')).getByRole('button', { name: 'Sperren' }))
+  expect(screen.getByText(/Produkte der Marke sind danach nicht mehr im Shop/)).toBeTruthy()
+  expect(suspend).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Marke sperren' }))
+  expect(await (await row('Acme')).findByRole('button', { name: 'Entsperren' })).toBeTruthy()
+  expect(suspend.mock.calls).toEqual([[7]])
+  expect(screen.queryByRole('button', { name: 'Marke sperren' })).toBeNull()
+})
