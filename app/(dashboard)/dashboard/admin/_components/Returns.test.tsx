@@ -20,3 +20,9 @@ it('says that there are no returns when the list is loaded and empty', async () 
   expect(await screen.findByText('Keine Retouren vorhanden.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Alle (0)' })).toBeTruthy()
 })
+
+it('says how many orders are read, so that a missing older return is no surprise', async () => {
+  vi.spyOn(adminReturnsApi, 'getAdminReturns').mockResolvedValue([])
+  render(<Returns />)
+  expect(await screen.findByText(/Gezeigt werden nur Rückgaben zu den neuesten 200 Bestellungen/)).toBeTruthy()
+})

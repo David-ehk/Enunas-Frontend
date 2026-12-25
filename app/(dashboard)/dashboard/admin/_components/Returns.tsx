@@ -330,7 +330,7 @@ export default function Returns({ customers = [] }: { customers?: AdminCustomer[
   const header = (
     <PageHeader
       title="Rückgaben"
-      sub="Jede Marke einer Bestellung hat ihre eigene Rückgabe — Aktionen gelten immer genau einer Rückgabe."
+      sub="Jede Marke einer Bestellung hat ihre eigene Rückgabe — Aktionen gelten immer genau einer Rückgabe. Gezeigt werden nur Rückgaben zu den neuesten 200 Bestellungen."
     />
   )
 
