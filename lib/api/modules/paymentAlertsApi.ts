@@ -77,7 +77,7 @@ export function paymentAlertCopy(type: string): { label: string; text: string } 
 export function alertBookingText(alert: PaymentAlert): string | null {
   if (alert.type !== 'CHARGEBACK' && alert.type !== 'EXTERNAL_REFUND') return null
   switch (alert.bookingStatus ?? 'NONE') {
-    case 'BOOKED': return 'Dem Guthaben der Marke bereits abgezogen. Die Auszahlung nicht noch einmal kürzen.'
+    case 'BOOKED': return 'Dem Guthaben der Marke bereits abgezogen. Auszahlungen, die vor der Rückbuchung erzeugt wurden, können den Betrag noch enthalten: alle offenen, noch nicht überwiesenen Auszahlungen der Marke stornieren und neu generieren.'
     case 'SKIPPED_PRIOR_REFUNDS': return 'Nicht gebucht, weil es für diese Bestellung schon eine Erstattung gab. Bitte das Guthaben der Marke prüfen.'
     case 'FAILED': return `Nicht gebucht${alert.bookingNote ? `: ${alert.bookingNote}` : ''}. Bitte das Guthaben der Marke prüfen.`
     case 'NONE': return 'Nicht gebucht. Bitte das Guthaben der Marke prüfen.'
