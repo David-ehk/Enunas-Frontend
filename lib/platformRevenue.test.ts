@@ -105,6 +105,18 @@ describe('isSaleAmountExact', () => {
   it('is false while nobody knows whether Mollie paid the refund', () => {
     expect(withReturn({ refundAmount: 50, refundState: null })).toBe(false)
   })
+  it('is false when a cancel paid everything back but the brand shipped meanwhile, so the order was not cancelled', () => {
+    expect(isSaleAmountExact(order({ status: 'SHIPPED', refundTransactionId: 're_1' }))).toBe(false)
+  })
+  it('is true for a cancelled or fully refunded order with a refund id, nothing is left of it', () => {
+    expect(isSaleAmountExact(order({ status: 'CANCELLED', refundTransactionId: 're_1' }))).toBe(true)
+    expect(isSaleAmountExact(order({ status: 'REFUNDED', refundTransactionId: 're_1' }))).toBe(true)
+  })
+  it('is true for a normal order and a partly returned one, their refund id is not on the order', () => {
+    const returns = [{ status: 'REFUNDED', refundAmount: 40, refundState: 'REFUNDED' }]
+    expect(isSaleAmountExact(order({ refundTransactionId: null }))).toBe(true)
+    expect(isSaleAmountExact(order({ status: 'DELIVERED', refundTransactionId: null, returns }))).toBe(true)
+  })
   it('is true for a return without a refund yet and for one Mollie refused', () => {
     expect(withReturn({ refundAmount: null, refundState: null })).toBe(true)
     expect(withReturn({ refundAmount: 50, refundState: 'FAILED' })).toBe(true)

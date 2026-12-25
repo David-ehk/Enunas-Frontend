@@ -30,6 +30,9 @@ function isRefundUnclear(ret: ReturnSummary): boolean {
 
 /** False when the order does not tell how much was paid back, so that `saleAmount` may be wrong. */
 export function isSaleAmountExact(order: ApiOrder): boolean {
+  // A cancel paid everything back, but the backend did not cancel the order, for example because it shipped meanwhile.
+  // Returns and single cancelled items keep their refund id to themselves.
+  if (order.refundTransactionId && order.status !== 'CANCELLED' && order.status !== 'REFUNDED') return false
   const items = order.items ?? []
   if (items.some(i => i.cancellationState === 'PENDING') || (order.returns ?? []).some(isRefundUnclear)) return false
   if (!items.some(i => i.cancellationState === 'CANCELLED')) return true
