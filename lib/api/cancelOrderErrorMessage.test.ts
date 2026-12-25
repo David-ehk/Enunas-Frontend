@@ -4,13 +4,13 @@ import { cancelOrderErrorMessage } from './errorCopy';
 describe('cancelOrderErrorMessage', () => {
   it('returns refund-failed message when error mentions Mollie', () => {
     const msg = cancelOrderErrorMessage('PAID', 'Mollie refund failed', 400);
-    expect(msg).toContain('Erstattung bei Mollie fehlgeschlagen');
+    expect(msg).toContain('Mollie hat die Erstattung nicht bestätigt');
     expect(msg).toContain('NICHT storniert');
   });
 
   it('returns refund-failed message when error mentions refund', () => {
     const msg = cancelOrderErrorMessage('PAID', 'Refund operation failed', 400);
-    expect(msg).toContain('Erstattung bei Mollie fehlgeschlagen');
+    expect(msg).toContain('Mollie hat die Erstattung nicht bestätigt');
   });
 
   it('returns backend message verbatim for non-refund 409 errors', () => {
@@ -18,15 +18,16 @@ describe('cancelOrderErrorMessage', () => {
     expect(msg).toBe('Invalid status transition');
   });
 
-  it('returns generic error for empty message', () => {
+  it('sends the admin to Mollie on 500, even without a message', () => {
     const msg = cancelOrderErrorMessage('PENDING', '', 500);
-    expect(msg).toBe('Ein Fehler ist aufgetreten.');
+    expect(msg).toContain('in Mollie prüfen');
   });
 });
 
 // The HTTP status decides. The backend answers 400 only when Mollie did not refund, and 409 for everything else.
 describe('cancelOrderErrorMessage with the HTTP status', () => {
-  const refundFailed = 'Erstattung bei Mollie fehlgeschlagen — die Bestellung wurde NICHT storniert. Bitte erneut versuchen.';
+  const refundFailed = 'Mollie hat die Erstattung nicht bestätigt — die Bestellung wurde NICHT storniert. Bitte zuerst in Mollie prüfen, dann erneut versuchen.';
+  const noAnswer = 'Keine klare Antwort vom Server. Storno und Erstattung können trotzdem schon ausgeführt sein. Bitte die Seite neu laden und in Mollie prüfen, erst dann erneut versuchen.';
 
   it('says that the refund failed on 400, whatever the words of the backend are', () => {
     expect(cancelOrderErrorMessage('PAID', 'Refund failed at the payment provider — the order was NOT cancelled. Please retry: timeout', 400)).toBe(refundFailed);
@@ -51,6 +52,10 @@ describe('cancelOrderErrorMessage with the HTTP status', () => {
 
   it('does not blame Mollie for any other status', () => {
     expect(cancelOrderErrorMessage('PAID', 'No refund permission', 403)).toBe('No refund permission');
-    expect(cancelOrderErrorMessage('PAID', '', 500)).toBe('Ein Fehler ist aufgetreten.');
+    expect(cancelOrderErrorMessage('PAID', '', 403)).toBe('Ein Fehler ist aufgetreten.');
+  });
+
+  it.each([0, 500, 502])('says that the refund may be out when there was no clear answer (%i)', status => {
+    expect(cancelOrderErrorMessage('PAID', 'Failed to fetch', status)).toBe(noAnswer);
   });
 });

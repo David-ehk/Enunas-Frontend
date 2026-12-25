@@ -59,3 +59,16 @@ it('tells the admin not to try again when the refund was issued but the order wa
   expect(await screen.findByText(/Die Erstattung wurde ausgelöst.*NICHT storniert.*nicht erneut versuchen/)).toBeTruthy()
   expect(screen.queryByText(/Erstattung bei Mollie fehlgeschlagen/)).toBeNull()
 })
+
+it('sends the admin to Mollie when a cancel gets no answer', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 84.9, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  vi.spyOn(adminApi.orders, 'cancel').mockRejectedValue(new TypeError('Failed to fetch'))
+  render(<Orders customers={[]} />)
+  fireEvent.click(within((await screen.findByText('EN-1')).closest('tr')!).getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Stornieren' }).at(-1)!)
+  expect(await screen.findByText(/^Keine klare Antwort vom Server.*in Mollie prüfen/)).toBeTruthy()
+  expect(screen.queryByText(/NICHT storniert/)).toBeNull()
+})
