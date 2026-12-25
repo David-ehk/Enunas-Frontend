@@ -29,7 +29,7 @@ import Analytics    from './_components/Analytics'
 import Storefront   from './_components/Storefront'
 import Discounts    from './_components/Discounts'
 import Settlements  from './_components/Settlements'
-import PaymentAlerts from './_components/PaymentAlerts'
+import PaymentAlerts, { ALERTS_NOT_LOADED } from './_components/PaymentAlerts'
 import Business      from './_components/business/Business'
 
 type Tab =
@@ -86,6 +86,7 @@ function ComingSoon({ title }: { title: string }) {
 }
 
 const NO_ORDERS: ApiOrder[] = []
+const NO_PRODUCTS: AdminApiProduct[] = []
 
 /** Tabs with figures from the orders. They load them again on opening, together with their figures from the ledger. */
 const TABS_WITH_ORDER_FIGURES: ReadonlySet<Tab> = new Set<Tab>(['overview', 'analytics', 'customers', 'brands', 'products'])
@@ -95,10 +96,11 @@ export default function AdminPage() {
   const router = useRouter()
 
   const [activeTab, setActiveTab] = useState<Tab>('overview')
-  const [brands, setBrands]       = useState<AdminBrand[]>([])
-  const [products, setProducts]   = useState<AdminApiProduct[]>([])
-  const [customers, setCustomers] = useState<AdminCustomer[]>([])
-  const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[]>([])
+  // Each list is null when it could not be loaded.
+  const [brands, setBrands]       = useState<AdminBrand[] | null>(null)
+  const [products, setProducts]   = useState<AdminApiProduct[] | null>(null)
+  const [customers, setCustomers] = useState<AdminCustomer[] | null>(null)
+  const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[] | null>(null)
   const [loading, setLoading]     = useState(true)
   const { orders, loading: ordersLoading, reload: reloadOrders } = useOrders()
 
@@ -106,10 +108,10 @@ export default function AdminPage() {
     if (isLoading) return
     if (!user || user.role !== 'ADMIN') { router.replace('/dashboard/login'); return }
     Promise.all([
-      adminApi.brands.getAll().catch(() => []),
-      adminApi.products.getAll().catch(() => []),
-      adminApi.customers.getAll().catch(() => []),
-      paymentAlertsApi.list().catch(() => []),
+      adminApi.brands.getAll().catch(() => null),
+      adminApi.products.getAll().catch(() => null),
+      adminApi.customers.getAll().catch(() => null),
+      paymentAlertsApi.list().catch(() => null),
       reloadOrders(),
     ]).then(([b, p, c, a]) => {
       setBrands(b); setProducts(p); setCustomers(c); setPaymentAlerts(a)
@@ -139,14 +141,14 @@ export default function AdminPage() {
     )
   }
 
-  const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
-  const pendingProducts = products.filter(p => p.status === 'PENDING').length
+  const pendingBrands   = brands && brands.filter(b => awaitsApproval(b.status)).length
+  const pendingProducts = products && products.filter(p => p.status === 'PENDING').length
   const loadedOrders    = orders ?? NO_ORDERS
-  const pendingReturns  = loadedOrders.filter(o => o.status === 'RETURN_REQUESTED').length
-  const openPaymentAlerts = paymentAlerts.length
-  const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev.filter(a => a.id !== id))
+  const pendingReturns  = orders && orders.filter(o => o.status === 'RETURN_REQUESTED').length
+  const openPaymentAlerts = paymentAlerts && paymentAlerts.length
+  const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev && prev.filter(a => a.id !== id))
 
-  const BADGES: Partial<Record<Tab, number>> = {
+  const BADGES: Partial<Record<Tab, number | null>> = {
     brands:   pendingBrands,
     products: pendingProducts,
     returns:  pendingReturns,
@@ -164,7 +166,17 @@ export default function AdminPage() {
       email={user?.email}
       onLogout={() => { logout(); router.replace('/dashboard/login') }}
     >
-        {openPaymentAlerts > 0 && activeTab !== 'alerts' && (
+        {openPaymentAlerts === null && activeTab !== 'alerts' && (
+          <p
+            role="alert"
+            className="w-full mb-5 flex items-center gap-3 px-4 py-3 border text-[14px] leading-snug"
+            style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)', color: '#8B1E3F' }}
+          >
+            <AlertTriangle aria-hidden className="w-4 h-4 shrink-0" />
+            <span>{ALERTS_NOT_LOADED}</span>
+          </p>
+        )}
+        {openPaymentAlerts !== null && openPaymentAlerts > 0 && activeTab !== 'alerts' && (
           <button
             onClick={() => openTab('alerts')}
             className="group w-full mb-5 flex items-center gap-3 text-left px-4 py-3 border transition-colors duration-200 hover:bg-[rgba(139,30,63,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E3F]/40"
@@ -186,8 +198,8 @@ export default function AdminPage() {
             {activeTab === 'customers' && <Customers orders={orders} />}
             {activeTab === 'brands'    && <Brands orders={orders} />}
             {activeTab === 'products'  && <Products orders={orders} />}
-            {activeTab === 'orders'    && <Orders customers={customers} />}
-            {activeTab === 'returns'   && <Returns customers={customers} />}
+            {activeTab === 'orders'    && <Orders customers={customers ?? undefined} />}
+            {activeTab === 'returns'   && <Returns customers={customers ?? undefined} />}
             {activeTab === 'withdrawals' && <Withdrawals />}
             {activeTab === 'refunds'   && <Refunds />}
             {activeTab === 'discounts'   && <Discounts />}
@@ -195,7 +207,7 @@ export default function AdminPage() {
             {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
             {activeTab === 'business'    && <Business orders={loadedOrders} onNavigate={openTab} />}
             {activeTab === 'analytics'   && <Analytics orders={orders} />}
-            {activeTab === 'storefront'  && <Storefront products={products} />}
+            {activeTab === 'storefront'  && <Storefront products={products ?? NO_PRODUCTS} />}
             {activeTab === 'content'     && <ComingSoon title="Content Moderation" />}
             {activeTab === 'support'     && <ComingSoon title="Support" />}
           </>

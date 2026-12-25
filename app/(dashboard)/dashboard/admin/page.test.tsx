@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminPage from './page'
-import { adminApi, brandApi } from '@/lib/api'
+import { adminApi, brandApi, settlementApi } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
 import type { Overview, Totals } from '@/lib/business'
-import type { AdminApiProduct, AdminBrand, AdminCustomer, ApiOrder } from '@/types/api'
+import type { AdminApiProduct, AdminBrand, AdminCustomer, AdminPayout, ApiOrder } from '@/types/api'
 
 const router = { replace: vi.fn() }
 const auth = { user: { role: 'ADMIN', email: 'a@b.de' }, logout: vi.fn(), isLoading: false }
@@ -130,5 +130,59 @@ describe('the orders behind the figures of the tabs', () => {
     openTab('Marken')
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(screen.getByDisplayValue('Acm')).toBeTruthy()
+  })
+})
+
+describe('lists that could not be loaded', () => {
+  const failed = 'Zahlungswarnungen konnten nicht geladen werden. Vor dem Genehmigen von Auszahlungen die Seite neu laden.'
+  const menuEntry = (label: string) => screen.getAllByRole('button', { name: new RegExp(`^${label}`) })[0].textContent
+  const open = async () => {
+    render(<AdminPage />)
+    await screen.findByText('Übersicht der Plattform')
+  }
+  beforeEach(() => { ordersRequest().mockResolvedValue(before) })
+
+  it('are not shown as "no payment alerts" in the banner, the menu and the alerts tab', async () => {
+    vi.spyOn(paymentAlertsApi, 'list').mockRejectedValue(new Error('500'))
+    await open()
+    expect(screen.getByText(failed)).toBeTruthy()
+    expect(menuEntry('Zahlungswarnungen')).toBe('Zahlungswarnungen?nicht verfügbar')
+    openTab('Zahlungswarnungen')
+    expect(screen.getByText(failed)).toBeTruthy()
+    expect(screen.queryByText('Keine offenen Zahlungswarnungen.')).toBeNull()
+    expect(screen.getByRole('heading', { name: /^Offene Warnungen/ }).textContent).toBe('Offene Warnungen')
+  })
+
+  it.each([
+    ['unknown', () => Promise.reject(new Error('500')), 1],
+    ['none', () => Promise.resolve([]), 0],
+  ])('say beside "Genehmigen" whether the payment alerts are known (%s)', async (_, answer, warnings) => {
+    vi.spyOn(paymentAlertsApi, 'list').mockImplementation(answer)
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([])
+    vi.spyOn(settlementApi, 'getDashboard').mockResolvedValue({ totalPaid: 0, totalPending: 0 })
+    vi.spyOn(adminApi.payouts, 'getAll').mockResolvedValue([
+      { id: '3', brandPartnerId: 7, amount: 119, status: 'PENDING', createdAt: '2026-12-20T10:00:00' },
+    ] as unknown as AdminPayout[])
+    await open()
+    openTab('Abrechnung')
+    fireEvent.click(await screen.findByRole('button', { name: 'Auszahlungen' }))
+    const approve = await screen.findByRole('button', { name: 'Genehmigen' })
+    expect(within(approve.parentElement!).queryAllByText('Warnungen unbekannt')).toHaveLength(warnings)
+    expect(screen.queryAllByText(failed)).toHaveLength(warnings)
+  })
+
+  it('are marked as unknown in the menu for brands, products and returns', async () => {
+    vi.spyOn(adminApi.brands, 'getAll').mockRejectedValue(new Error('500'))
+    vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))
+    ordersRequest().mockRejectedValue(new Error('500'))
+    await open()
+    expect(menuEntry('Marken')).toBe('Marken?nicht verfügbar')
+    expect(menuEntry('Produkte')).toBe('Produkte?nicht verfügbar')
+    expect(menuEntry('Rückgaben')).toBe('Rückgaben?nicht verfügbar')
+  })
+
+  it('are not marked in the menu when they are loaded and empty', async () => {
+    await open()
+    for (const label of ['Marken', 'Produkte', 'Rückgaben', 'Zahlungswarnungen']) expect(menuEntry(label)).toBe(label)
   })
 })

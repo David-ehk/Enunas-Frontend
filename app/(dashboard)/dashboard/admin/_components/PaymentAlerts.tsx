@@ -12,6 +12,8 @@ import { AlertTriangle, CheckCircle } from 'lucide-react'
 
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
+export const ALERTS_NOT_LOADED = 'Zahlungswarnungen konnten nicht geladen werden. Vor dem Genehmigen von Auszahlungen die Seite neu laden.'
+
 export function fmtDetectedAt(detectedAt: string) {
   return parseUtc(detectedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 }
@@ -136,7 +138,8 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
 export default function PaymentAlerts({
   alerts, onResolved,
 }: {
-  alerts: PaymentAlert[]
+  /** null when they could not be loaded. */
+  alerts: PaymentAlert[] | null
   onResolved: (id: number) => void
 }) {
   return (
@@ -152,8 +155,8 @@ export default function PaymentAlerts({
         Eine Warnung bucht nichts: Umsatz, Provision und Guthaben der Brand bleiben unverändert, und die Auszahlung ist nicht gesperrt.
         Vor dem Genehmigen einer Auszahlung prüfen.
       </div>
-      <SectionCard title="Offene Warnungen" count={alerts.length}>
-        {alerts.length === 0
+      <SectionCard title="Offene Warnungen" count={alerts?.length}>
+        {!alerts ? <EmptyState message={ALERTS_NOT_LOADED} /> : alerts.length === 0
           ? <EmptyState message="Keine offenen Zahlungswarnungen." />
           : alerts.map(a => <AlertRow key={a.id} alert={a} onResolved={onResolved} />)}
       </SectionCard>

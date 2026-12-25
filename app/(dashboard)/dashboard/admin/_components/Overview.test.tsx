@@ -125,3 +125,34 @@ describe('the current year', () => {
     expect(screen.queryByText('30 Tage')).toBeNull()
   })
 })
+
+describe('lists that could not be loaded', () => {
+  beforeEach(() => {
+    vi.spyOn(businessApi, 'overview').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(businessApi, 'totals').mockReturnValue(new Promise(() => {}))
+  })
+  const task = (label: string) => screen.getByRole('button', { name: new RegExp(label) }).textContent
+  const bar = (label: string) => screen.getByText(label).parentElement!.parentElement!.textContent
+
+  it('have no number in the tasks and bars and are not called empty, never 0', () => {
+    render(<Overview orders={[]} brands={null} products={null} customers={null} alerts={null} onNavigate={vi.fn()} />)
+    expect(task('Marken warten auf Freigabe')).toBe('nicht verfügbarMarken warten auf Freigabe')
+    expect(task('Produkte warten auf Freigabe')).toBe('nicht verfügbarProdukte warten auf Freigabe')
+    expect(task('Zahlungswarnungen offen')).toBe('nicht verfügbarZahlungswarnungen offen')
+    expect(bar('Aktive Marken')).toBe('Aktive Markennicht verfügbar')
+    expect(bar('Freigegebene Produkte')).toBe('Freigegebene Produktenicht verfügbar')
+    expect(bar('Bestellungen der letzten 30 Tage')).toBe('Bestellungen der letzten 30 Tage0%0 von 0, aktive Kunden nicht verfügbar')
+    expect(screen.getByText('Marken konnten nicht geladen werden.')).toBeTruthy()
+    expect(screen.queryByText('Keine Marken vorhanden.')).toBeNull()
+    expect(screen.getByText('Nicht geladen: Marken, Produkte.')).toBeTruthy()
+    expect(screen.queryByText('Keine Aktivität vorhanden.')).toBeNull()
+  })
+
+  it('are named when the search finds nothing', () => {
+    render(<Overview orders={null} brands={[]} products={[]} customers={null} alerts={0} onNavigate={vi.fn()} />)
+    const search = screen.getByPlaceholderText(/durchsuchen/)
+    fireEvent.focus(search)
+    fireEvent.change(search, { target: { value: 'mia' } })
+    expect(screen.getByText('Nicht durchsucht, weil nicht geladen: Bestellungen, Kunden.')).toBeTruthy()
+  })
+})

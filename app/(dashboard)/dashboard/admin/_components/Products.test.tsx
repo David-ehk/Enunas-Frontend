@@ -113,3 +113,15 @@ it.each([
   expect(within((await screen.findByText('Jacke Eins')).closest('tr')!).getByText(sold)).toBeTruthy()
   expect(screen.getByRole<HTMLOptionElement>('option', { name: option }).disabled).toBe(disabled)
 })
+
+it('does not show products that could not be loaded as an empty catalogue', async () => {
+  vi.spyOn(adminApi.products, 'getAll').mockRejectedValue(new Error('500'))
+  render(<Products orders={[]} />)
+  expect(await screen.findByText('Produkte konnten nicht geladen werden.')).toBeTruthy()
+  expect(screen.queryByText('Keine Produkte gefunden.')).toBeNull()
+  expect(screen.getByRole('heading', { name: /^Produkte/ }).textContent).toBe('Produkte')
+  expect(screen.getByRole('button', { name: 'Ausstehend' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /\(0\)/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Archiviert/ }))
+  expect(screen.getByText('Produkte konnten nicht geladen werden.')).toBeTruthy()
+})

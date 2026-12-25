@@ -8,8 +8,8 @@ export interface ShellNavItem<T extends string> {
   id: T
   label: string
   icon: ElementType
-  /** Number of open tasks behind this page. */
-  badge?: number
+  /** Number of open tasks behind this page, null when it is not known. */
+  badge?: number | null
   soon?: boolean
 }
 export interface ShellNavGroup<T extends string> { group: string; items: ShellNavItem<T>[] }
@@ -81,9 +81,9 @@ export default function DashboardShell<T extends string>({
                   {isActive && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-white" />}
                   <Icon aria-hidden className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span className="flex-1 truncate">{text}</span>
-                  {badge ? (
+                  {badge || badge === null ? (
                     <span className="min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-white text-[#370E4D] text-[12px] font-semibold leading-none">
-                      {badge}
+                      {badge ?? <><span aria-hidden>?</span><span className="sr-only">nicht verfügbar</span></>}
                     </span>
                   ) : soon ? <span className="text-[12px] text-white/55">bald</span> : null}
                 </button>

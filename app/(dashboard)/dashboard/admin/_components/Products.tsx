@@ -254,6 +254,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
   const [loading, setLoading]   = useState(true)
   const brandStatuses = useBrandStatuses()
   const [prices, setPrices]     = useState<Map<string, AdminProductPrice | null>>(new Map())
+  const [loadFailed, setLoadFailed] = useState(false)
   const [filter, setFilter]     = useState<Filter>('all')
   const [queue, setQueue]       = useState<Queue>('all')
   const [search, setSearch]     = useState('')
@@ -287,7 +288,7 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
   const [sortBy, setSortBy]             = useState<string>('newest')
 
   useEffect(() => {
-    adminApi.products.getAll().catch(() => []).then(setProducts).finally(() => setLoading(false))
+    adminApi.products.getAll().then(setProducts).catch(() => setLoadFailed(true)).finally(() => setLoading(false))
   }, [])
 
   // The admin product list carries no price, so it is read from each product's listings.
@@ -453,15 +454,16 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
 
   // Counts exclude archived products — they live under their own tab now.
   const liveProducts = products.filter(p => !archivedIds.has(p.id))
+  const counted = (label: string, count: number) => loadFailed ? label : `${label} (${count})`
   const inTab = (tab: ProductStatusTab) => liveProducts.filter(p => productStatusTab(p.status) === tab).length
   const STATUS_FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',         label: 'Alle' },
-    { id: 'PENDING',     label: `Ausstehend (${pending})` },
-    { id: 'APPROVED',    label: `Genehmigt (${inTab('APPROVED')})` },
-    { id: 'REJECTED',    label: `Abgelehnt (${inTab('REJECTED')})` },
-    { id: 'SUSPENDED',   label: `Gesperrt (${inTab('SUSPENDED')})` },
-    { id: 'DEACTIVATED', label: `Deaktiviert (${inTab('DEACTIVATED')})` },
-    { id: 'ARCHIVED',    label: `Archiviert (${archivedIds.size})` },
+    { id: 'PENDING',     label: counted('Ausstehend', pending) },
+    { id: 'APPROVED',    label: counted('Genehmigt', inTab('APPROVED')) },
+    { id: 'REJECTED',    label: counted('Abgelehnt', inTab('REJECTED')) },
+    { id: 'SUSPENDED',   label: counted('Gesperrt', inTab('SUSPENDED')) },
+    { id: 'DEACTIVATED', label: counted('Deaktiviert', inTab('DEACTIVATED')) },
+    { id: 'ARCHIVED',    label: counted('Archiviert', archivedIds.size) },
   ]
 
   const header = (
@@ -552,9 +554,9 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
 
       <SectionCard
         title={queue === 'moderation' ? 'Moderation Queue' : filter === 'ARCHIVED' ? 'Archivierte Produkte' : 'Produkte'}
-        count={visible.length}
+        count={loadFailed ? undefined : visible.length}
       >
-        {loading ? <Loader /> : visible.length === 0 ? (
+        {loading ? <Loader /> : loadFailed ? <EmptyState message="Produkte konnten nicht geladen werden." /> : visible.length === 0 ? (
           <EmptyState message={filter === 'ARCHIVED' ? 'Keine archivierten Produkte.' : 'Keine Produkte gefunden.'} />
         ) : (
           <table className="w-full">

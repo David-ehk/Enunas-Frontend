@@ -13,15 +13,18 @@ import { NOT_AVAILABLE } from './loadable'
 import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
 const NO_ORDERS: ApiOrder[] = []
+const NO_BRANDS: AdminBrand[] = []
+const NO_PRODUCTS: AdminApiProduct[] = []
+const NO_CUSTOMERS: AdminCustomer[] = []
 
+/** Each list is null when it could not be loaded. */
 interface Props {
-  /** null when they could not be loaded. */
   orders: ApiOrder[] | null
-  brands: AdminBrand[]
-  products: AdminApiProduct[]
-  customers: AdminCustomer[]
-  /** Open payment alerts. */
-  alerts: number
+  brands: AdminBrand[] | null
+  products: AdminApiProduct[] | null
+  customers: AdminCustomer[] | null
+  /** Number of open payment alerts, null when they could not be loaded. */
+  alerts: number | null
   onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts' | 'business') => void
 }
 
@@ -80,12 +83,19 @@ const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   RETURN_APPROVED:  { title: 'Rückgabe genehmigt',  dot: '#0284C7' },
 }
 
-export default function Overview({ orders: loadedOrders, brands, products, customers, alerts, onNavigate }: Props) {
+export default function Overview({
+  orders: loadedOrders, brands: loadedBrands, products: loadedProducts, customers: loadedCustomers, alerts, onNavigate,
+}: Props) {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
 
   const { months, totals } = usePlatformFigures()
   const orders = loadedOrders ?? NO_ORDERS
+  const brands = loadedBrands ?? NO_BRANDS
+  const products = loadedProducts ?? NO_PRODUCTS
+  const customers = loadedCustomers ?? NO_CUSTOMERS
+  const notLoaded = [!loadedOrders && 'Bestellungen', !loadedBrands && 'Marken', !loadedProducts && 'Produkte'].filter(Boolean)
+  const notSearched = [...notLoaded, !loadedCustomers && 'Kunden'].filter(Boolean)
   const { sales, note } = useCountedSales(loadedOrders, berlinDate())
 
   // ── KPI values ──
@@ -111,8 +121,8 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
   }, [months])
 
   const tasks = [
-    { id: 'brands' as const,   count: pendingBrands,   label: 'Marken warten auf Freigabe' },
-    { id: 'products' as const, count: pendingProducts, label: 'Produkte warten auf Freigabe' },
+    { id: 'brands' as const,   count: loadedBrands && pendingBrands,   label: 'Marken warten auf Freigabe' },
+    { id: 'products' as const, count: loadedProducts && pendingProducts, label: 'Produkte warten auf Freigabe' },
     { id: 'returns' as const,  count: loadedOrders && returns, label: 'Rückgabeanfragen offen' },
     { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
   ]
@@ -242,6 +252,11 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
                 <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Keine Ergebnisse für &ldquo;{searchQuery}&rdquo;
                 </p>
+                {notSearched.length > 0 && (
+                  <p className="mt-1 text-[13px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    Nicht durchsucht, weil nicht geladen: {notSearched.join(', ')}.
+                  </p>
+                )}
               </div>
             ) : (
               <>
@@ -317,7 +332,7 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
         <SectionCard title="Top Marken"
           action={<span className="text-[13px] text-[#6B6B6B]">{hasMtdRevenue ? `Umsatz im ${currentMonthLabel}` : 'nach Produktanzahl'}</span>}>
           {rankedBrands.length === 0 ? (
-            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Marken vorhanden.</p>
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">{loadedBrands ? 'Keine Marken vorhanden.' : 'Marken konnten nicht geladen werden.'}</p>
           ) : (
             <ol className="divide-y divide-[#EFEFEA]">
               {rankedBrands.map(brand => {
@@ -339,9 +354,9 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
           )}
         </SectionCard>
 
-        <SectionCard title="Letzte Aktivität">
+        <SectionCard title="Letzte Aktivität" note={notLoaded.length > 0 ? `Nicht geladen: ${notLoaded.join(', ')}.` : undefined}>
           {activityEvents.length === 0 ? (
-            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Aktivität vorhanden.</p>
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">{notLoaded.length > 0 ? NOT_AVAILABLE : 'Keine Aktivität vorhanden.'}</p>
           ) : (
             <ul tabIndex={0} aria-label="Letzte Aktivität" className="divide-y divide-[#EFEFEA] max-h-[430px] overflow-y-auto">
               {activityEvents.map(event => (
@@ -362,10 +377,10 @@ export default function Overview({ orders: loadedOrders, brands, products, custo
       {/* ── Platform state ── */}
       <SectionCard title="Zustand der Plattform">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 px-4 sm:px-6 py-6">
-          <HealthBar label="Aktive Marken"          value={brandHealthPct}   sub={`${activeBrands} von ${brands.length}`} />
-          <HealthBar label="Freigegebene Produkte"  value={productHealthPct} sub={`${approvedProducts} von ${products.length}`} />
+          <HealthBar label="Aktive Marken"          value={loadedBrands && brandHealthPct} sub={loadedBrands ? `${activeBrands} von ${brands.length}` : NOT_AVAILABLE} />
+          <HealthBar label="Freigegebene Produkte"  value={loadedProducts && productHealthPct} sub={loadedProducts ? `${approvedProducts} von ${products.length}` : NOT_AVAILABLE} />
           <HealthBar label="Gelieferte Bestellungen" value={loadedOrders && orderFulfillPct} sub={loadedOrders ? `${deliveredOrders} von ${orders.length}, ${openOrders} noch offen` : NOT_AVAILABLE} />
-          <HealthBar label="Bestellungen der letzten 30 Tage" value={loadedOrders && activityPct} sub={`${loadedOrders ? `${orders30d} von ${orders.length}` : NOT_AVAILABLE}, ${activeCustomers || customers.length} aktive Kunden`} />
+          <HealthBar label="Bestellungen der letzten 30 Tage" value={loadedOrders && activityPct} sub={`${loadedOrders ? `${orders30d} von ${orders.length}` : NOT_AVAILABLE}, ${loadedCustomers ? `${activeCustomers || customers.length} aktive Kunden` : `aktive Kunden ${NOT_AVAILABLE}`}`} />
         </div>
       </SectionCard>
 

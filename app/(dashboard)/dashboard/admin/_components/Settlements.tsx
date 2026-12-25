@@ -6,7 +6,7 @@ import type { SettlementRow, SettlementDashboard } from '@/lib/api'
 import type { AdminPayout, ApiOrder } from '@/types/api'
 import { paymentAlertsApi, alertsByBrand, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
-import { AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
+import { ALERTS_NOT_LOADED, AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
 import {
   PageHeader, SectionCard, EmptyState, Loader, TH, TD, TableRow,
   KPIGrid, KPICell, StatusBadge, fmt,
@@ -504,12 +504,16 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+const NO_ALERTS: PaymentAlert[] = []
+
 export default function Settlements({
-  paymentAlerts = [], orders = [],
+  paymentAlerts: loadedAlerts = NO_ALERTS, orders = [],
 }: {
-  paymentAlerts?: PaymentAlert[]
+  /** null when they could not be loaded. */
+  paymentAlerts?: PaymentAlert[] | null
   orders?: ApiOrder[]
 } = {}) {
+  const paymentAlerts = loadedAlerts ?? NO_ALERTS
   const [period, setPeriod]         = useState(getDefaultPeriod())
   const [view, setView]             = useState<'open' | 'settled' | 'payouts'>('open')
   const [rows, setRows]             = useState<SettlementRow[]>([])
@@ -1057,6 +1061,15 @@ export default function Settlements({
                             <TD className="font-mono text-[12px] text-[#6B6B6B]">{p.externalReference ?? '—'}</TD>
                             <TD>
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                {p.status === 'PENDING' && !loadedAlerts && (
+                                  <span
+                                    title={ALERTS_NOT_LOADED}
+                                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[12px] font-medium text-[#8B1E3F]"
+                                    style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)' }}>
+                                    <AlertTriangle className="w-3 h-3" />
+                                    Warnungen unbekannt
+                                  </span>
+                                )}
                                 {p.status === 'PENDING' && brandAlerts.length > 0 && (
                                   <span
                                     title={brandAlerts.map(a => `${paymentAlertCopy(a.type).label} · ${a.orderNumber} · ${fmtEurDe(a.amount)}`).join(' | ')}
