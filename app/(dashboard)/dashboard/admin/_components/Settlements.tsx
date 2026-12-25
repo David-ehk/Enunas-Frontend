@@ -224,10 +224,11 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
   const negPayout = row.payoutAmount < 0
   const tax = taxCase(row)
   const missingRef = !ref.trim()
+  const close = submitting ? () => {} : onCancel
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={onCancel} />
+      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="fixed inset-0 z-50 flex items-center justify-center px-4 pointer-events-none">
         <div className="pointer-events-auto w-full max-w-[480px] bg-[#F8F8F5] rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.25)]"
           onClick={e => e.stopPropagation()}>
@@ -244,7 +245,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
                 Provision {fmtEurDe(row.commissionGross)} · Auszahlung {fmtEurDe(row.payoutAmount)}
               </p>
             </div>
-            <button onClick={onCancel} className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+            <button onClick={close} className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -302,7 +303,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
           </div>
 
           <div className="flex items-center justify-end gap-2 px-7 py-4 bg-white border-t border-[#EBEBEB]">
-            <button onClick={onCancel} type="button"
+            <button onClick={close} type="button"
               className="h-9 px-4 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               Abbrechen

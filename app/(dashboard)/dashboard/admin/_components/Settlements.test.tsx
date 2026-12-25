@@ -120,3 +120,25 @@ describe('money that could not be loaded', () => {
     expect(await screen.findByText(/^Keine Payouts vorhanden/)).toBeTruthy()
   })
 })
+
+it('keeps the settle dialog open while it submits, so the month cannot be changed meanwhile', async () => {
+  vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([row()])
+  let answer: (settled: SettlementRow) => void = () => {}
+  vi.spyOn(settlementApi, 'markSettled').mockReturnValue(new Promise(resolve => { answer = resolve }))
+  render(<Settlements />)
+  fireEvent.click(await screen.findByText('SEPA + Abrechnen'))
+  fireEvent.change(screen.getByPlaceholderText('LEX-2026-06-001'), { target: { value: 'LEX-1' } })
+  fireEvent.click(screen.getByText('Als abgerechnet markieren'))
+
+  const cancel = screen.getByRole('button', { name: 'Abbrechen' })
+  const dialog = cancel.parentElement!.parentElement!
+  const cross = dialog.querySelector('button')!
+  const backdrop = dialog.parentElement!.previousElementSibling!
+  for (const way of [cancel, cross, backdrop]) {
+    fireEvent.click(way)
+    expect(screen.getByText('Wird markiert…')).toBeTruthy()
+  }
+
+  answer(row())
+  await waitFor(() => expect(screen.queryByPlaceholderText('LEX-2026-06-001')).toBeNull())
+})
