@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { adminApi } from '@/lib/api'
+import { adminApi, FetchError } from '@/lib/api'
 import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason } from '@/types/api'
 import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
@@ -14,6 +14,7 @@ import { mergeOrderUpdate } from '@/lib/mergeOrderUpdate'
 import { cancelOrderErrorMessage } from '@/lib/api/errorCopy'
 import { cancelOrderItems, reconcileCancelledItem } from '@/lib/orderItemCancellationActions'
 import { shippingAddressLines } from '@/lib/orderAddress'
+import { orderCustomerLabel } from '@/lib/orderCustomer'
 import OrderRefundPreview from './OrderRefundPreview'
 
 type Filter = 'all' | 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURN_REQUESTED' | 'REFUNDED' | 'SHIPPING_PROBLEM' | 'AWAITING_ADMIN' | 'MANUAL_REVIEW'
@@ -259,7 +260,11 @@ function CancelModal({
       const updated = await adminApi.orders.cancel(order.id, reason, note.trim() || undefined)
       onCancelled(updated)
     } catch (e: unknown) {
-      const msg = cancelOrderErrorMessage(order.status, e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.')
+      const msg = cancelOrderErrorMessage(
+        order.status,
+        e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.',
+        e instanceof FetchError ? e.status : 0,
+      )
       setErr(msg)
     } finally {
       setSubmitting(false)
@@ -311,6 +316,7 @@ function CancelModal({
 export default function Orders({ customers = [] }: { customers?: AdminCustomer[] }) {
   const [orders, setOrders]     = useState<ApiOrder[]>([])
   const [loading, setLoading]   = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter]     = useState<Filter>('all')
   const [search, setSearch]     = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -323,22 +329,18 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   const [itemCancelTarget, setItemCancelTarget] = useState<ApiOrder | null>(null)
   const [reconcileTarget, setReconcileTarget] = useState<{ order: ApiOrder; item: ApiOrderItem } | null>(null)
 
-  function getCustomerLabel(userId?: string) {
-    if (!userId) return '—'
-    const c = customers.find(c => c.id === userId || c.userId === userId)
-    if (c) return [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email
-    return String(userId).slice(0, 8)
-  }
-
   useEffect(() => {
-    adminApi.orders.getAll().catch(() => []).then(setOrders).finally(() => setLoading(false))
+    adminApi.orders.getAll()
+      .then(setOrders)
+      .catch(() => setLoadError('Bestellungen konnten nicht geladen werden.'))
+      .finally(() => setLoading(false))
   }, [])
 
   const visible = (() => {
     const q = search.toLowerCase()
     let arr = orders.filter(o => {
-      const cLabel = getCustomerLabel(o.userId).toLowerCase()
-      const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || String(o.userId ?? '').toLowerCase().includes(q) || cLabel.includes(q)
+      const cLabel = orderCustomerLabel(o, customers).toLowerCase()
+      const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || (o.buyerEmail ?? '').toLowerCase().includes(q) || cLabel.includes(q)
       if (!matchSearch) return false
       if (filter !== 'all') return o.status === filter
       return true
@@ -427,8 +429,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
         </div>
       </div>
 
-      <SectionCard title="Bestellungen" count={visible.length}>
-        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Bestellungen gefunden." /> : (
+      <SectionCard title="Bestellungen" count={loadError ? undefined : visible.length}>
+        {loading ? <Loader /> : loadError ? <EmptyState message={loadError} /> : visible.length === 0 ? <EmptyState message="Keine Bestellungen gefunden." /> : (
           <table className="w-full">
             <thead>
               <tr>
@@ -452,7 +454,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                 <React.Fragment key={order.id}>
                   <TableRow>
                     <TD className="font-mono font-semibold text-[#0A0A0A]">{order.orderNumber ?? `#${String(order.id).slice(0, 8).toUpperCase()}`}</TD>
-                    <TD className="text-[#6B6B6B]">{getCustomerLabel(order.userId)}</TD>
+                    <TD className="text-[#6B6B6B]">{orderCustomerLabel(order, customers)}</TD>
                     <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
                     <TD className="font-medium text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
                     <TD className="text-[#6B6B6B]">{order.items?.length ?? 0}</TD>

@@ -51,7 +51,7 @@ function ReconcileDialog({ row, onClose, onDone }: { row: RefundOverviewRow; onC
       submitting={submitting}
       submitColor={action === 'RECORD' ? '#370E4D' : '#8B1E3F'}
       onSubmit={submit}
-      onClose={submitting ? () => {} : onClose}
+      onClose={onClose}
     >
       <div className="space-y-2 text-[13px]" style={{ ...FONT, color: '#2D2D2D' }}>
         <label className="flex items-start gap-2 cursor-pointer">

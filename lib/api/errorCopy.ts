@@ -100,18 +100,27 @@ export function germanErrorMessage(
 }
 
 // Domain-specific error messages for POST /admin/orders/{id}/cancel.
-// `status` is the order's OrderStatus (used to infer 400 vs 409 context).
 // `serverMessage` is the backend error message.
+// `httpStatus` decides. Always pass it, 0 when there was no answer: without it only the words are
+// left, and most 409 messages speak of a refund that did not fail.
 export function cancelOrderErrorMessage(
   orderStatus: string | undefined,
   serverMessage: string,
+  httpStatus?: number,
 ): string {
   // 400: Mollie refund failed — the order was NOT cancelled, safe to retry.
-  if (serverMessage.toLowerCase().includes('mollie') || serverMessage.toLowerCase().includes('refund')) {
+  const refundFailed = httpStatus === undefined ? /mollie|refund/i.test(serverMessage) : httpStatus === 400;
+  if (refundFailed) {
     return 'Erstattung bei Mollie fehlgeschlagen — die Bestellung wurde NICHT storniert. Bitte erneut versuchen.';
   }
 
-  // 409: Cannot cancel (already shipped, already refunded, race condition, etc). Pass through verbatim.
+  // 409 after the refund went out: the order changed meanwhile. The backend sends no code for it,
+  // only this sentence. If it is ever reworded, its own message is shown, which is still true.
+  if (httpStatus === 409 && serverMessage.includes('The refund was issued and recorded')) {
+    return 'Die Erstattung wurde ausgelöst, aber die Bestellung wurde NICHT storniert. Bitte nicht erneut versuchen, sondern die Bestellung prüfen.';
+  }
+
+  // Any other 409: cannot cancel (already shipped, already refunded, etc). Pass through verbatim.
   if (serverMessage) {
     return serverMessage;
   }
@@ -151,4 +160,40 @@ export function returnRequestErrorMessage(status: number): string {
     case 409: return 'Für diesen Artikel ist gerade keine Retoure möglich — er ist bereits vollständig zurückgegeben, die Rückgabefrist ist abgelaufen oder die Retoure dieser Marke wird noch bearbeitet.'
     default:  return 'Retoure konnte nicht beantragt werden. Bitte versuche es später erneut.'
   }
+}
+
+/** Brand application, e-mail code (POST /brandpartner/verify). That page says "Sie". */
+export function brandVerifyErrorMessage(status: number): string {
+  switch (status) {
+    case 400:
+    case 404: return 'Dieser Code ist nicht richtig. Bitte prüfen Sie die E-Mail und geben Sie ihn noch einmal ein.'
+    case 409: return 'Dieser Code ist abgelaufen oder Ihre E-Mail ist schon bestätigt. Fordern Sie einen neuen Code an oder loggen Sie sich ein.'
+    default:  return 'Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.'
+  }
+}
+
+// Sign-up and brand application answer 400 for a taken e-mail or name too; only the text tells them apart.
+const EMAIL_TAKEN = 'Email already registered'
+
+/** Customer sign-up (POST /auth/signup). */
+export function signupErrorMessage(status: number | undefined, serverMessage: string | undefined): string {
+  if (serverMessage === EMAIL_TAKEN) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.'
+  if (status === 400) return 'Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.'
+  return 'Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.'
+}
+
+/** Password change in the account settings. */
+export function passwordChangeErrorMessage(status: number | undefined): string {
+  return status !== undefined && status >= 400 && status < 500 && status !== 429
+    ? 'Das aktuelle Passwort stimmt nicht oder das neue ist nicht erlaubt.'
+    : 'Das Passwort konnte nicht geändert werden. Bitte versuche es später erneut.'
+}
+
+/** Brand application (POST /brandpartner/apply). That page says "Sie". */
+export function brandApplyErrorMessage(status: number, serverMessage: string | undefined): string {
+  if (serverMessage === EMAIL_TAKEN) return 'Zu dieser E-Mail gibt es schon ein Konto. Bitte nehmen Sie eine andere E-Mail oder loggen Sie sich ein.'
+  // "Brand name already taken: X" and "Brand name produces an invalid or already-taken URL slug. …"
+  if (serverMessage?.startsWith('Brand name ')) return 'Diesen Markennamen gibt es schon oder er ist nicht möglich. Bitte wählen Sie einen anderen Namen.'
+  if (status === 400) return 'Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.'
+  return 'Die Bewerbung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.'
 }

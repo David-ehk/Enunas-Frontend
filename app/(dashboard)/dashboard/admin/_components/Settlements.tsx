@@ -6,7 +6,8 @@ import type { SettlementRow, SettlementDashboard } from '@/lib/api'
 import type { AdminPayout, ApiOrder } from '@/types/api'
 import { paymentAlertsApi, alertsByBrand, paymentAlertCopy } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
-import { AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
+import { NOT_AVAILABLE } from './loadable'
+import { ALERTS_NOT_LOADED, AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
 import {
   PageHeader, SectionCard, EmptyState, Loader, TH, TD, TableRow,
   KPIGrid, KPICell, StatusBadge, fmt,
@@ -223,10 +224,11 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
   const negPayout = row.payoutAmount < 0
   const tax = taxCase(row)
   const missingRef = !ref.trim()
+  const close = submitting ? () => {} : onCancel
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={onCancel} />
+      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="fixed inset-0 z-50 flex items-center justify-center px-4 pointer-events-none">
         <div className="pointer-events-auto w-full max-w-[480px] bg-[#F8F8F5] rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.25)]"
           onClick={e => e.stopPropagation()}>
@@ -243,7 +245,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
                 Provision {fmtEurDe(row.commissionGross)} · Auszahlung {fmtEurDe(row.payoutAmount)}
               </p>
             </div>
-            <button onClick={onCancel} className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+            <button onClick={close} className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -301,7 +303,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
           </div>
 
           <div className="flex items-center justify-end gap-2 px-7 py-4 bg-white border-t border-[#EBEBEB]">
-            <button onClick={onCancel} type="button"
+            <button onClick={close} type="button"
               className="h-9 px-4 rounded-lg text-[12px] font-medium text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200"
               style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               Abbrechen
@@ -504,12 +506,16 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+const NO_ALERTS: PaymentAlert[] = []
+
 export default function Settlements({
-  paymentAlerts = [], orders = [],
+  paymentAlerts: loadedAlerts = NO_ALERTS, orders = [],
 }: {
-  paymentAlerts?: PaymentAlert[]
+  /** null when they could not be loaded. */
+  paymentAlerts?: PaymentAlert[] | null
   orders?: ApiOrder[]
 } = {}) {
+  const paymentAlerts = loadedAlerts ?? NO_ALERTS
   const [period, setPeriod]         = useState(getDefaultPeriod())
   const [view, setView]             = useState<'open' | 'settled' | 'payouts'>('open')
   const [rows, setRows]             = useState<SettlementRow[]>([])
@@ -524,6 +530,7 @@ export default function Settlements({
   const [payouts, setPayouts]           = useState<AdminPayout[]>([])
   const [brandNames, setBrandNames]     = useState<Record<string, string>>({})
   const [payoutLoading, setPayoutLoading] = useState(false)
+  const [payoutsFailed, setPayoutsFailed] = useState(false)
   const [payoutActing, setPayoutActing]   = useState<string | null>(null)
   const [generating, setGenerating]       = useState(false)
   const [payingId, setPayingId]           = useState<string | null>(null)
@@ -566,8 +573,10 @@ export default function Settlements({
         adminApi.brands.getAll().catch(() => []),
       ])
       setPayouts(list)
+      setPayoutsFailed(false)
       setBrandNames(Object.fromEntries(brands.map(b => [String(b.id), b.brandName])))
     } catch {
+      setPayoutsFailed(true)
       showToast('Auszahlungen konnten nicht geladen werden.', 'error')
     } finally {
       setPayoutLoading(false)
@@ -742,14 +751,14 @@ export default function Settlements({
       <KPIGrid>
         <KPICell
           label="SEPA fällig"
-          value={fmtEurDe(sepaTotal)}
-          sub={`${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
+          value={error ? NOT_AVAILABLE : fmtEurDe(sepaTotal)}
+          sub={error ? undefined : `${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
           delta={sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
         />
         <KPICell
           label="Σ Provision brutto"
-          value={fmtEurDe(commissionGrossTotal)}
-          sub={`Netto: ${fmtEurDe(commissionNetTotal)}`}
+          value={error ? NOT_AVAILABLE : fmtEurDe(commissionGrossTotal)}
+          sub={error ? undefined : `Netto: ${fmtEurDe(commissionNetTotal)}`}
         />
         <KPICell
           label="Ausgezahlt gesamt"
@@ -758,8 +767,8 @@ export default function Settlements({
         />
         <KPICell
           label="Brands diesen Monat"
-          value={rows.length}
-          sub={`${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
+          value={error ? NOT_AVAILABLE : rows.length}
+          sub={error ? undefined : `${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
           accent
         />
       </KPIGrid>
@@ -959,6 +968,9 @@ export default function Settlements({
 
       {/* Payouts view — SEPA-Workflow: generieren → genehmigen → als bezahlt markieren */}
       {view === 'payouts' && (() => {
+        if (payoutsFailed) {
+          return <SectionCard title="Payouts"><EmptyState message="Auszahlungen konnten nicht geladen werden." /></SectionCard>
+        }
         const pending  = payouts.filter(p => p.status === 'PENDING')
         const approved = payouts.filter(p => p.status === 'APPROVED')
         const paid     = payouts.filter(p => p.status === 'PAID')
@@ -1057,6 +1069,15 @@ export default function Settlements({
                             <TD className="font-mono text-[12px] text-[#6B6B6B]">{p.externalReference ?? '—'}</TD>
                             <TD>
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                {p.status === 'PENDING' && !loadedAlerts && (
+                                  <span
+                                    title={ALERTS_NOT_LOADED}
+                                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[12px] font-medium text-[#8B1E3F]"
+                                    style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.08)' }}>
+                                    <AlertTriangle className="w-3 h-3" />
+                                    Warnungen unbekannt
+                                  </span>
+                                )}
                                 {p.status === 'PENDING' && brandAlerts.length > 0 && (
                                   <span
                                     title={brandAlerts.map(a => `${paymentAlertCopy(a.type).label} · ${a.orderNumber} · ${fmtEurDe(a.amount)}`).join(' | ')}

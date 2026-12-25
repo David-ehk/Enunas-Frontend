@@ -1,3 +1,4 @@
+import { EURO_INPUT_ERROR } from './euroInput'
 import { describe, it, expect } from 'vitest'
 import {
   categoriesFor, needsChannel, roundHalfUp, vatPreview, parseAmount,
@@ -32,6 +33,12 @@ describe('parseAmount', () => {
     expect(parseAmount('1.234,56')).toBe(1234.56)
     expect(parseAmount('119.50')).toBe(119.5)
     expect(parseAmount('-20')).toBe(-20)
+  })
+
+  it('reads a lone thousands dot as thousands and refuses an ambiguous comma', () => {
+    expect(parseAmount('1.299')).toBe(1299)
+    expect(parseAmount('-1.299')).toBe(-1299)
+    expect(parseAmount('1,299')).toBeNull()
   })
 
   it('returns null for empty or invalid input', () => {
@@ -193,7 +200,7 @@ describe('recurring costs', () => {
 
   it('confirm accepts 0 but not an empty amount', () => {
     expect(confirmAmountError('0')).toBeNull()
-    expect(confirmAmountError('')).not.toBeNull()
+    expect(confirmAmountError('')).toBe('Tatsächlichen Betrag angeben (0 ist erlaubt).')
   })
 })
 
@@ -240,4 +247,10 @@ describe('display helpers', () => {
     expect(monthsBetween('2025-01', '2026-12')).toBe(24)
     expect(lastMonths('2026-02', 3)).toEqual({ from: '2025-12', to: '2026-02' })
   })
+})
+
+it('says how to write an amount that can be read in two ways, instead of asking for one', () => {
+  expect(validateEntryForm({ ...emptyEntryForm('2026-12-24'), amount: '1,299' }).amount).toBe(EURO_INPUT_ERROR)
+  expect(validateRecurringForm({ ...emptyRecurringForm('2026-12'), expectedAmount: '1,299' }).expectedAmount).toBe(EURO_INPUT_ERROR)
+  expect(confirmAmountError('1,299')).toBe(EURO_INPUT_ERROR)
 })

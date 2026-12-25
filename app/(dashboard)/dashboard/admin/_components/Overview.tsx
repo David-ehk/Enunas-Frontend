@@ -1,31 +1,36 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar,
-  XAxis, YAxis, Tooltip, CartesianGrid,
-} from 'recharts'
-import { PageHeader, KPIGrid, KPICell, HealthBar, SectionCard, fmtEur, StatusBadge } from './shared'
+import { PageHeader, HealthBar, SectionCard, fmtEur, orderCount, StatusBadge } from './shared'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { isProductLive } from '@/lib/product'
+import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
+import { berlinDate, berlinMonth } from '@/lib/business'
+import { berlinDayOf, sumSales } from '@/lib/platformRevenue'
+import PlatformFigures from './PlatformFigures'
+import { NOT_AVAILABLE } from './loadable'
+import { openReturns } from './openReturns'
+import { useCountedSales, usePlatformFigures } from './usePlatformFigures'
 
+const NO_ORDERS: ApiOrder[] = []
+const NO_BRANDS: AdminBrand[] = []
+const NO_PRODUCTS: AdminApiProduct[] = []
+const NO_CUSTOMERS: AdminCustomer[] = []
+
+/** Each list is null when it could not be loaded. */
 interface Props {
-  orders: ApiOrder[]
-  brands: AdminBrand[]
-  products: AdminApiProduct[]
-  customers: AdminCustomer[]
-  /** Open payment alerts. */
-  alerts: number
-  onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts') => void
+  orders: ApiOrder[] | null
+  brands: AdminBrand[] | null
+  products: AdminApiProduct[] | null
+  customers: AdminCustomer[] | null
+  /** Number of open payment alerts, null when they could not be loaded. */
+  alerts: number | null
+  onNavigate: (tab: 'brands' | 'products' | 'returns' | 'alerts' | 'business') => void
 }
 
 // Presentational helpers — hoisted to module scope so they aren't recreated on every
 // render of Overview (react-hooks/static-components).
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return <SectionCard title={title}><div className="px-4 sm:px-6 py-5">{children}</div></SectionCard>
-}
-
 function ResultSection({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {
   return (
     <div>
@@ -55,18 +60,7 @@ function ResultRow({ primary, secondary, badge, mono }: {
   )
 }
 
-function dayKey(iso: string) { return iso?.slice(0, 10) ?? '' }
-function last30() {
-  return Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - (29 - i)); return d.toISOString().slice(0, 10)
-  })
-}
-function isToday(iso: string) { return dayKey(iso) === new Date().toISOString().slice(0, 10) }
 function inLast(iso: string, days: number) { return new Date(iso) >= new Date(Date.now() - days * 86400000) }
-function isThisMonth(iso: string) {
-  const d = new Date(iso), now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-}
 
 function relativeTime(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()
@@ -77,9 +71,6 @@ function relativeTime(iso: string) {
   if (day < 7) return `${day}d`
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
 }
-
-const PURPLE = '#370E4D'
-const AXIS = { fontSize: 12, fill: '#6B6B6B', fontFamily: 'var(--font-league-spartan)' }
 
 const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   PENDING:          { title: 'Neue Bestellung',     dot: '#7A5C1E' },
@@ -93,54 +84,28 @@ const ORDER_EVENT: Record<string, { title: string; dot: string }> = {
   RETURN_APPROVED:  { title: 'Rückgabe genehmigt',  dot: '#0284C7' },
 }
 
-const CustomTooltip = ({ active, payload, label }: {
-  active?: boolean; payload?: { value: number; name: string }[]; label?: string
-}) => {
-  if (!active || !payload?.length) return null
-  return (
-    <div className="bg-white border border-[#EBEBEB] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] px-3.5 py-2.5">
-      <p className="text-[#6B6B6B] mb-1.5 text-[12px] uppercase tracking-[0.08em]"
-        style={{ fontFamily: 'var(--font-league-spartan)' }}>{label}</p>
-      {payload.map(p => (
-        <div key={p.name} className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full" style={{ background: PURPLE }} />
-          <span className="text-[13px] text-[#0A0A0A] font-medium">
-            {typeof p.value === 'number' && p.name === 'Umsatz' ? fmtEur(p.value) : p.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-export default function Overview({ orders, brands, products, customers, alerts, onNavigate }: Props) {
-  const days = last30()
+export default function Overview({
+  orders: loadedOrders, brands: loadedBrands, products: loadedProducts, customers: loadedCustomers, alerts, onNavigate,
+}: Props) {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
 
-  // ── Trend chart data ──
-  const trendData = useMemo(() => days.map(date => {
-    const dayOrders = orders.filter(o => dayKey(o.createdAt) === date)
-    return {
-      date: date.slice(5).replace('-', '/'),
-      Umsatz: parseFloat(dayOrders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0).toFixed(2)),
-      Bestellungen: dayOrders.length,
-    }
-  }), [orders, days])
+  const { months, totals } = usePlatformFigures()
+  const orders = loadedOrders ?? NO_ORDERS
+  const brands = loadedBrands ?? NO_BRANDS
+  const products = loadedProducts ?? NO_PRODUCTS
+  const customers = loadedCustomers ?? NO_CUSTOMERS
+  const notLoaded = [!loadedOrders && 'Bestellungen', !loadedBrands && 'Marken', !loadedProducts && 'Produkte'].filter(Boolean)
+  const notSearched = [...notLoaded, !loadedCustomers && 'Kunden'].filter(Boolean)
+  const { sales, note } = useCountedSales(loadedOrders, berlinDate())
 
   // ── KPI values ──
-  const revenue      = orders.reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenueToday = orders.filter(o => isToday(o.createdAt)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenue7d    = orders.filter(o => inLast(o.createdAt, 7)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const revenue30d   = orders.filter(o => inLast(o.createdAt, 30)).reduce((s, o) => s + (o.total ?? o.totalAmount ?? 0), 0)
-  const ordersToday  = orders.filter(o => isToday(o.createdAt)).length
+  const salesToday = sales?.filter(o => berlinDayOf(o.createdAt) === berlinDate())
   const openOrders   = orders.filter(o => ['PENDING', 'PROCESSING', 'PAID'].includes(o.status)).length
-  const returns      = orders.filter(o => o.status === 'RETURN_REQUESTED').length
-  const pendingBrands   = brands.filter(b => b.status === 'PENDING').length
+  const pendingBrands   = brands.filter(b => awaitsApproval(b.status)).length
   const pendingProducts = products.filter(p => p.status === 'PENDING').length
-  const activeBrands    = brands.filter(b => ['APPROVED', 'ACTIVE'].includes(b.status)).length
+  const activeBrands    = brands.filter(b => isBrandApproved(b.status)).length
   const activeCustomers = customers.filter(c => c.status !== 'SUSPENDED' && c.status !== 'DEACTIVATED').length
-  const aov = orders.length > 0 ? revenue / orders.length : 0
   const approvedProducts = products.filter(p => isProductLive(p.status)).length
   const deliveredOrders  = orders.filter(o => o.status === 'DELIVERED').length
   const orders30d        = orders.filter(o => inLast(o.createdAt, 30)).length
@@ -150,27 +115,15 @@ export default function Overview({ orders, brands, products, customers, alerts, 
   const activityPct      = Math.min(100, Math.round(orders30d / Math.max(orders.length, 1) * 100))
 
   // ── MTD revenue per brand ──
-  const productBrandMap = useMemo(() => {
-    const m: Record<string, string> = {}
-    products.forEach(p => { m[p.id] = p.brandName })
-    return m
-  }, [products])
-
   const mtdRevenueByBrand = useMemo(() => {
-    const m: Record<string, number> = {}
-    orders.filter(o => isThisMonth(o.createdAt)).forEach(o => {
-      o.items.forEach(item => {
-        const brand = item.productId != null ? productBrandMap[item.productId] : undefined
-        if (brand) m[brand] = (m[brand] ?? 0) + (item.priceAtPurchase ?? item.price ?? 0) * item.quantity
-      })
-    })
-    return m
-  }, [orders, productBrandMap])
+    const month = months.kind === 'loaded' ? months.value.find(m => m.month === berlinMonth()) : undefined
+    return Object.fromEntries((month?.brands ?? []).map(b => [b.brandName, Math.max(0, b.sales)]))
+  }, [months])
 
   const tasks = [
-    { id: 'brands' as const,   count: pendingBrands,   label: 'Marken warten auf Freigabe' },
-    { id: 'products' as const, count: pendingProducts, label: 'Produkte warten auf Freigabe' },
-    { id: 'returns' as const,  count: returns,         label: 'Rückgabeanfragen offen' },
+    { id: 'brands' as const,   count: loadedBrands && pendingBrands,   label: 'Marken warten auf Freigabe' },
+    { id: 'products' as const, count: loadedProducts && pendingProducts, label: 'Produkte warten auf Freigabe' },
+    { id: 'returns' as const,  count: openReturns(loadedOrders), label: 'Rückgabeanfragen offen' },
     { id: 'alerts' as const,   count: alerts,          label: 'Zahlungswarnungen offen' },
   ]
 
@@ -204,8 +157,9 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       })
     brands.filter(b => b.createdAt).sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()).slice(0, 6)
       .forEach(b => {
-        const isActive = ['APPROVED', 'ACTIVE'].includes(b.status)
-        events.push({ id: `brand-${b.id}`, title: b.status === 'PENDING' ? 'Marke beantragt' : isActive ? 'Marke aktiv' : b.status === 'REJECTED' ? 'Marke abgelehnt' : 'Marke gesperrt', sub: b.brandName, at: b.createdAt!, dot: b.status === 'PENDING' ? '#7A5C1E' : isActive ? '#1A5A3C' : '#8B1E3F' })
+        const isActive = isBrandApproved(b.status)
+        const waits = awaitsApproval(b.status)
+        events.push({ id: `brand-${b.id}`, title: waits ? 'Marke beantragt' : isActive ? 'Marke aktiv' : b.status === 'REJECTED' ? 'Marke abgelehnt' : 'Marke gesperrt', sub: b.brandName, at: b.createdAt!, dot: waits ? '#7A5C1E' : isActive ? '#1A5A3C' : '#8B1E3F' })
       })
     products.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 6)
       .forEach(p => {
@@ -298,6 +252,11 @@ export default function Overview({ orders, brands, products, customers, alerts, 
                 <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                   Keine Ergebnisse für &ldquo;{searchQuery}&rdquo;
                 </p>
+                {notSearched.length > 0 && (
+                  <p className="mt-1 text-[13px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                    Nicht durchsucht, weil nicht geladen: {notSearched.join(', ')}.
+                  </p>
+                )}
               </div>
             ) : (
               <>
@@ -352,7 +311,7 @@ export default function Overview({ orders, brands, products, customers, alerts, 
         {tasks.map(t => (
           <button key={t.id} type="button" onClick={() => onNavigate(t.id)}
             className="group flex items-center gap-4 bg-white px-4 sm:px-6 py-4 text-left transition-colors duration-200 hover:bg-[#FAFAF8]">
-            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: 32, fontWeight: 500, color: t.count > 0 ? '#370E4D' : '#767676' }}>{t.count}</span>
+            <span className="min-w-8 leading-none" style={{ fontFamily: 'var(--font-cormorant)', fontSize: typeof t.count === 'number' ? 32 : 18, fontWeight: 500, color: t.count ? '#370E4D' : '#767676' }}>{t.count ?? NOT_AVAILABLE}</span>
             <span className="flex-1 text-[14px] leading-snug text-[#0A0A0A]">{t.label}</span>
             <ArrowRight aria-hidden strokeWidth={1.5} className="w-4 h-4 text-[#6B6B6B] transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
           </button>
@@ -360,45 +319,20 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       </section>
 
       {/* ── Revenue ── */}
-      <KPIGrid>
-        <KPICell accent label="Gesamtumsatz" value={fmtEur(revenue)} sub={`${orders.length} Bestellungen, Ø ${fmtEur(aov)}`} />
-        <KPICell label="Heute"   value={fmtEur(revenueToday)} sub={`${ordersToday} Bestellungen`} />
-        <KPICell label="7 Tage"  value={fmtEur(revenue7d)}    sub={`${orders.filter(o => inLast(o.createdAt, 7)).length} Bestellungen`} />
-        <KPICell label="30 Tage" value={fmtEur(revenue30d)}   sub={`${orders30d} Bestellungen`} />
-      </KPIGrid>
-
-      {/* ── Charts ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-        <ChartCard title="Umsatz, letzte 30 Tage">
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#EFEFEA" vertical={false} />
-              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={6} />
-              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={52} tickFormatter={v => `€ ${v}`} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line type="monotone" dataKey="Umsatz" stroke={PURPLE} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: PURPLE, strokeWidth: 0 }} animationEasing="ease-out" animationDuration={800} />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Bestellungen pro Tag">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={trendData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#EFEFEA" vertical={false} />
-              <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} interval={9} />
-              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(55,14,77,0.05)' }} />
-              <Bar dataKey="Bestellungen" fill={PURPLE} animationEasing="ease-out" animationDuration={800} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
+      <PlatformFigures
+        months={months}
+        totals={totals}
+        today={salesToday && { amount: fmtEur(sumSales(salesToday)), orders: orderCount(salesToday.length) }}
+        note={note}
+        onDetails={() => onNavigate('business')}
+      />
 
       {/* ── Brands + activity ── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <SectionCard title="Top Marken"
           action={<span className="text-[13px] text-[#6B6B6B]">{hasMtdRevenue ? `Umsatz im ${currentMonthLabel}` : 'nach Produktanzahl'}</span>}>
           {rankedBrands.length === 0 ? (
-            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Marken vorhanden.</p>
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">{loadedBrands ? 'Keine Marken vorhanden.' : 'Marken konnten nicht geladen werden.'}</p>
           ) : (
             <ol className="divide-y divide-[#EFEFEA]">
               {rankedBrands.map(brand => {
@@ -420,9 +354,9 @@ export default function Overview({ orders, brands, products, customers, alerts, 
           )}
         </SectionCard>
 
-        <SectionCard title="Letzte Aktivität">
+        <SectionCard title="Letzte Aktivität" note={notLoaded.length > 0 ? `Nicht geladen: ${notLoaded.join(', ')}.` : undefined}>
           {activityEvents.length === 0 ? (
-            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">Keine Aktivität vorhanden.</p>
+            <p className="py-12 text-center text-[14px] text-[#6B6B6B]">{notLoaded.length > 0 ? NOT_AVAILABLE : 'Keine Aktivität vorhanden.'}</p>
           ) : (
             <ul tabIndex={0} aria-label="Letzte Aktivität" className="divide-y divide-[#EFEFEA] max-h-[430px] overflow-y-auto">
               {activityEvents.map(event => (
@@ -443,10 +377,10 @@ export default function Overview({ orders, brands, products, customers, alerts, 
       {/* ── Platform state ── */}
       <SectionCard title="Zustand der Plattform">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 px-4 sm:px-6 py-6">
-          <HealthBar label="Aktive Marken"          value={brandHealthPct}   sub={`${activeBrands} von ${brands.length}`} />
-          <HealthBar label="Freigegebene Produkte"  value={productHealthPct} sub={`${approvedProducts} von ${products.length}`} />
-          <HealthBar label="Gelieferte Bestellungen" value={orderFulfillPct} sub={`${deliveredOrders} von ${orders.length}, ${openOrders} noch offen`} />
-          <HealthBar label="Bestellungen der letzten 30 Tage" value={activityPct} sub={`${orders30d} von ${orders.length}, ${activeCustomers || customers.length} aktive Kunden`} />
+          <HealthBar label="Aktive Marken"          value={loadedBrands && brandHealthPct} sub={loadedBrands ? `${activeBrands} von ${brands.length}` : NOT_AVAILABLE} />
+          <HealthBar label="Freigegebene Produkte"  value={loadedProducts && productHealthPct} sub={loadedProducts ? `${approvedProducts} von ${products.length}` : NOT_AVAILABLE} />
+          <HealthBar label="Gelieferte Bestellungen" value={loadedOrders && orderFulfillPct} sub={loadedOrders ? `${deliveredOrders} von ${orders.length}, ${openOrders} noch offen` : NOT_AVAILABLE} />
+          <HealthBar label="Bestellungen der letzten 30 Tage" value={loadedOrders && activityPct} sub={`${loadedOrders ? `${orders30d} von ${orders.length}` : NOT_AVAILABLE}, ${loadedCustomers ? `${activeCustomers || customers.length} aktive Kunden` : `aktive Kunden ${NOT_AVAILABLE}`}`} />
         </div>
       </SectionCard>
 

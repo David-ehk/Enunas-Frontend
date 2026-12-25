@@ -7,11 +7,12 @@ import { createSuggester, type ProductSuggestion } from '@/lib/sizeChart'
 
 /**
  * Name and description ideas while the brand types the product name. Waits for a pause in typing
- * (see createSuggester): every answer costs money. Failures just mean no suggestions.
+ * (see createSuggester): every answer costs money.
  */
 export function useProductSuggestions(context: { category?: string; gender?: string }) {
   const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([])
   const [limited, setLimited] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   // The suggester outlives renders, so it reads the latest context from a ref. It is created in
   // an effect, not during render, because it closes over that ref.
   const ctx = useRef(context)
@@ -21,8 +22,9 @@ export function useProductSuggestions(context: { category?: string; gender?: str
   useEffect(() => {
     const s = createSuggester({
       fetch: query => sizeChartApi.suggestProducts({ query, ...ctx.current }),
-      onResult: setSuggestions,
+      onResult: found => { setSuggestions(found); setUnavailable(false) },
       onLimit: () => setLimited(true),
+      onError: () => setUnavailable(true),
     })
     setSuggester(s)
     return () => s.cancel()
@@ -31,6 +33,7 @@ export function useProductSuggestions(context: { category?: string; gender?: str
   return {
     suggestions,
     limited,
+    unavailable,
     onType: (text: string) => suggester?.input(text),
     clear: () => { suggester?.cancel(); setSuggestions([]) },
   }

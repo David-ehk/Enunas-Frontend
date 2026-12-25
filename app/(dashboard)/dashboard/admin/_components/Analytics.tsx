@@ -32,10 +32,14 @@ function PlaceholderKPI({ label, desc }: { label: string; desc: string }) {
 }
 
 import React from 'react'
+import type { ApiOrder } from '@/types/api'
+import SalesLast30Days from './SalesLast30Days'
 
-export default function Analytics() {
+export default function Analytics({ orders }: { orders: ApiOrder[] | null }) {
   return (
     <div className="space-y-8">
+      <SalesLast30Days orders={orders} />
+
       {/* Phase 2 notice */}
       <div className="bg-white border border-[#E8E8E8] rounded-xl px-6 py-5 flex items-start gap-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
         <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(55,14,77,0.08)' }}>

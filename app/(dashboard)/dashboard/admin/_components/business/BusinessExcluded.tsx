@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Plus, Undo2 } from 'lucide-react'
 import { businessApi, businessErrorMessage } from '@/lib/api/modules/businessApi'
 import { parseUtc } from '@/lib/api/modules/paymentAlertsApi'
+import { ADMIN_ORDERS_PAGE } from '@/lib/api/modules/adminApi'
+import { ordersPageFull } from '@/lib/platformRevenue'
 import { reasonError, fmtMoney } from '@/lib/business'
 import type { ExcludedOrder } from '@/lib/business'
 import type { ApiOrder } from '@/types/api'
@@ -13,7 +15,8 @@ import { cn } from '@/lib/utils'
 
 const fmtTs = (ts: string) => parseUtc(ts).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 
-export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
+/** `orders` is null when they could not be loaded. */
+export default function BusinessExcluded({ orders }: { orders: ApiOrder[] | null }) {
   const [list, setList] = useState<ExcludedOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +41,7 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
   const excludedIds = useMemo(() => new Set(list.map(x => String(x.orderId))), [list])
   const candidates = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return orders
+    return (orders ?? [])
       .filter(o => !excludedIds.has(String(o.id)))
       .filter(o => !q || [o.orderNumber, o.buyerEmail, String(o.id)].some(v => v?.toLowerCase().includes(q)))
       .slice(0, 30)
@@ -104,11 +107,11 @@ export default function BusinessExcluded({ orders }: { orders: ApiOrder[] }) {
         <Drawer title="Test- oder interne Bestellung ausschließen" onClose={close}>
           <div className="space-y-4">
             <Notice tone="warn">Nur Test- oder interne Bestellungen. Die Abrechnung zählt sie weiter.</Notice>
-            <Field label="Bestellung suchen" hint={orders.length >= 100 ? 'Durchsucht die letzten 100 Bestellungen.' : undefined}>
+            <Field label="Bestellung suchen" hint={orders && ordersPageFull(orders) ? `Durchsucht die letzten ${ADMIN_ORDERS_PAGE} Bestellungen.` : undefined}>
               <input className={inputCls} value={query} onChange={e => setQuery(e.target.value)} placeholder="Bestellnummer oder E-Mail" autoFocus />
             </Field>
             <ul className="max-h-[320px] overflow-y-auto rounded-xl border border-[#E8E8E8] divide-y divide-[#F5F5F0]">
-              {candidates.length === 0 && <li className="px-4 py-3 text-[12px] text-[#6B6B6B]" style={FONT}>Keine passende Bestellung.</li>}
+              {candidates.length === 0 && <li className="px-4 py-3 text-[12px] text-[#6B6B6B]" style={FONT}>{orders ? 'Keine passende Bestellung.' : 'Bestellungen konnten nicht geladen werden.'}</li>}
               {candidates.map(o => (
                 <li key={o.id}>
                   <button onClick={() => { setPicked(o); setFormError(null) }}

@@ -284,7 +284,7 @@ function NotShippedDialog({
       submitting={submitting}
       submitColor="#370E4D"
       onSubmit={submit}
-      onClose={submitting ? () => {} : onClose}
+      onClose={onClose}
     >
       <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
         {withdrawalCopy.brand.confirmNotShipped}
@@ -413,7 +413,7 @@ function OrderRow({
 
   return (
     <>
-      <TableRow key={order.id}>
+      <TableRow key={order.id} className="max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between">
         <TD>
           <div className="flex items-center gap-2">
             <span className="font-mono font-semibold text-[13px] text-[#0A0A0A]">
@@ -421,8 +421,8 @@ function OrderRow({
             </span>
           </div>
         </TD>
-        <TD>
-          <div className="flex items-center gap-2.5 max-w-[240px]">
+        <TD className="max-md:order-2 max-md:w-full max-md:pt-0 max-md:pl-4">
+          <div className="flex items-center gap-2.5 md:max-w-[240px]">
             <div className="flex items-center gap-1 shrink-0">
               {(order.items ?? []).slice(0, 3).map(i => (
                 <OrderItemThumb key={i.id} src={i.imageUrl} alt={i.productName ?? i.name ?? ''} width={26} />
@@ -440,12 +440,12 @@ function OrderRow({
             `order.total` is already this brand's share. Only the top-level `order.status`
             still leaks the global value — hence `brandOrderStatus()` for the badge. */}
         <TD className="font-semibold text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
-        <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
-        <TD>
+        <TD className="text-[#6B6B6B] max-md:hidden">{fmt(order.createdAt)}</TD>
+        <TD className="max-md:order-3 max-md:pt-0">
           <StatusBadge status={status} />
           {rowBadge && <div className="mt-1"><WithdrawnBadge label={rowBadge} /></div>}
         </TD>
-        <TD>
+        <TD className="max-md:order-3 max-md:pt-0">
           <div className="flex items-center gap-1">
             {hasOpenWithdrawal && (
               <div className="flex flex-col sm:flex-row gap-1">
@@ -505,8 +505,8 @@ function OrderRow({
       </TableRow>
 
       {expanded && (
-        <tr className="bg-[#FAFAF8]">
-          <td colSpan={6} className="px-6 py-4 border-b border-[#F5F5F0]">
+        <tr className="bg-[#FAFAF8] max-md:block">
+          <td colSpan={6} className="max-md:block px-4 md:px-6 py-4 border-b border-[#F5F5F0]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               {/* Items */}
               <div>
@@ -604,12 +604,12 @@ function StatsRow({ orders, brandId }: { orders: ApiOrder[]; brandId: string | n
 }
 
 // ─── Main Fulfillment component ───────────────────────────────────────────────
-export default function Fulfillment() {
+export default function Fulfillment({ initialSearch = '' }: { initialSearch?: string }) {
   const [orders, setOrders]         = useState<ApiOrder[]>([])
   const [loading, setLoading]       = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [filter, setFilter]         = useState('ALL')
-  const [search, setSearch]         = useState('')
+  const [search, setSearch]         = useState(initialSearch)
   const [dialog, setDialog]         = useState<{ action: OrderAction; order: ApiOrder } | null>(null)
   const [toast, setToast]           = useState<{ message: string; error: boolean } | null>(null)
   // `/brand/orders` returns the GLOBAL order status; this brand's own progress lives in
@@ -674,10 +674,12 @@ export default function Fulfillment() {
     showToast('Problem wurde gemeldet. Unser Team kümmert sich darum.')
   }
 
-  const filtered = orders.filter(o => {
+  const q = search.toLowerCase()
+  // A complete order number means that order: EN-10 is not a search for EN-100.
+  const exact = orders.filter(o => (o.orderNumber ?? String(o.id)).toLowerCase() === q)
+  const filtered = (exact.length > 0 ? exact : orders).filter(o => {
     const matchStatus = filter === 'ALL'
       || (filter === 'PAID' ? isReadyToShip(o, myBrandId) : fulfilmentTab(brandOrderStatus(o, myBrandId)) === filter)
-    const q = search.toLowerCase()
     const matchSearch = !q
       || String(o.orderNumber ?? '').toLowerCase().includes(q)
       || String(o.id).toLowerCase().includes(q)
@@ -742,8 +744,8 @@ export default function Fulfillment() {
         {sortedFiltered.length === 0 ? (
           <EmptyState message={search ? 'Keine Bestellungen gefunden.' : 'Keine Bestellungen in dieser Kategorie.'} />
         ) : (
-          <table className="w-full">
-            <thead>
+          <table className="w-full max-md:block max-md:min-w-0!">
+            <thead className="max-md:hidden">
               <tr>
                 <TH>Bestellung</TH>
                 <TH>Artikel</TH>
@@ -753,7 +755,7 @@ export default function Fulfillment() {
                 <TH>Aktionen</TH>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {sortedFiltered.map(order => (
                 <OrderRow
                   key={order.id}

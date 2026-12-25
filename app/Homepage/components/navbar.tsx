@@ -1,6 +1,8 @@
 "use client"
 
+import { formatEuro } from '@/lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useSearchTrigger } from '@/hooks/use-search-trigger'
 import { useRouter } from 'next/navigation'
 import Sidebar from './Sidebar'
 import Searchbar, { type SearchResult } from './Searchbar'
@@ -66,9 +68,11 @@ const ICON_BADGE_CLASSES = "absolute z-2 top-[-6px] right-[-8px] bg-[#370E4D] te
 // desktop pointer experience are unchanged.
 const TOUCH_HIT = "relative pointer-coarse:after:content-[''] pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
 
-const Navbar = () => {
+/** `solid`: white from the start, for pages that open with a dark picture. */
+const Navbar = ({ solid = false }: { solid?: boolean }) => {
   const [scrolled, setScrolled]           = useState(false)
   const [sidebarOpen, setSidebarOpen]     = useState(false)
+  const { ref: searchTriggerRef, focus: focusSearchTrigger } = useSearchTrigger()
   const [searchOpen, setSearch]           = useState(false)
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
@@ -155,7 +159,7 @@ const Navbar = () => {
           title: p.name,
           subtitle: p.brandName,
           meta: p.price != null
-            ? `€ ${p.price.toLocaleString('de-DE', { minimumFractionDigits: 2 })}`
+            ? formatEuro(p.price)
             : undefined,
           imageUrl: p.images?.[0],
           href: `/bekleidung/${generateSlug(p.brandName)}/${p.slug}`,
@@ -188,14 +192,15 @@ const Navbar = () => {
 
   const handleSearchClose = useCallback(() => {
     setSearch(false)
+    focusSearchTrigger()
     setSearchResults(null)
     setSearchLoading(false)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-  }, [])
+  }, [focusSearchTrigger])
 
   return (
     <header className={`sm:px-10 px-4 py-2 fixed z-50 w-full transition-all duration-300 ${
-      scrolled ? 'bg-white shadow-sm' : 'bg-transparent border-b-gray-300/20 border-b-1'
+      scrolled || solid ? 'bg-white shadow-sm' : 'bg-transparent border-b-gray-300/20 border-b-1'
     }`}>
       <nav className="flex justify-between items-center max-w-screen xl:mx-auto z-50">
 
@@ -230,6 +235,7 @@ const Navbar = () => {
           {/* Mobile search trigger */}
           <div className="sm:hidden">
             <button
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className={`flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-black hover:text-[#370E4D] transition duration-200 ${TOUCH_HIT}`}
@@ -248,6 +254,7 @@ const Navbar = () => {
         <div className="flex items-center gap-3 pointer-coarse:gap-2 md:gap-8 w-1/4 justify-end">
           <div className="hidden sm:block">
             <button
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-black hover:text-[#370E4D] transition duration-200"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { WishlistProvider } from '@/app/context/WishlistContext'
 import RecRow from './RecRow'
 import CompleteTheLook from './CompleteTheLook'
@@ -29,6 +29,7 @@ const inStock = product([
 ])
 
 beforeEach(() => {
+  localStorage.clear()
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 })
@@ -44,6 +45,12 @@ describe.each([
     expect(screen.getByText('Streetwear')).toBeInTheDocument()
     expect(screen.getByText('Star')).toBeInTheDocument()
     expect(screen.getByText('M, L')).toBeInTheDocument()
+  })
+
+  it('can be saved with the heart', () => {
+    render(<WishlistProvider>{row([item(inStock)])}</WishlistProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Zu Favoriten hinzufügen' }))
+    expect(screen.getByRole('button', { name: 'Von Favoriten entfernen' })).toBeInTheDocument()
   })
 
   it('are tagged "Ausverkauft" when no size is left', () => {

@@ -1,5 +1,6 @@
 import { namesAfter } from '@/lib/api/serverMessages'
 import { isEuCountry } from '@/lib/euCountries'
+import { readOptionalEuro, type OptionalEuroInput } from '@/lib/euroInput'
 
 /** The stored form of a VAT id: no whitespace, upper case. */
 export function normalizeVatId(value: string): string {
@@ -27,6 +28,19 @@ export function postalCodeError(value: string, country: string): string | null {
   const v = value.trim()
   if (country === 'DE') return /^\d{5}$/.test(v) ? null : 'PLZ: 5 Ziffern.'
   return /^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$/.test(v) ? null : 'Ungültige PLZ.'
+}
+
+/** Error text for the return address, or null. Street, postcode and city belong together: all or none. */
+export function returnAddressError(
+  { street, postalCode, city, country }: { street: string; postalCode: string; city: string; country: string },
+): string | null {
+  const parts = [{ label: 'Straße', value: street }, { label: 'PLZ', value: postalCode }, { label: 'Ort', value: city }]
+  const missing = parts.filter(p => !p.value.trim())
+  if (missing.length === parts.length) return null
+  if (missing.length > 0) {
+    return `Es fehlt: ${missing.map(p => p.label).join(', ')}. Fülle die Retourenadresse ganz aus oder lass Straße, PLZ und Ort leer.`
+  }
+  return postalCodeError(postalCode, country)
 }
 
 /** Social handles are stored without the leading "@" the input's placeholder suggests. */
@@ -60,8 +74,27 @@ export function parseMissingIdentity(serverMessage: string): string[] {
   return namesAfter(serverMessage, MISSING_PREFIX)
 }
 
-/** Field errors keyed by field. `today` is YYYY-MM-DD. Fields are mandatory only when `required`. */
-export function identityErrors(f: IdentityForm, today: string, required = false): Partial<Record<IdentityField, string>> {
+/** Letters and digits only, for a rough check of numbers whose foreign formats we do not know. */
+const looksLikeAnId = (v: string, minLength: number) => /\d/.test(v) && v.replace(/[^A-Za-z0-9]/g, '').length >= minLength
+
+function registerNumberError(v: string, country: string): string | null {
+  if (country !== 'DE') return looksLikeAnId(v, 4) ? null : 'Vollständige Registernummer, z. B. FN 123456a.'
+  return /\b(HR[AB]|GnR|GsR|PR|VR)([\s:.-]|Nr)*\d{1,6}\b/i.test(v) ? null : 'Registerart und Nummer, z. B. HRB 12345.'
+}
+
+function taxIdError(v: string, country: string): string | null {
+  if (country !== 'DE') return looksLikeAnId(v, 5) ? null : 'Vollständige Steuer-Identifikationsnummer (TIN) des eigenen Landes.'
+  // Steuer-IdNr. (11 digits), Steuernummer (10 to 13 digits) or Wirtschafts-IdNr. (DE + 9 digits, optional -00001)
+  return /^(\d{10,13}|DE\d{9}(\d{5})?)$/i.test(v.replace(/[\s/.-]/g, ''))
+    ? null
+    : 'Steuer-IdNr. (11 Ziffern), Steuernummer (10 bis 13 Ziffern) oder Wirtschafts-IdNr. (DE und 9 Ziffern).'
+}
+
+/**
+ * Field errors keyed by field. `today` is YYYY-MM-DD. Fields are mandatory only when `required`.
+ * The format of the filled numbers is checked for the brand's `country`.
+ */
+export function identityErrors(f: IdentityForm, today: string, country: string, required = false): Partial<Record<IdentityField, string>> {
   const errs: Partial<Record<IdentityField, string>> = {}
   const tin = f.taxIdentificationNumber.trim()
   const brn = f.businessRegistrationNumber.trim()
@@ -71,6 +104,10 @@ export function identityErrors(f: IdentityForm, today: string, required = false)
     if (f.sellerType === 'INDIVIDUAL' && !f.dateOfBirth) errs.dateOfBirth = 'Pflichtangabe.'
     if (f.sellerType === 'ENTITY' && !brn) errs.businessRegistrationNumber = 'Pflichtangabe.'
   }
+  const tinError = tin && taxIdError(tin, country)
+  if (tinError) errs.taxIdentificationNumber = tinError
+  const brnError = f.sellerType === 'ENTITY' && brn && registerNumberError(brn, country)
+  if (brnError) errs.businessRegistrationNumber = brnError
   if (tin.length > 64) errs.taxIdentificationNumber = 'Maximal 64 Zeichen.'
   if (f.sellerType === 'ENTITY' && brn.length > 64) errs.businessRegistrationNumber = 'Maximal 64 Zeichen.'
   // The other type's value is not shown in the form, so it is ignored, never an error.
@@ -89,13 +126,17 @@ function fieldApplies(k: IdentityField, form: IdentityForm): boolean {
 
 export const IDENTITY_FIELDS: IdentityField[] = ['sellerType', 'dateOfBirth', 'taxIdentificationNumber', 'businessRegistrationNumber']
 
-/** Body with the filled fields that differ from `original` (default: nothing stored, i.e. every filled field). */
+/**
+ * Body with the fields that differ from `original` (default: nothing stored, i.e. every filled field).
+ * An emptied number goes along as '', or the server would keep it. Type and birth date cannot be emptied there.
+ */
 export function identityPatch(form: IdentityForm, original: IdentityForm = EMPTY_IDENTITY): IdentityBody {
   const out: IdentityBody = {}
   for (const k of IDENTITY_FIELDS) {
     if (!fieldApplies(k, form)) continue
     const v = form[k].trim()
-    if (v && v !== original[k].trim()) Object.assign(out, { [k]: v })
+    const canBeEmptied = k === 'taxIdentificationNumber' || k === 'businessRegistrationNumber'
+    if ((v || canBeEmptied) && v !== original[k].trim()) Object.assign(out, { [k]: v })
   }
   return out
 }
@@ -113,11 +154,9 @@ export function identityServerErrors(serverMessage: string): { fieldErrors: Part
   return { fieldErrors: Object.fromEntries(known.map(f => [f, 'Bitte angeben.'])), unknownCount: unknown.length }
 }
 
-// Blank = no free-shipping threshold (null). Anything below 0.01 is invalid: 0 would mean "always free".
-export function parseFreeShippingThreshold(raw: string): { ok: true; value: number | null } | { ok: false } {
-  const cleaned = raw.trim().replace(',', '.')
-  if (cleaned === '') return { ok: true, value: null }
-  const value = Number(cleaned)
-  if (!Number.isFinite(value) || value < 0.01) return { ok: false }
-  return { ok: true, value }
+// Blank = no free-shipping threshold (null). 0 is invalid: it would mean "always free".
+export function parseFreeShippingThreshold(raw: string): OptionalEuroInput {
+  const threshold = readOptionalEuro(raw)
+  if (threshold.ok && threshold.value === 0) return { ok: false, error: 'mindestens 0,01 € oder leer lassen.' }
+  return threshold
 }

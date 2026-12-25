@@ -1,5 +1,6 @@
+import { EURO_INPUT_ERROR } from './euroInput'
 import { describe, it, expect } from 'vitest'
-import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, parseMissingIdentity, splitMissingIdentity, identityErrors, identityPatch, identityServerErrors, EMPTY_IDENTITY, IDENTITY_REQUIRED, parseFreeShippingThreshold } from './brandSettingsValidation'
+import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, parseMissingIdentity, splitMissingIdentity, identityErrors, identityPatch, identityServerErrors, EMPTY_IDENTITY, IDENTITY_REQUIRED, parseFreeShippingThreshold, returnAddressError } from './brandSettingsValidation'
 
 // Brand settings, production E2E run 30 Sep 2026: VAT id "DE12" and return postcode "ABC" were
 // saved (200), and typing a handle the way the field's own placeholder shows ("@marke") got a 400.
@@ -73,37 +74,37 @@ describe('identityErrors', () => {
 
   it('requires nothing unless required is passed (IDENTITY_REQUIRED is off)', () => {
     expect(IDENTITY_REQUIRED).toBe(false)
-    expect(identityErrors({ ...base }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('requires type, tax id and the type-specific field when required', () => {
-    expect(Object.keys(identityErrors({ ...base }, '2026-12-10', true)).sort()).toEqual(['sellerType', 'taxIdentificationNumber'])
-    expect(Object.keys(identityErrors({ ...base, sellerType: 'INDIVIDUAL', taxIdentificationNumber: '1' }, '2026-12-10', true))).toEqual(['dateOfBirth'])
-    expect(Object.keys(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '1' }, '2026-12-10', true))).toEqual(['businessRegistrationNumber'])
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '1', businessRegistrationNumber: 'HRB 1' }, '2026-12-10', true)).toEqual({})
+    expect(Object.keys(identityErrors({ ...base }, '2026-12-10', 'AT', true)).sort()).toEqual(['sellerType', 'taxIdentificationNumber'])
+    expect(Object.keys(identityErrors({ ...base, sellerType: 'INDIVIDUAL', taxIdentificationNumber: '12345678' }, '2026-12-10', 'AT', true))).toEqual(['dateOfBirth'])
+    expect(Object.keys(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '12345678' }, '2026-12-10', 'AT', true))).toEqual(['businessRegistrationNumber'])
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', taxIdentificationNumber: '12345678', businessRegistrationNumber: 'FN 123456a' }, '2026-12-10', 'AT', true)).toEqual({})
   })
 
   it('limits both ids to 64 characters', () => {
     const errs = identityErrors(
-      { ...base, taxIdentificationNumber: 'x'.repeat(65), businessRegistrationNumber: 'y'.repeat(65), sellerType: 'ENTITY' },
-      '2026-12-10',
+      { ...base, taxIdentificationNumber: '1'.repeat(65), businessRegistrationNumber: '2'.repeat(65), sellerType: 'ENTITY' },
+      '2026-12-10', 'AT',
     )
     expect(errs.taxIdentificationNumber).toBeTruthy()
     expect(errs.businessRegistrationNumber).toBeTruthy()
-    expect(identityErrors({ ...base, taxIdentificationNumber: 'x'.repeat(64) }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, taxIdentificationNumber: '1'.repeat(64) }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('accepts dateOfBirth only for INDIVIDUAL and not in the future', () => {
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '1990-05-01' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '2027-01-01' }, '2026-12-10').dateOfBirth).toBeTruthy()
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '1990-05-01' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', dateOfBirth: '2027-01-01' }, '2026-12-10', 'AT').dateOfBirth).toBeTruthy()
     // the other type's value is ignored, never an error (its input is not shown)
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', dateOfBirth: '1990-05-01' }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', dateOfBirth: '1990-05-01' }, '2026-12-10', 'AT')).toEqual({})
   })
 
   it('accepts businessRegistrationNumber only for ENTITY', () => {
-    expect(identityErrors({ ...base, sellerType: 'ENTITY', businessRegistrationNumber: 'HRB 1' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'HRB 1' }, '2026-12-10')).toEqual({})
-    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'y'.repeat(65) }, '2026-12-10')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'ENTITY', businessRegistrationNumber: 'FN 123456a' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'HRB 1' }, '2026-12-10', 'AT')).toEqual({})
+    expect(identityErrors({ ...base, sellerType: 'INDIVIDUAL', businessRegistrationNumber: 'y'.repeat(65) }, '2026-12-10', 'AT')).toEqual({})
   })
 })
 
@@ -114,6 +115,12 @@ describe('identityPatch', () => {
     const orig = { ...empty, sellerType: 'INDIVIDUAL', taxIdentificationNumber: '123' } as const
     expect(identityPatch({ ...orig, dateOfBirth: '1990-05-01' }, orig)).toEqual({ dateOfBirth: '1990-05-01' })
     expect(identityPatch({ ...orig }, orig)).toEqual({})
+  })
+
+  it('sends an emptied number as empty, because the server keeps a field that is left out', () => {
+    const orig = { ...empty, sellerType: 'ENTITY', taxIdentificationNumber: '123', businessRegistrationNumber: 'HRB 1' } as const
+    expect(identityPatch({ ...orig, taxIdentificationNumber: '', businessRegistrationNumber: ' ' }, orig))
+      .toEqual({ taxIdentificationNumber: '', businessRegistrationNumber: '' })
   })
 
   it('sends only filled fields on onboarding', () => {
@@ -154,7 +161,12 @@ describe('parseFreeShippingThreshold', () => {
     expect(parseFreeShippingThreshold('49,90')).toEqual({ ok: true, value: 49.9 })
   })
   it('rejects zero, below 0.01, negatives and non-numbers', () => {
-    for (const raw of ['0', '0,001', '-5', 'abc']) expect(parseFreeShippingThreshold(raw)).toEqual({ ok: false })
+    expect(parseFreeShippingThreshold('0')).toEqual({ ok: false, error: 'mindestens 0,01 € oder leer lassen.' })
+    for (const raw of ['0,001', '-5', 'abc', '1,299']) expect(parseFreeShippingThreshold(raw)).toEqual({ ok: false, error: EURO_INPUT_ERROR })
+  })
+  it('reads a thousands dot as thousands, not as a decimal point', () => {
+    expect(parseFreeShippingThreshold('1.299')).toEqual({ ok: true, value: 1299 })
+    expect(parseFreeShippingThreshold('1.299,00')).toEqual({ ok: true, value: 1299 })
   })
   it('accepts the 0.01 minimum', () => {
     expect(parseFreeShippingThreshold('0,01')).toEqual({ ok: true, value: 0.01 })
@@ -183,5 +195,52 @@ describe('vatIdError with the brand country (ISS-0042)', () => {
     expect(vatIdError('DE123456789', 'FR')).not.toBeNull()
     expect(vatIdError('EL123456789', 'GR')).toBeNull()
     expect(vatIdError('GR123456789', 'GR')).not.toBeNull()
+  })
+})
+
+// Brand portal, live test 24 Dec 2026: register number "12", tax id "34" and a return address
+// without a postcode were saved.
+describe('identityErrors with the brand country', () => {
+  const errs = (businessRegistrationNumber: string, taxIdentificationNumber: string, country: string) =>
+    Object.keys(identityErrors({ sellerType: 'ENTITY', dateOfBirth: '', businessRegistrationNumber, taxIdentificationNumber }, '2026-12-24', country))
+
+  it('refuses numbers that cannot be German ones', () => {
+    expect(errs('12', '34', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+    expect(errs('HRB', '1234567890123456', 'DE')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+  })
+
+  it.each(['HRB 12345', 'hra 1', 'HRB12345 B', 'Amtsgericht Berlin, HRB 12345', 'GnR 77', 'VR 4711', 'HRB Nr. 12345', 'HRB-Nr. 12345', 'HRB-12345', 'HRB: 12345'])('accepts the register number %s', brn => {
+    expect(errs(brn, '', 'DE')).toEqual([])
+  })
+
+  it.each(['12345678901', '12 345 678 901', 'DE123456789', 'DE123456789-00001', '12/345/67890', '5133081508159'])('accepts the tax id %s', tin => {
+    expect(errs('', tin, 'DE')).toEqual([])
+  })
+
+  it('only refuses obvious nonsense for other countries', () => {
+    expect(errs('FN 123456a', '12-345/6789', 'AT')).toEqual([])
+    expect(errs('12', '34', 'AT')).toEqual(['taxIdentificationNumber', 'businessRegistrationNumber'])
+  })
+
+  it('leaves empty optional fields alone', () => {
+    expect(errs('', '', 'DE')).toEqual([])
+  })
+})
+
+describe('returnAddressError', () => {
+  const full = { street: 'Weg 1', postalCode: '10115', city: 'Berlin', country: 'DE' }
+
+  it('accepts a complete address, and none at all (the business address is used then)', () => {
+    expect(returnAddressError(full)).toBeNull()
+    expect(returnAddressError({ street: ' ', postalCode: '', city: '', country: 'DE' })).toBeNull()
+  })
+
+  it('names what is missing in a partly filled address', () => {
+    expect(returnAddressError({ ...full, postalCode: ' ' })).toBe('Es fehlt: PLZ. Fülle die Retourenadresse ganz aus oder lass Straße, PLZ und Ort leer.')
+    expect(returnAddressError({ ...full, street: '', city: '' })).toBe('Es fehlt: Straße, Ort. Fülle die Retourenadresse ganz aus oder lass Straße, PLZ und Ort leer.')
+  })
+
+  it('checks the postcode format', () => {
+    expect(returnAddressError({ ...full, postalCode: 'abc' })).toBe('PLZ: 5 Ziffern.')
   })
 })

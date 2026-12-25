@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Plus, Pencil, Power } from 'lucide-react'
 import { discountsApi } from '@/lib/api'
+import { backendTime } from '@/lib/backendTime'
 import type { DiscountResponse } from '@/types/api'
 import {
   PageHeader, KPIGrid, KPICell, SectionCard, EmptyState, Loader,
@@ -18,7 +19,7 @@ const ADMIN_MAX_PERCENT = 10
 function fmtDateTime(iso: string | null): string {
   if (!iso) return '—'
   try {
-    const d = new Date(iso)
+    const d = backendTime(iso)
     const pad = (n: number) => String(n).padStart(2, '0')
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
   } catch {

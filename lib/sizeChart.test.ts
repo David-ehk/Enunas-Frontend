@@ -158,6 +158,15 @@ describe('createSuggester', () => {
     expect(onResult).toHaveBeenCalledWith([{ name: 'neu', description: '' }])
   })
 
+  it('reports a failed request, so the page can say so', async () => {
+    vi.useFakeTimers()
+    const onError = vi.fn()
+    const s = createSuggester({ fetch: vi.fn().mockRejectedValue(new Error('502')), onResult: vi.fn(), onError })
+    s.input('Hoodie')
+    await vi.advanceTimersByTimeAsync(SUGGEST_DELAY_MS)
+    expect(onError).toHaveBeenCalledTimes(1)
+  })
+
   it('stops asking for the rest of the session once the daily limit is hit', async () => {
     vi.useFakeTimers()
     const limit = Object.assign(new Error('limit'), { status: 429, code: 'AI_DAILY_LIMIT' })

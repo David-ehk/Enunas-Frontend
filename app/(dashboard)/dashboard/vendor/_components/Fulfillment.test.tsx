@@ -297,3 +297,25 @@ describe('a dialog replaced by the same dialog for another order', () => {
     expect(screen.queryByText('Ungültig.')).toBeNull()
   })
 })
+
+describe('a paid order that was cancelled later', () => {
+  it('stays in the list, newest orders first, with nothing left to do', async () => {
+    const { loads } = backend([item('1', 'Mantel', { withdrawn: true }), item('2', 'Schal')], undefined, { status: 'CANCELLED' })
+    render(<Fulfillment />)
+    expect(await screen.findByText('EN-9')).toBeTruthy()
+    expect(loads()[0][0]).toContain('sort=createdAt,desc')
+    for (const name of [/Versenden/, /versendet/i, /Problem/]) expect(screen.queryByRole('button', { name })).toBeNull()
+  })
+})
+
+describe('opened from a task on the overview', () => {
+  it('shows only that order', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/brandpartner/me')
+      ? json({ id: 7 })
+      : json([order([item('1', 'Mantel')]), order([item('2', 'Schal')], { id: '10', orderNumber: 'EN-10' }), order([item('3', 'Hut')], { id: '100', orderNumber: 'EN-100' })])))
+    render(<Fulfillment initialSearch="EN-10" />)
+    expect(await screen.findByText('EN-10')).toBeTruthy()
+    expect(screen.queryByText('EN-9')).toBeNull()
+    expect(screen.queryByText('EN-100')).toBeNull()
+  })
+})

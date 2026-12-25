@@ -3,17 +3,9 @@
 import { STANDARD_SORTS, type ProductSort } from '@/lib/productSorts'
 import React, { useState } from 'react'
 import type { ProductCardShape } from '@/lib/api'
+import type { FilterState } from '@/lib/browseFilterParams'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-export interface FilterState {
-  kategorien: string[]
-  farben:     string[]
-  groessen:   string[]
-  marken:     string[]
-  sortieren:  string
-  catalogue:  string
-}
 
 export interface FilterSidebarProps {
   open:            boolean
@@ -116,7 +108,11 @@ function CheckRow({ checked, onToggle, label, radio = false }: {
   const [hov, setHov] = useState(false)
   return (
     <div
+      role={radio ? 'radio' : 'checkbox'}
+      aria-checked={checked}
+      tabIndex={0}
       onClick={onToggle}
+      onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onToggle() } }}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
@@ -178,6 +174,8 @@ function SwatchBtn({ name, hex, border, selected, onClick }: {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       title={name}
+      aria-label={name}
+      aria-pressed={selected}
       style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}
     >
       <div style={{
@@ -232,6 +230,7 @@ function Section({
     }}>
       <button
         onClick={onToggle}
+        aria-expanded={isOpen}
         style={{
           width: '100%',
           background: 'none',
@@ -365,6 +364,7 @@ export default function FilterSidebar({
               Alle löschen
             </button>
             <button
+              aria-label="Filter schließen"
               onClick={onClose}
               onMouseEnter={e => { e.currentTarget.style.background = '#2D2D2D' }}
               onMouseLeave={e => { e.currentTarget.style.background = '#0A0A0A' }}

@@ -1,6 +1,8 @@
 "use client"
 
+import { formatEuro } from '@/lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useSearchTrigger } from '@/hooks/use-search-trigger'
 import { useRouter } from 'next/navigation'
 import Sidebar from '../../../Homepage/components/Sidebar'
 import Searchbar, { type SearchResult } from '../../../Homepage/components/Searchbar'
@@ -63,6 +65,7 @@ const BADGE = "absolute z-2 top-[-6px] right-[-8px] bg-[#370E4D] text-white text
 
 const DropNavbar = () => {
   const [sidebarOpen, setSidebarOpen]     = useState(false)
+  const { ref: searchTriggerRef, focus: focusSearchTrigger } = useSearchTrigger()
   const [searchOpen, setSearch]           = useState(false)
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
@@ -137,7 +140,7 @@ const DropNavbar = () => {
           title: p.name,
           subtitle: p.brandName,
           meta: p.price != null
-            ? `€ ${p.price.toLocaleString('de-DE', { minimumFractionDigits: 2 })}`
+            ? formatEuro(p.price)
             : undefined,
           imageUrl: p.images?.[0],
           href: `/bekleidung/${generateSlug(p.brandName)}/${p.slug}`,
@@ -170,10 +173,11 @@ const DropNavbar = () => {
 
   const handleSearchClose = useCallback(() => {
     setSearch(false)
+    focusSearchTrigger()
     setSearchResults(null)
     setSearchLoading(false)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-  }, [])
+  }, [focusSearchTrigger])
 
   return (
     <header className="sm:px-10 px-4 py-2 fixed z-50 w-full bg-black border-b border-white/10 text-white">
@@ -204,6 +208,7 @@ const DropNavbar = () => {
 
           <div className="sm:hidden">
             <button
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-white hover:text-white/60 transition duration-200"
@@ -222,6 +227,7 @@ const DropNavbar = () => {
         <div className="flex items-center gap-3 pointer-coarse:gap-2 md:gap-8 text-base w-1/4 justify-end">
           <div className="hidden sm:block">
             <button
+              ref={searchTriggerRef}
               onClick={() => setSearch(true)}
               aria-label="Suche öffnen"
               className="flex items-center gap-1.5 border-none bg-transparent cursor-pointer text-white hover:text-white/60 transition duration-200"

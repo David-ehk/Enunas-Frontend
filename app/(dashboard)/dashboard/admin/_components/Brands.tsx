@@ -1,14 +1,20 @@
 'use client'
 
+import { awaitsApproval, isBrandApproved } from '@/lib/brandStatus'
 import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { AdminBrand, AdminApiProduct, ApiOrder, AdminPayout } from '@/types/api'
 import { PageHeader, KPIGrid, KPICell, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, TH, TD, TableRow, fmt, fmtEur, dailyCounts, dailySumByKey, weekDeltaStr } from './shared'
-import { ChevronDown, ChevronUp, X, TrendingUp, ShoppingBag, Package, Banknote } from 'lucide-react'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
+import BrandFinancialPanel from './BrandFinancialPanel'
 import BrandShippingProfile, { type ShippingPatch } from './BrandShippingProfile'
 import { FLabel, FInput } from './brandFormFields'
 import BrandStammdatenEditor from './BrandStammdatenEditor'
 import BrandIdentityRows from './BrandIdentityRows'
+import { brandProductSales } from '@/lib/adminProductColumns'
+import { totalsOfBrand } from '@/lib/platformRevenue'
+import { amountText, NOT_AVAILABLE } from './loadable'
+import { useBrandTotals } from './usePlatformFigures'
 import BrandVatCheck, { type VatPatch } from './BrandVatCheck'
 
 type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
@@ -52,373 +58,14 @@ function ActionBtn({
   )
 }
 
-function FinStat({
-  icon, label, value, sub, accent,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  sub?: string
-  accent?: boolean
-}) {
-  return (
-    <div
-      className={`rounded-xl border px-5 py-4 flex flex-col gap-1 transition-all duration-200 ${
-        accent
-          ? 'border-[#370E4D]/25 shadow-[0_2px_12px_rgba(55,14,77,0.14)]'
-          : 'border-[#E8E8E8] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)]'
-      }`}
-      style={accent ? { background: 'linear-gradient(135deg, #3D1055 0%, #370E4D 60%, #2E0A42 100%)' } : undefined}
-    >
-      <div className={`flex items-center gap-2 ${accent ? 'text-white/50' : 'text-[#6B6B6B]'}`}>
-        <span className={`w-5 h-5 rounded-md inline-flex items-center justify-center ${accent ? 'bg-white/10' : 'bg-[#F5F5F0]'}`}>
-          {icon}
-        </span>
-        <span className="text-[12px] uppercase tracking-[0.06em] font-medium" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          {label}
-        </span>
-      </div>
-      <p className={`text-[22px] font-semibold tracking-tight leading-none mt-1 ${accent ? 'text-white' : 'text-[#0A0A0A]'}`}>
-        {value}
-      </p>
-      {sub && (
-        <p className={`text-[12px] mt-0.5 ${accent ? 'text-white/45' : 'text-[#6B6B6B]'}`}>{sub}</p>
-      )}
-    </div>
-  )
-}
-
-/* ── Brand Financial Slide-Over Panel ── */
-function BrandFinancialPanel({
-  brand,
-  products,
-  orders,
-  payouts,
-  loading,
-  onClose,
-}: {
-  brand: AdminBrand
-  products: AdminApiProduct[]
-  orders: ApiOrder[]
-  payouts: AdminPayout[]
-  loading: boolean
-  onClose: () => void
-}) {
-  const brandProductIds = new Set(products.map(p => p.id))
-
-  const brandOrders = orders.filter(order =>
-    order.items.some(item => item.productId != null && brandProductIds.has(item.productId))
-  )
-
-  const allBrandItems = brandOrders.flatMap(order =>
-    order.items.filter(item => item.productId != null && brandProductIds.has(item.productId))
-  )
-
-  const totalRevenue = allBrandItems.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-  const totalItemsSold = allBrandItems.reduce((sum, i) => sum + i.quantity, 0)
-
-  const productStats = products.map(p => {
-    const items = allBrandItems.filter(i => i.productId === p.id)
-    const sold = items.reduce((sum, i) => sum + i.quantity, 0)
-    const revenue = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-    return { ...p, sold, revenue }
-  }).sort((a, b) => b.revenue - a.revenue)
-
-  const brandPayouts = payouts.filter(p => String(p.brandPartnerId) === String(brand.id))
-  const pendingPayoutTotal = brandPayouts
-    .filter(p => p.status === 'PENDING' || p.status === 'APPROVED')
-    .reduce((sum, p) => sum + p.amount, 0)
-
-  const isApproved = (s: string) => s === 'APPROVED' || s === 'ACTIVE'
-
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] transition-opacity duration-300"
-        onClick={onClose}
-      />
-
-      {/* Slide-over panel */}
-      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-[760px] flex flex-col bg-[#F8F8F5] shadow-[−8px_0_40px_rgba(0,0,0,0.12)] overflow-hidden">
-
-        {/* ── Panel Header ── */}
-        <div className="flex items-start justify-between px-8 pt-7 pb-6 bg-white border-b border-[#EBEBEB]">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-3">
-              <h2 className="text-[20px] font-semibold text-[#0A0A0A] tracking-tight"
-                style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                {brand.brandName}
-              </h2>
-              <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
-            </div>
-            <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              {brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}
-            </p>
-            <p className="text-[12px] uppercase tracking-[0.1em] text-[#767676] font-mono">
-              ID: {brand.id}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* ── Scrollable body ── */}
-        <div className="flex-1 overflow-y-auto px-8 py-7 space-y-8">
-
-          {loading ? (
-            <Loader />
-          ) : (
-            <>
-              {/* ── KPI Cards ── */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <FinStat
-                  icon={<TrendingUp className="w-3 h-3" />}
-                  label="Gesamtumsatz"
-                  value={fmtEur(totalRevenue)}
-                  sub={`${brandOrders.length} Bestellung${brandOrders.length !== 1 ? 'en' : ''}`}
-                  accent
-                />
-                <FinStat
-                  icon={<ShoppingBag className="w-3 h-3" />}
-                  label="Verkaufte Artikel"
-                  value={String(totalItemsSold)}
-                  sub={`${products.length} Produkt${products.length !== 1 ? 'e' : ''} im Katalog`}
-                />
-                <FinStat
-                  icon={<Package className="w-3 h-3" />}
-                  label="Bestellungen"
-                  value={String(brandOrders.length)}
-                  sub={`Ø ${brandOrders.length > 0 ? fmtEur(totalRevenue / brandOrders.length) : '€ 0'} / Bestellung`}
-                />
-                <FinStat
-                  icon={<Banknote className="w-3 h-3" />}
-                  label="Ausstehend"
-                  value={fmtEur(pendingPayoutTotal)}
-                  sub={`${brandPayouts.length} Auszahlung${brandPayouts.length !== 1 ? 'en' : ''} gesamt`}
-                />
-              </div>
-
-              {/* ── Produktperformance ── */}
-              <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-                <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                    style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                    Produktperformance
-                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                      {products.length}
-                    </span>
-                  </h3>
-                </div>
-                {products.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <p className="text-[13px] text-[#6B6B6B]">Keine Produkte vorhanden.</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr>
-                          <TH>Produkt</TH>
-                          <TH>Status</TH>
-                          <TH>Preis</TH>
-                          <TH>Verkauft</TH>
-                          <TH>Umsatz</TH>
-                          <TH>Anteil</TH>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {productStats.map(p => (
-                          <TableRow key={p.id}>
-                            <TD>
-                              <div className="flex flex-col gap-0.5">
-                                <span className="font-medium text-[#0A0A0A] text-[13px]">{p.name}</span>
-                                <span className="text-[12px] text-[#767676] font-mono">{p.sku}</span>
-                              </div>
-                            </TD>
-                            <TD><StatusBadge status={p.status} /></TD>
-                            <TD className="text-[#6B6B6B]">{fmtEur(p.price)}</TD>
-                            <TD>
-                              <span className={`font-semibold text-[14px] ${p.sold > 0 ? 'text-[#0A0A0A]' : 'text-[#767676]'}`}>
-                                {p.sold}
-                              </span>
-                            </TD>
-                            <TD className="font-medium text-[#0A0A0A]">{fmtEur(p.revenue)}</TD>
-                            <TD>
-                              {totalRevenue > 0 ? (
-                                <div className="flex items-center gap-2">
-                                  <div className="w-16 h-1.5 bg-[#F0F0EB] rounded-full overflow-hidden">
-                                    <div
-                                      className="h-full rounded-full bg-[#370E4D] transition-all duration-500"
-                                      style={{ width: `${Math.round((p.revenue / totalRevenue) * 100)}%` }}
-                                    />
-                                  </div>
-                                  <span className="text-[12px] text-[#6B6B6B] tabular-nums">
-                                    {Math.round((p.revenue / totalRevenue) * 100)}%
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="text-[12px] text-[#767676]">—</span>
-                              )}
-                            </TD>
-                          </TableRow>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Bestellverlauf ── */}
-              <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-                <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                    style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                    Bestellverlauf
-                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                      {brandOrders.length}
-                    </span>
-                  </h3>
-                </div>
-                {brandOrders.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <p className="text-[13px] text-[#6B6B6B]">Noch keine Bestellungen.</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr>
-                          <TH>Bestell-ID</TH>
-                          <TH>Datum</TH>
-                          <TH>Status</TH>
-                          <TH>Artikel dieser Marke</TH>
-                          <TH>Betrag (Marke)</TH>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {brandOrders.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(order => {
-                          const relevantItems = order.items.filter(i => i.productId != null && brandProductIds.has(i.productId))
-                          const brandAmount = relevantItems.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-                          const itemCount = relevantItems.reduce((sum, i) => sum + i.quantity, 0)
-                          return (
-                            <TableRow key={order.id}>
-                              <TD>
-                                <span className="font-mono text-[12px] text-[#6B6B6B]">
-                                  {order.orderNumber ?? `#${String(order.id).slice(-8).toUpperCase()}`}
-                                </span>
-                              </TD>
-                              <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
-                              <TD><StatusBadge status={order.status} /></TD>
-                              <TD>
-                                <div className="flex flex-col gap-0.5">
-                                  {relevantItems.map((item, idx) => (
-                                    <span key={idx} className="text-[12px] text-[#2D2D2D]">
-                                      {item.name} ×{item.quantity}
-                                      {item.size && <span className="text-[#6B6B6B]"> · {item.size}</span>}
-                                    </span>
-                                  ))}
-                                  <span className="text-[12px] text-[#767676]">{itemCount} Artikel</span>
-                                </div>
-                              </TD>
-                              <TD className="font-medium text-[#0A0A0A]">{fmtEur(brandAmount)}</TD>
-                            </TableRow>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Auszahlungen ── */}
-              <div className="bg-white rounded-xl border border-[#E8E8E8] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-                <div className="px-6 py-4 border-b border-[#F0F0EB] bg-[#FAFAF8]">
-                  <h3 className="text-[13px] font-semibold text-[#0A0A0A]"
-                    style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                    Auszahlungen
-                    <span className="ml-2 text-[12px] font-normal text-[#6B6B6B] bg-[#F0F0EB] px-2 py-0.5 rounded-full">
-                      {brandPayouts.length}
-                    </span>
-                  </h3>
-                </div>
-                {brandPayouts.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <p className="text-[13px] text-[#6B6B6B]">Keine Auszahlungen vorhanden.</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr>
-                          <TH>ID</TH>
-                          <TH>Datum</TH>
-                          <TH>Status</TH>
-                          <TH>Betrag</TH>
-                          <TH>Bezahlt am</TH>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {brandPayouts.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(payout => (
-                          <TableRow key={payout.id}>
-                            <TD>
-                              <span className="font-mono text-[12px] text-[#6B6B6B]">
-                                #{String(payout.id).slice(-8).toUpperCase()}
-                              </span>
-                            </TD>
-                            <TD className="text-[#6B6B6B]">{fmt(payout.createdAt)}</TD>
-                            <TD><StatusBadge status={payout.status} /></TD>
-                            <TD className="font-semibold text-[#0A0A0A]">{fmtEur(payout.amount)}</TD>
-                            <TD className="text-[#6B6B6B]">{payout.paidAt ? fmt(payout.paidAt) : '—'}</TD>
-                          </TableRow>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Bankverbindung ── */}
-              {(brand.iban || brand.bankAccountHolder) && (
-                <div className="bg-white rounded-xl border border-[#E8E8E8] px-6 py-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-                  <h3 className="text-[13px] font-semibold text-[#0A0A0A] mb-4"
-                    style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.03em' }}>
-                    Bankverbindung
-                  </h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    {[
-                      { label: 'IBAN',         value: brand.iban },
-                      { label: 'Kontoinhaber', value: brand.bankAccountHolder },
-                    ].map(({ label, value }) => value ? (
-                      <div key={label}>
-                        <p className="text-[12px] uppercase tracking-[0.10em] text-[#6B6B6B] font-medium mb-1"
-                          style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                          {label}
-                        </p>
-                        <p className="font-mono text-[13px] text-[#0A0A0A]">{value}</p>
-                      </div>
-                    ) : null)}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </>
-  )
-}
-
 /* ═══════════════════════════════════════════════════════════════
    Main Brands component
 ═══════════════════════════════════════════════════════════════ */
-export default function Brands() {
-  const [brands, setBrands]     = useState<AdminBrand[]>([])
-  const [products, setProducts] = useState<AdminApiProduct[]>([])
+/** `orders` is null when they could not be loaded. */
+export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
+  // null when they could not be loaded, like the payouts.
+  const [brands, setBrands]     = useState<AdminBrand[] | null>(null)
+  const [products, setProducts] = useState<AdminApiProduct[] | null>(null)
   const [loading, setLoading]   = useState(true)
   const [filter, setFilter]     = useState<Filter>('all')
   const [search, setSearch]     = useState('')
@@ -429,7 +76,7 @@ export default function Brands() {
   const [payoutDraft, setPayoutDraft] = useState<PayoutDraft>({ iban: '', bankAccountHolder: '' })
   const [savingPayout, setSavingPayout] = useState(false)
   const [payoutError, setPayoutError]   = useState<string | null>(null)
-  const [payouts, setPayouts]           = useState<AdminPayout[]>([])
+  const [payouts, setPayouts]           = useState<AdminPayout[] | null>(null)
 
   // Shipping profile editing
 
@@ -447,25 +94,21 @@ export default function Brands() {
 
   // Financial panel
   const [selectedBrand, setSelectedBrand] = useState<AdminBrand | null>(null)
-  const [ordersCache, setOrdersCache]     = useState<ApiOrder[] | null>(null)
-  const [payoutsCache, setPayoutsCache]   = useState<AdminPayout[] | null>(null)
-  const [panelLoading, setPanelLoading]   = useState(false)
+  const productSales = selectedBrand && orders && products && brandProductSales(orders, products, selectedBrand.id)
+  const brandTotals = useBrandTotals()
 
   useEffect(() => {
     Promise.all([
-      adminApi.brands.getAll().catch(() => []),
-      adminApi.products.getAll().catch(() => []),
-      adminApi.payouts.getAll().catch(() => [] as AdminPayout[]),
+      adminApi.brands.getAll().catch(() => null),
+      adminApi.products.getAll().catch(() => null),
+      adminApi.payouts.getAll().catch(() => null),
     ]).then(([b, p, py]) => { setBrands(b); setProducts(p); setPayouts(py) }).finally(() => setLoading(false))
   }, [])
 
-  const productsByBrand = (brandName: string) => products.filter(p => p.brandName === brandName)
-
-  const isApproved = (status: string) => status === 'APPROVED' || status === 'ACTIVE'
-  // Neue Marken kommen als PENDING_REVIEW ("In Prüfung") rein; je nach Backend-Flow
-  // auch PENDING oder VERIFIED. Alle drei warten auf die Admin-Freigabe.
-  const awaitingApproval = (status: string) =>
-    status === 'PENDING_REVIEW' || status === 'PENDING' || status === 'VERIFIED'
+  const missing = loading ? '…' : NOT_AVAILABLE
+  const productsByBrand = (brandName: string) => products && products.filter(p => p.brandName === brandName)
+  const patchBrand = (id: string, patch: Partial<AdminBrand>) =>
+    setBrands(prev => prev && prev.map(b => b.id === id ? { ...b, ...patch } : b))
 
   const kpiData = useMemo(() => {
     const now = new Date()
@@ -477,37 +120,45 @@ export default function Brands() {
       const d = new Date(s); return d.getFullYear() === ty && d.getMonth() === tm
     }
 
-    const active    = brands.filter(b => isApproved(b.status))
+    const list      = brands ?? []
+    const active    = list.filter(b => isBrandApproved(b.status))
     const activeCount = active.length
-    const avgProducts = activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
+    const avgProducts = !brands || !products ? null : activeCount > 0 ? (products.length / activeCount).toFixed(1) : '0'
 
-    const mtdPayouts  = payouts.filter(p => inMonth(p.createdAt) && (p.status === 'PAID' || p.status === 'APPROVED'))
-    const prevPayouts = payouts.filter(p => inMonth(p.createdAt, prevY, prevM) && (p.status === 'PAID' || p.status === 'APPROVED'))
+    const released    = (payouts ?? []).filter(p => p.status === 'PAID' || p.status === 'APPROVED')
+    const mtdPayouts  = released.filter(p => inMonth(p.createdAt))
+    const prevPayouts = released.filter(p => inMonth(p.createdAt, prevY, prevM))
     const payoutsMTD  = mtdPayouts.reduce((s, p) => s + p.amount, 0)
     const payoutsPrev = prevPayouts.reduce((s, p) => s + p.amount, 0)
 
-    const newMTD  = brands.filter(b => inMonth(b.createdAt)).length
-    const newPrev = brands.filter(b => inMonth(b.createdAt, prevY, prevM)).length
+    const newMTD  = list.filter(b => inMonth(b.createdAt)).length
+    const newPrev = list.filter(b => inMonth(b.createdAt, prevY, prevM)).length
 
     return {
       activeCount,
       avgProducts,
       payoutsMTD,
       payoutsDelta:   weekDeltaStr(payoutsMTD, payoutsPrev),
-      payoutSpark:    dailySumByKey(payouts.filter(p => p.status === 'PAID' || p.status === 'APPROVED'), 'amount'),
-      pending:        brands.filter(b => awaitingApproval(b.status)).length,
+      payoutSpark:    dailySumByKey(released, 'amount'),
+      pending:        list.filter(b => awaitsApproval(b.status)).length,
       newMTD,
       newBrandsDelta: weekDeltaStr(newMTD, newPrev),
-      brandSpark:     dailyCounts(brands.filter(b => !!b.createdAt) as { createdAt: string }[]),
+      brandSpark:     dailyCounts(list.filter(b => !!b.createdAt) as { createdAt: string }[]),
     }
   }, [brands, products, payouts])
+  const payoutsKpi = payouts
+    ? { value: fmtEur(kpiData.payoutsMTD), delta: kpiData.payoutsDelta, spark: kpiData.payoutSpark }
+    : { value: missing }
+  const activeKpi = brands
+    ? { value: kpiData.activeCount, delta: kpiData.newBrandsDelta, spark: kpiData.brandSpark }
+    : { value: missing }
 
-  const visible = brands.filter(b => {
+  const visible = (brands ?? []).filter(b => {
     const q = search.toLowerCase()
     const matchSearch = !q || b.brandName.toLowerCase().includes(q) || (b.email ?? b.userEmail ?? b.contactEmail ?? '').toLowerCase().includes(q)
     if (!matchSearch) return false
-    if (filter === 'APPROVED') return isApproved(b.status)
-    if (filter === 'PENDING') return awaitingApproval(b.status)
+    if (filter === 'APPROVED') return isBrandApproved(b.status)
+    if (filter === 'PENDING') return awaitsApproval(b.status)
     if (filter !== 'all') return b.status === filter
     return true
   })
@@ -518,7 +169,7 @@ export default function Brands() {
     try {
       await adminApi.brands[action](id)
       const nextStatus = action === 'approve' ? 'APPROVED' : action === 'reject' ? 'REJECTED' : 'SUSPENDED'
-      setBrands(prev => prev.map(b => b.id === id ? { ...b, status: nextStatus as AdminBrand['status'] } : b))
+      patchBrand(id, { status: nextStatus as AdminBrand['status'] })
     } catch (err) {
       const label = action === 'approve' ? 'Genehmigen' : action === 'reject' ? 'Ablehnen' : 'Sperren'
       const reason = err instanceof FetchError
@@ -542,9 +193,7 @@ export default function Brands() {
         bankAccountHolder: payoutDraft.bankAccountHolder.trim(),
       })
       // BrandPartnerResponseDto doesn't echo bank data — keep it locally for display
-      setBrands(prev => prev.map(b => b.id === brandId
-        ? { ...b, iban, bankAccountHolder: payoutDraft.bankAccountHolder.trim() }
-        : b))
+      patchBrand(brandId, { iban, bankAccountHolder: payoutDraft.bankAccountHolder.trim() })
       setEditingPayout(null)
     } catch {
       setPayoutError('Speichern fehlgeschlagen — bitte IBAN-Format prüfen und erneut versuchen.')
@@ -552,11 +201,11 @@ export default function Brands() {
   }
 
   function applyShippingPatch(brandId: string, patch: ShippingPatch) {
-    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
+    patchBrand(brandId, patch)
   }
 
   function applyVatPatch(brandId: string, patch: VatPatch) {
-    setBrands(prev => prev.map(b => b.id === brandId ? { ...b, ...patch } : b))
+    patchBrand(brandId, patch)
     setSelectedBrand(prev => prev && prev.id === brandId ? { ...prev, ...patch } : prev)
   }
 
@@ -573,29 +222,14 @@ export default function Brands() {
     } catch { /* silent */ } finally { setExporting(false) }
   }
 
-  async function openFinancialPanel(brand: AdminBrand) {
-    setSelectedBrand(brand)
-    if (ordersCache === null || payoutsCache === null) {
-      setPanelLoading(true)
-      try {
-        const [o, p] = await Promise.all([
-          adminApi.orders.getAll().catch(() => [] as ApiOrder[]),
-          adminApi.payouts.getAll().catch(() => [] as AdminPayout[]),
-        ])
-        setOrdersCache(o)
-        setPayoutsCache(p)
-      } finally {
-        setPanelLoading(false)
-      }
-    }
-  }
-
+  const counted = (label: string, matches: (status: string) => boolean) =>
+    brands ? `${label} (${brands.filter(b => matches(b.status)).length})` : label
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',       label: 'Alle' },
-    { id: 'PENDING',   label: `Ausstehend (${brands.filter(b => awaitingApproval(b.status)).length})` },
-    { id: 'APPROVED',  label: `Genehmigt (${brands.filter(b => isApproved(b.status)).length})` },
-    { id: 'REJECTED',  label: `Abgelehnt (${brands.filter(b => b.status === 'REJECTED').length})` },
-    { id: 'SUSPENDED', label: `Gesperrt (${brands.filter(b => b.status === 'SUSPENDED').length})` },
+    { id: 'PENDING',   label: counted('Ausstehend', awaitsApproval) },
+    { id: 'APPROVED',  label: counted('Genehmigt', isBrandApproved) },
+    { id: 'REJECTED',  label: counted('Abgelehnt', s => s === 'REJECTED') },
+    { id: 'SUSPENDED', label: counted('Gesperrt', s => s === 'SUSPENDED') },
   ]
 
   return (
@@ -609,29 +243,25 @@ export default function Brands() {
       <KPIGrid>
         <KPICell accent
           label="Ausstehend"
-          value={kpiData.pending}
+          value={brands ? kpiData.pending : missing}
           sub="Benötigen Genehmigung"
         />
         <KPICell
           label="Aktive Marken"
-          value={kpiData.activeCount}
+          {...activeKpi}
           sub="Genehmigt"
-          delta={kpiData.newBrandsDelta}
           period="MTD"
-          spark={kpiData.brandSpark}
         />
         <KPICell
           label="Ø Produkte / Marke"
-          value={kpiData.avgProducts}
-          sub={`${products.length} Produkte gesamt`}
+          value={kpiData.avgProducts ?? missing}
+          sub={products ? `${products.length} Produkte gesamt` : undefined}
         />
         <KPICell
           label="Payouts MTD"
-          value={fmtEur(kpiData.payoutsMTD)}
+          {...payoutsKpi}
           sub="Genehmigt + bezahlt"
-          delta={kpiData.payoutsDelta}
           period="vs. Vormonat"
-          spark={kpiData.payoutSpark}
         />
       </KPIGrid>
 
@@ -652,8 +282,12 @@ export default function Brands() {
         </div>
       )}
 
-      <SectionCard title="Marken" count={visible.length}>
-        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message="Keine Marken gefunden." /> : (
+      <SectionCard
+        title="Marken"
+        count={brands ? visible.length : undefined}
+        note="Umsatz: was Kunden bezahlt haben, inkl. USt und Versand, nach Erstattungen. Das ist nicht die Provision von Enunas. Ausgeschlossene Testbestellungen zählen nicht mit."
+      >
+        {loading ? <Loader /> : visible.length === 0 ? <EmptyState message={brands ? 'Keine Marken gefunden.' : 'Marken konnten nicht geladen werden.'} /> : (
           <table className="w-full">
             <thead>
               <tr>
@@ -674,7 +308,7 @@ export default function Brands() {
                     <TableRow>
                       <TD>
                         <button
-                          onClick={() => openFinancialPanel(brand)}
+                          onClick={() => setSelectedBrand(brand)}
                           className="font-medium text-[#0A0A0A] hover:text-[#370E4D] hover:underline underline-offset-2 transition-colors duration-150 text-left"
                           style={{ fontFamily: 'var(--font-league-spartan)' }}
                         >
@@ -682,14 +316,14 @@ export default function Brands() {
                         </button>
                       </TD>
                       <TD className="text-[#6B6B6B]">{brand.email ?? brand.userEmail ?? brand.contactEmail ?? '—'}</TD>
-                      <TD><StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
-                      <TD className="text-[#6B6B6B]">{brandProducts.length}</TD>
-                      <TD className="font-medium text-[#0A0A0A]">{brand.revenue != null ? fmtEur(brand.revenue) : '—'}</TD>
+                      <TD><StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} /></TD>
+                      <TD className="text-[#6B6B6B]">{brandProducts ? brandProducts.length : NOT_AVAILABLE}</TD>
+                      <TD className="font-medium text-[#0A0A0A]">{amountText(brandTotals, totals => totalsOfBrand(totals, brand.id).sales)}</TD>
                       <TD className="text-[#6B6B6B]">{brand.createdAt ? fmt(brand.createdAt) : '—'}</TD>
                       <TD>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {/* Finanzen button */}
-                          <ActionBtn variant="purple" onClick={() => openFinancialPanel(brand)}>
+                          <ActionBtn variant="purple" onClick={() => setSelectedBrand(brand)}>
                             Finanzen
                           </ActionBtn>
                           <ActionBtn variant="ghost" onClick={() => {
@@ -707,7 +341,7 @@ export default function Brands() {
                               ? <ChevronUp className="w-3.5 h-3.5" />
                               : <ChevronDown className="w-3.5 h-3.5" />}
                           </button>
-                          {awaitingApproval(brand.status) && (
+                          {awaitsApproval(brand.status) && (
                             <>
                               <ActionBtn variant="success" disabled={acting === brand.id} onClick={() => act(brand.id, 'approve')}>
                                 Genehmigen
@@ -717,7 +351,7 @@ export default function Brands() {
                               </ActionBtn>
                             </>
                           )}
-                          {isApproved(brand.status) && (
+                          {isBrandApproved(brand.status) && (
                             <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => act(brand.id, 'suspend')}>
                               Sperren
                             </ActionBtn>
@@ -741,18 +375,20 @@ export default function Brands() {
                             </div>
                             <div>
                               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Status</p>
-                              <StatusBadge status={isApproved(brand.status) ? 'APPROVED' : brand.status} />
+                              <StatusBadge status={isBrandApproved(brand.status) ? 'APPROVED' : brand.status} />
                             </div>
                             <div>
                               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-1.5">Produkte</p>
-                              <p className="text-[13px] text-[#0A0A0A]">{brandProducts.length} Produkte</p>
+                              <p className="text-[13px] text-[#0A0A0A]">{brandProducts ? `${brandProducts.length} Produkte` : NOT_AVAILABLE}</p>
                             </div>
                           </div>
 
                           {/* Produktliste */}
                           <div className="pt-3 border-t border-[#EBEBEB]">
                             <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Produktliste</p>
-                            {brandProducts.length === 0 ? (
+                            {!brandProducts ? (
+                              <p className="text-[12px] text-[#6B6B6B]">Produkte konnten nicht geladen werden.</p>
+                            ) : brandProducts.length === 0 ? (
                               <p className="text-[12px] text-[#6B6B6B]">Keine Produkte</p>
                             ) : (
                               <div className="flex flex-wrap gap-1.5">
@@ -787,7 +423,7 @@ export default function Brands() {
                             </div>
 
                             {editingStamm === brand.id ? (
-                              <BrandStammdatenEditor brand={brand} onSaved={updated => { setBrands(prev => prev.map(b => b.id === brand.id ? { ...b, ...updated } : b)); setEditingStamm(null) }} onClose={() => setEditingStamm(null)} />
+                              <BrandStammdatenEditor brand={brand} onSaved={updated => { patchBrand(brand.id, updated); setEditingStamm(null) }} onClose={() => setEditingStamm(null)} />
                             ) : brand.legalName ? (
                               <div className="grid grid-cols-2 gap-3">
                                 <div>
@@ -976,10 +612,11 @@ export default function Brands() {
       {selectedBrand && (
         <BrandFinancialPanel
           brand={selectedBrand}
+          totals={brandTotals}
           products={productsByBrand(selectedBrand.brandName)}
-          orders={ordersCache ?? []}
-          payouts={payoutsCache ?? []}
-          loading={panelLoading}
+          sales={productSales}
+          orders={orders}
+          payouts={payouts}
           onClose={() => setSelectedBrand(null)}
         />
       )}

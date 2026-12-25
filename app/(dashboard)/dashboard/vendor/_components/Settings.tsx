@@ -8,13 +8,15 @@ import type { ApiBrandPartner } from '@/types/api'
 import { StatusBadge, SectionCard, fmt } from '../../admin/_components/shared'
 import { VPageHeader } from './vshared'
 import ImageDropzone from '@/components/ui/ImageDropzone'
+import { changedFields } from '@/lib/changedFields'
+import { BRAND_HERO, BRAND_LOGO, MAX_PICKED_IMAGE_MB } from '@/lib/shrinkImage'
 import { Check, Info } from 'lucide-react'
 import { SafetyFields } from '../../_shared/SafetyFields'
 import { safetyFromBrand, companyAsManufacturer, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { parseDeliveryDays } from '@/lib/deliveryDate'
 import { isEuCountry, COUNTRIES } from '@/lib/euCountries'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
-import { vatIdError, postalCodeError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
+import { vatIdError, postalCodeError, returnAddressError, normalizeSocialHandle, normalizeVatId, identityPatch, type IdentityForm } from '@/lib/brandSettingsValidation'
 import { useSellerIdentity } from '@/hooks/useSellerIdentity'
 import { SellerIdentityFields } from '../../_shared/SellerIdentityFields'
 
@@ -31,7 +33,7 @@ export default function SettingsTab({
   brand,
   onUpdate,
 }: {
-  brand: ApiBrandPartner | null
+  brand: ApiBrandPartner
   onUpdate: (b: ApiBrandPartner) => void
 }) {
   const [description, setDescription]       = useState(brand?.description ?? '')
@@ -215,15 +217,16 @@ export default function SettingsTab({
     setAddrSaving(true)
     setAddrError(null)
     try {
-      const updated = await brandApi.updateMe({
+      const updated = await brandApi.updateMe(changedFields({
         legalName: legalName.trim(),
         addressStreet: street.trim(),
         addressPostalCode: postalCode.trim(),
         addressCity: city.trim(),
         addressCountry: country,
-        ...(vatId.trim() ? { vatId: normalizeVatId(vatId) } : { vatId: undefined }),
-        ...(taxNumber.trim() ? { taxNumber: taxNumber.trim() } : { taxNumber: undefined }),
-      })
+        // Emptied is sent as empty: the backend keeps the old value of a field that is left out.
+        vatId: normalizeVatId(vatId),
+        taxNumber: taxNumber.trim(),
+      }, brand))
       onUpdate(updated)
       resetAddress(updated)
       setAddrSaved(true)
@@ -240,7 +243,7 @@ export default function SettingsTab({
   }
 
   async function saveIdentity() {
-    if (!validateIdentity()) return
+    if (!validateIdentity(brand?.addressCountry ?? 'DE')) return
     setIdentitySaving(true)
     setIdentityError(null)
     try {
@@ -268,7 +271,7 @@ export default function SettingsTab({
   }
 
   async function saveReturnAddress() {
-    const invalid = retPostalCode.trim() ? postalCodeError(retPostalCode, retCountry) : null
+    const invalid = returnAddressError({ street: retStreet, postalCode: retPostalCode, city: retCity, country: retCountry })
     if (invalid) { setRetError(invalid); return }
     setRetSaving(true)
     setRetError(null)
@@ -420,18 +423,20 @@ export default function SettingsTab({
           <div className="grid grid-cols-2 gap-4">
             <ImageDropzone
               label="Logo"
-              hint="JPG, PNG, WebP · max. 5 MB"
+              hint="JPG, PNG, WebP · wird automatisch verkleinert"
               currentUrl={brand?.logoUrl}
-              maxSizeMB={5}
+              maxSizeMB={MAX_PICKED_IMAGE_MB}
+              shrinkTo={BRAND_LOGO}
               aspect="aspect-square"
               getUploadUrl={(contentType, contentLength) => brandApi.media.getUploadUrl('BRAND_LOGO', contentType, contentLength)}
               onUploaded={uploadLogo}
             />
             <ImageDropzone
               label="Hero-Bild"
-              hint="JPG, PNG, WebP · max. 10 MB"
+              hint="JPG, PNG, WebP · wird automatisch verkleinert"
               currentUrl={brand?.heroImageUrl}
-              maxSizeMB={10}
+              maxSizeMB={MAX_PICKED_IMAGE_MB}
+              shrinkTo={BRAND_HERO}
               aspect="aspect-[16/10]"
               getUploadUrl={(contentType, contentLength) => brandApi.media.getUploadUrl('BRAND_HERO', contentType, contentLength)}
               onUploaded={uploadHero}

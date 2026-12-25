@@ -4,21 +4,26 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { adminApi, brandApi, FetchError } from '@/lib/api'
 import { requiredTextPatch } from '@/lib/productEdit'
 import SafetyIncomplete from './SafetyIncomplete'
+import ProductSalesCell from './ProductSalesCell'
+import { NOT_AVAILABLE } from './loadable'
+import ProductStatusCell, { useBrandStatuses } from './ProductStatusCell'
 import { SafetySection } from '../../_shared/SafetyFields'
 import { SAFETY_BANNER, safetyFieldLabel } from '@/lib/productSafetyForm'
 import { parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import type { AdminApiProduct, ApiOrder, ApiProductImage, ApiProductVideo } from '@/types/api'
-import { PageHeader, SectionCard, StatusBadge, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
+import { PageHeader, SectionCard, EmptyState, Loader, FilterBar, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
 import { Eye, EyeOff, Archive, ArchiveRestore, CheckCircle, XCircle, Flag, Pencil, RotateCcw, X, Download } from 'lucide-react'
 import ImageDropzone from '@/components/ui/ImageDropzone'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { isProductLive } from '@/lib/product'
+import { productStatusTab, type ProductStatusTab } from '@/lib/adminProductStatus'
+import { ordersPageFull } from '@/lib/platformRevenue'
 import { matchesProductSearch } from '@/lib/adminProductSearch'
 import { adminProductCover } from '@/lib/adminProductCover'
 import { adminProductSkus, adminProductPrice, adminProductSales, type AdminProductPrice } from '@/lib/adminProductColumns'
 
-type Filter = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEACTIVATED' | 'ARCHIVED'
+type Filter = 'all' | ProductStatusTab | 'ARCHIVED'
 type Queue  = 'all' | 'moderation' | 'safety'
 
 const ARCHIVED_STORAGE_KEY = 'enunas_admin_archived'
@@ -244,10 +249,12 @@ function QueueTab({
   )
 }
 
-export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
+export default function Products({ orders }: { orders: ApiOrder[] | null }) {
   const [products, setProducts] = useState<AdminApiProduct[]>([])
   const [loading, setLoading]   = useState(true)
+  const brandStatuses = useBrandStatuses()
   const [prices, setPrices]     = useState<Map<string, AdminProductPrice | null>>(new Map())
+  const [loadFailed, setLoadFailed] = useState(false)
   const [filter, setFilter]     = useState<Filter>('all')
   const [queue, setQueue]       = useState<Queue>('all')
   const [search, setSearch]     = useState('')
@@ -281,7 +288,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
   const [sortBy, setSortBy]             = useState<string>('newest')
 
   useEffect(() => {
-    adminApi.products.getAll().catch(() => []).then(setProducts).finally(() => setLoading(false))
+    adminApi.products.getAll().then(setProducts).catch(() => setLoadFailed(true)).finally(() => setLoading(false))
   }, [])
 
   // The admin product list carries no price, so it is read from each product's listings.
@@ -311,7 +318,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
     [...new Set(products.map(p => p.brandName))].filter(Boolean).sort()
   , [products])
 
-  const salesMap = useMemo(() => adminProductSales(orders, products), [orders, products])
+  const salesMap = useMemo(() => orders && !ordersPageFull(orders) ? adminProductSales(orders, products) : null, [orders, products])
 
   const visible = useMemo(() => {
     const result = products.filter(p => {
@@ -321,7 +328,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       if (queue === 'moderation') return !isArch && p.status === 'PENDING'
       if (filter === 'ARCHIVED') return isArch
       if (isArch) return false
-      if (filter !== 'all' && p.status !== filter) return false
+      if (filter !== 'all' && productStatusTab(p.status) !== filter) return false
       if (brandFilter !== 'all' && p.brandName !== brandFilter) return false
       if (catFilter !== 'all') {
         const cats = parseCatalogueCategory(p.catalogueCategory, p.catalogue)
@@ -334,7 +341,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
       if (sortBy === 'price_desc') return (prices.get(String(b.id))?.amount ?? 0) - (prices.get(String(a.id))?.amount ?? 0)
       if (sortBy === 'price_asc')  return (prices.get(String(a.id))?.amount ?? 0) - (prices.get(String(b.id))?.amount ?? 0)
       if (sortBy === 'name')       return a.name.localeCompare(b.name, 'de')
-      if (sortBy === 'sales_desc') return (salesMap.get(String(b.id))?.count ?? 0) - (salesMap.get(String(a.id))?.count ?? 0)
+      if (sortBy === 'sales_desc') return (salesMap?.get(String(b.id))?.count ?? 0) - (salesMap?.get(String(a.id))?.count ?? 0)
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
   }, [products, search, filter, queue, brandFilter, catFilter, sortBy, archivedIds, salesMap, prices])
@@ -447,13 +454,16 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
   // Counts exclude archived products — they live under their own tab now.
   const liveProducts = products.filter(p => !archivedIds.has(p.id))
+  const counted = (label: string, count: number) => loadFailed ? label : `${label} (${count})`
+  const inTab = (tab: ProductStatusTab) => liveProducts.filter(p => productStatusTab(p.status) === tab).length
   const STATUS_FILTERS: { id: Filter; label: string }[] = [
     { id: 'all',         label: 'Alle' },
-    { id: 'PENDING',     label: `Ausstehend (${pending})` },
-    { id: 'APPROVED',    label: `Genehmigt (${liveProducts.filter(p => isProductLive(p.status)).length})` },
-    { id: 'REJECTED',    label: `Abgelehnt (${liveProducts.filter(p => p.status === 'REJECTED').length})` },
-    { id: 'DEACTIVATED', label: `Deaktiviert (${liveProducts.filter(p => p.status === 'DEACTIVATED').length})` },
-    { id: 'ARCHIVED',    label: `Archiviert (${archivedIds.size})` },
+    { id: 'PENDING',     label: counted('Ausstehend', pending) },
+    { id: 'APPROVED',    label: counted('Genehmigt', inTab('APPROVED')) },
+    { id: 'REJECTED',    label: counted('Abgelehnt', inTab('REJECTED')) },
+    { id: 'SUSPENDED',   label: counted('Gesperrt', inTab('SUSPENDED')) },
+    { id: 'DEACTIVATED', label: counted('Deaktiviert', inTab('DEACTIVATED')) },
+    { id: 'ARCHIVED',    label: counted('Archiviert', archivedIds.size) },
   ]
 
   const header = (
@@ -534,7 +544,7 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
             { value: 'price_desc', label: 'Preis ↓' },
             { value: 'price_asc',  label: 'Preis ↑' },
             { value: 'name',       label: 'Name A–Z' },
-            { value: 'sales_desc', label: 'Meistverkauft' },
+            { value: 'sales_desc', label: salesMap ? 'Meistverkauft' : `Meistverkauft (${NOT_AVAILABLE})`, disabled: !salesMap },
           ]}
         />
         <div className="flex-1 min-w-[160px] max-w-xs">
@@ -544,9 +554,9 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
 
       <SectionCard
         title={queue === 'moderation' ? 'Moderation Queue' : filter === 'ARCHIVED' ? 'Archivierte Produkte' : 'Produkte'}
-        count={visible.length}
+        count={loadFailed ? undefined : visible.length}
       >
-        {loading ? <Loader /> : visible.length === 0 ? (
+        {loading ? <Loader /> : loadFailed ? <EmptyState message="Produkte konnten nicht geladen werden." /> : visible.length === 0 ? (
           <EmptyState message={filter === 'ARCHIVED' ? 'Keine archivierten Produkte.' : 'Keine Produkte gefunden.'} />
         ) : (
           <table className="w-full">
@@ -595,18 +605,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                       ) : '—'}
                     </TD>
                     <TD className="text-[#6B6B6B] capitalize">{p.category}</TD>
-                    <TD><StatusBadge status={p.status} /></TD>
-                    <TD>
-                      {(() => {
-                        const s = salesMap.get(String(p.id))
-                        return s ? (
-                          <div style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <span className="text-[13px] font-medium text-[#0A0A0A]">{s.count}×</span>
-                            <span className="text-[12px] text-[#6B6B6B] ml-1">{fmtEur(s.revenue)}</span>
-                          </div>
-                        ) : <span className="text-[12px] text-[#767676]">—</span>
-                      })()}
-                    </TD>
+                    <ProductStatusCell product={p} brandStatuses={brandStatuses} />
+                    <ProductSalesCell product={p} sales={salesMap} />
                     <TD className="text-[#6B6B6B]">{fmt(p.createdAt)}</TD>
                     <TD>
                       <div className="flex items-center gap-1">
@@ -681,8 +681,8 @@ export default function Products({ orders = [] }: { orders?: ApiOrder[] }) {
                             <EyeOff className="w-4 h-4" />
                           </button>
                         )}
-                        {/* Reactivate (hidden products) */}
-                        {!isArch && (p.status === 'HIDDEN' || p.status === 'DEACTIVATED') && (
+                        {/* Reactivate a product an admin hid; one the brand took off itself is the brand's to put back */}
+                        {!isArch && productStatusTab(p.status) === 'SUSPENDED' && (
                           <button
                             onClick={() => act(p.id, 'approve')} disabled={acting === p.id}
                             className="p-1.5 rounded-lg text-[#1A5A3C] hover:bg-[#1A5A3C]/6 transition-all duration-200 disabled:opacity-40"

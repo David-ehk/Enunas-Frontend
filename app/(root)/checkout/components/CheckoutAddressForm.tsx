@@ -10,7 +10,8 @@ import {
 } from '@/lib/address'
 
 interface CheckoutAddressFormProps {
-  mode: 'new' | 'edit'
+  /** Only 'new', an address for this order, asks for a phone number and whether to save it. */
+  mode: 'new' | 'edit' | 'address-book'
   initialValues?: Partial<AddressFormValues>
   submitLabel: string
   onSubmit: (values: AddressFormValues, saveToBook: boolean) => void | Promise<void>

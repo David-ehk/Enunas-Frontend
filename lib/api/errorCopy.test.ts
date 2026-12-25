@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { germanErrorMessage, errorRemedies, returnRequestErrorMessage } from './errorCopy'
+import { germanErrorMessage, errorRemedies, returnRequestErrorMessage, brandVerifyErrorMessage, signupErrorMessage, passwordChangeErrorMessage, brandApplyErrorMessage } from './errorCopy'
 
 describe('germanErrorMessage', () => {
   it('translates infra statuses instead of echoing the English backend string', () => {
@@ -70,5 +70,32 @@ describe('returnRequestErrorMessage', () => {
 
   it('falls back to a generic message', () => {
     expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht beantragt werden. Bitte versuche es später erneut.')
+  })
+})
+
+describe('brandVerifyErrorMessage', () => {
+  it('explains a rejected code in German', () => {
+    expect(brandVerifyErrorMessage(400)).toBe('Dieser Code ist nicht richtig. Bitte prüfen Sie die E-Mail und geben Sie ihn noch einmal ein.')
+    expect(brandVerifyErrorMessage(409)).toBe('Dieser Code ist abgelaufen oder Ihre E-Mail ist schon bestätigt. Fordern Sie einen neuen Code an oder loggen Sie sich ein.')
+    expect(brandVerifyErrorMessage(503)).toBe('Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es später erneut.')
+  })
+})
+
+describe('account messages are German whatever the backend says', () => {
+  it('sign-up', () => {
+    expect(signupErrorMessage(400, 'Email already registered')).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.')
+    expect(signupErrorMessage(400, 'password: Password must be at least 8 characters')).toBe('Bitte prüfe E-Mail und Passwort. Das Passwort braucht mindestens 8 Zeichen.')
+    expect(signupErrorMessage(undefined, undefined)).toBe('Die Registrierung hat nicht geklappt. Bitte versuche es später erneut.')
+  })
+  it('password change', () => {
+    expect(passwordChangeErrorMessage(400)).toBe('Das aktuelle Passwort stimmt nicht oder das neue ist nicht erlaubt.')
+    expect(passwordChangeErrorMessage(500)).toBe('Das Passwort konnte nicht geändert werden. Bitte versuche es später erneut.')
+  })
+  it('brand application', () => {
+    expect(brandApplyErrorMessage(400, 'Email already registered')).toBe('Zu dieser E-Mail gibt es schon ein Konto. Bitte nehmen Sie eine andere E-Mail oder loggen Sie sich ein.')
+    const nameTaken = 'Diesen Markennamen gibt es schon oder er ist nicht möglich. Bitte wählen Sie einen anderen Namen.'
+    expect(brandApplyErrorMessage(400, 'Brand name already taken: Acme')).toBe(nameTaken)
+    expect(brandApplyErrorMessage(400, 'Brand name produces an invalid or already-taken URL slug. Please choose a different brand name.')).toBe(nameTaken)
+    expect(brandApplyErrorMessage(400, 'websiteUrl: must be a valid URL')).toBe('Bitte prüfen Sie Ihre Angaben. Das Passwort braucht mindestens 8 Zeichen.')
   })
 })

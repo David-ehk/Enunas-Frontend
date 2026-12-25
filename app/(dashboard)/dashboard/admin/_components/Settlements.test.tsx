@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import Settlements from './Settlements'
-import { settlementApi } from '@/lib/api'
+import { adminApi, settlementApi } from '@/lib/api'
 import type { SettlementRow } from '@/lib/api'
 
 const SEEDED = ['Velva Athletic', 'Noir Atelier']
@@ -91,4 +91,54 @@ describe('reverse charge (ISS-0042)', () => {
     expect(screen.getAllByText(/nicht in die ZM/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/keine USt-Id/i)).toBeNull()
   })
+})
+
+describe('money that could not be loaded', () => {
+  const kpi = (label: string) => screen.getAllByText(label)[0].parentElement!.textContent
+
+  it('is not shown as 0 in the figures of the month', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockRejectedValue(new Error('500'))
+    render(<Settlements />)
+    await screen.findByText('Erneut versuchen')
+    expect(kpi('SEPA fällig')).toBe('SEPA fällignicht verfügbar')
+    expect(kpi('Σ Provision brutto')).toBe('Σ Provision bruttonicht verfügbar')
+    expect(kpi('Brands diesen Monat')).toBe('Brands diesen Monatnicht verfügbar')
+  })
+
+  it('is not shown as "no payouts" or 0 in the payouts', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([])
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([])
+    const payouts = vi.spyOn(adminApi.payouts, 'getAll').mockRejectedValue(new Error('500'))
+    render(<Settlements />)
+    fireEvent.click(screen.getByRole('button', { name: 'Auszahlungen' }))
+    const list = (await screen.findByRole('heading', { name: 'Payouts' })).closest('section')!
+    await waitFor(() => expect(list.textContent).toBe('PayoutsAuszahlungen konnten nicht geladen werden.'))
+    expect(screen.queryByText(/^(Ausstehend|Genehmigt|Bezahlt) · 0$/)).toBeNull()
+
+    payouts.mockResolvedValue([])
+    fireEvent.click(screen.getByTitle('Ansicht neu laden'))
+    expect(await screen.findByText(/^Keine Payouts vorhanden/)).toBeTruthy()
+  })
+})
+
+it('keeps the settle dialog open while it submits, so the month cannot be changed meanwhile', async () => {
+  vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([row()])
+  let answer: (settled: SettlementRow) => void = () => {}
+  vi.spyOn(settlementApi, 'markSettled').mockReturnValue(new Promise(resolve => { answer = resolve }))
+  render(<Settlements />)
+  fireEvent.click(await screen.findByText('SEPA + Abrechnen'))
+  fireEvent.change(screen.getByPlaceholderText('LEX-2026-06-001'), { target: { value: 'LEX-1' } })
+  fireEvent.click(screen.getByText('Als abgerechnet markieren'))
+
+  const cancel = screen.getByRole('button', { name: 'Abbrechen' })
+  const dialog = cancel.parentElement!.parentElement!
+  const cross = dialog.querySelector('button')!
+  const backdrop = dialog.parentElement!.previousElementSibling!
+  for (const way of [cancel, cross, backdrop]) {
+    fireEvent.click(way)
+    expect(screen.getByText('Wird markiert…')).toBeTruthy()
+  }
+
+  answer(row())
+  await waitFor(() => expect(screen.queryByPlaceholderText('LEX-2026-06-001')).toBeNull())
 })

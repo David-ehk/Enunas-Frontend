@@ -46,6 +46,7 @@ export default function WishlistPreview({ items }: WishlistPreviewProps) {
         {items.map((item) => (
           <PopularProductCard
             key={item.id}
+            id={item.id}
             imgURL={item.imgURL}
             brandName={item.brandName}
             productName={item.productName}

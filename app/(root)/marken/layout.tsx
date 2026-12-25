@@ -8,7 +8,7 @@ export default function MarkenLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <MinTimeWrapper>
-      <Navbar />
+      <Navbar solid />
         {children}
 
        

@@ -44,6 +44,8 @@ export default function VendorPage() {
   const { user, logout, isLoading } = useAuth()
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('overview')
+  // The order a task on the overview leads to; any other way to the orders shows all of them.
+  const [orderSearch, setOrderSearch] = useState('')
   const [brand, setBrand] = useState<ApiBrandPartner | null>(null)
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export default function VendorPage() {
       portal="Brand Portal"
       nav={NAV}
       active={tab}
-      onSelect={setTab}
+      onSelect={t => { setOrderSearch(''); setTab(t) }}
       email={user?.email}
       onLogout={() => { logout(); router.replace('/dashboard/login') }}
       identity={brand && (
@@ -79,8 +81,8 @@ export default function VendorPage() {
       )}
     >
       <div className="space-y-6">
-      {tab === 'overview'   && <Overview    onNavigate={(t) => setTab(t as Tab)} />}
-      {tab === 'orders'     && <Fulfillment />}
+      {tab === 'overview'   && <Overview    onNavigate={(t) => setTab(t as Tab)} onPickOrder={setOrderSearch} />}
+      {tab === 'orders'     && <Fulfillment initialSearch={orderSearch} />}
       {tab === 'products'   && <Products />}
       {tab === 'analytics'  && <Analytics />}
       {tab === 'returns'    && <VendorReturns />}
@@ -88,7 +90,9 @@ export default function VendorPage() {
       {tab === 'marketing'  && <Marketing />}
       {tab === 'discounts'  && <Discounts />}
       {tab === 'sizecharts' && <SizeCharts />}
-      {tab === 'settings'   && <SettingsTab brand={brand} onUpdate={setBrand} />}
+      {tab === 'settings'   && (brand
+        ? <SettingsTab brand={brand} onUpdate={setBrand} />
+        : <p className="text-[14px] text-[#6B6B6B]">Deine Daten werden geladen. Wenn sie nicht erscheinen, lade die Seite neu.</p>)}
       </div>
     </DashboardShell>
   )

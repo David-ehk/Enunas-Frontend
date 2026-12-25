@@ -59,7 +59,7 @@ export default function LieferungRuecksendungPage() {
       {/* Pinned tinted hero — the three facts that matter, sliding sideways on scroll */}
       <HorizontalHero
         image={HERO_IMAGE}
-        title={<>Lieferung<br />&amp; Rücksendung</>}
+        title={<span className="text-[0.72em] md:text-[1em]">Lieferung<br />&amp; Rücksendung</span>}
         tagline={heroSummary[0]}
         paragraphs={heroSummary.slice(1)}
       />

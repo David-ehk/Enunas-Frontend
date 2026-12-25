@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { adminApi } from '@/lib/api'
 import type { AdminBrand } from '@/types/api'
 import { parseFreeShippingThreshold } from '@/lib/brandSettingsValidation'
+import { readOptionalEuro } from '@/lib/euroInput'
 import { fmtEur } from './shared'
 import { FLabel, FInput } from './brandFormFields'
 
@@ -30,26 +31,24 @@ export default function BrandShippingProfile({ brand, onSaved }: { brand: AdminB
       setError('Herkunftsland muss ein 2-stelliger Ländercode sein (z. B. DE).')
       return
     }
-    const costRaw = draft.shippingCost.trim()
     // Blank is a deliberate choice — it unsets the override and falls back to the platform
     // default — not an error, and not the same as "0" (explicit free shipping).
-    const shippingCost = costRaw === '' ? null : Number(costRaw)
-    if (shippingCost != null && (!Number.isFinite(shippingCost) || shippingCost < 0)) {
-      setError('Versandkosten dürfen nicht negativ sein.')
+    const cost = readOptionalEuro(draft.shippingCost)
+    if (!cost.ok) {
+      setError(`Versandkosten: ${cost.error}`)
       return
     }
 
-    const parsedThreshold = parseFreeShippingThreshold(draft.freeShippingThreshold)
-    if (!parsedThreshold.ok) {
-      setError('Kostenloser Versand ab: mindestens 0,01 € oder leer lassen.')
+    const threshold = parseFreeShippingThreshold(draft.freeShippingThreshold)
+    if (!threshold.ok) {
+      setError(`Kostenloser Versand ab: ${threshold.error}`)
       return
     }
-    const freeShippingThreshold = parsedThreshold.value
 
     setSaving(true)
     setError(null)
     try {
-      const updated = await adminApi.brands.setShippingProfile(brand.id, { shippingCost, freeShippingThreshold, originCountry: country })
+      const updated = await adminApi.brands.setShippingProfile(brand.id, { shippingCost: cost.value, freeShippingThreshold: threshold.value, originCountry: country })
       onSaved(brand.id, { shippingProfile: updated.shippingProfile })
       setEditing(false)
     } catch {

@@ -1,5 +1,7 @@
 'use client'
 
+import { FetchError } from '@/lib/api'
+import { signupErrorMessage } from '@/lib/api/errorCopy'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Navbar from '@/app/Homepage/components/navbar'
 import Footer from '@/app/Homepage/components/footer'
@@ -75,8 +77,8 @@ function AuthGate({ onSuccess }: { onSuccess: () => void }) {
       await refreshUser()
       onSuccess()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : null
-      setError(msg ?? 'Registrierung fehlgeschlagen. Bitte versuche es erneut.')
+      const failure = err instanceof FetchError ? err : undefined
+      setError(signupErrorMessage(failure?.status, failure?.serverMessage))
     } finally {
       setSubmitting(false)
     }

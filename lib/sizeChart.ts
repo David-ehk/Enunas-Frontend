@@ -177,6 +177,8 @@ interface SuggesterOptions {
   onResult: (suggestions: ProductSuggestion[]) => void
   /** Called once, when the backend says the day's allowance is used up. */
   onLimit?: () => void
+  /** Called when a request failed for any other reason. */
+  onError?: () => void
 }
 
 /**
@@ -184,7 +186,7 @@ interface SuggesterOptions {
  * stopped typing, only with enough characters, drops answers for text that has since changed, and
  * stops for good once the daily limit is reached.
  */
-export function createSuggester({ fetch, onResult, onLimit }: SuggesterOptions) {
+export function createSuggester({ fetch, onResult, onLimit, onError }: SuggesterOptions) {
   let timer: ReturnType<typeof setTimeout> | null = null
   let latest = 0
   let limited = false
@@ -205,8 +207,12 @@ export function createSuggester({ fetch, onResult, onLimit }: SuggesterOptions) 
           (e: unknown) => {
             if ((e as { code?: string })?.code === 'AI_DAILY_LIMIT') {
               if (!limited) { limited = true; onLimit?.() }
+              if (id === latest) onResult([])
+              return
             }
-            if (id === latest) onResult([])
+            if (id !== latest) return
+            onResult([])
+            onError?.()
           },
         )
       }, SUGGEST_DELAY_MS)

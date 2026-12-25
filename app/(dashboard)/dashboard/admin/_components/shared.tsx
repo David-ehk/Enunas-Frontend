@@ -19,6 +19,8 @@ const STATUS_DOT: Record<string, { color: string; label: string }> = {
   REJECTED:          { color: '#8B1E3F', label: 'Abgelehnt' },
   SUSPENDED:         { color: '#8B1E3F', label: 'Gesperrt' },
   DEACTIVATED:       { color: '#9B9B9B', label: 'Deaktiviert' },
+  INACTIVE:          { color: '#9B9B9B', label: 'Deaktiviert' },
+  ARCHIVED:          { color: '#9B9B9B', label: 'Von Marke archiviert' },
   HIDDEN:            { color: '#9B9B9B', label: 'Versteckt' },
   FLAGGED:           { color: '#C05C1E', label: 'Markiert' },
   PAID:              { color: '#1A5A3C', label: 'Bezahlt' },
@@ -61,7 +63,7 @@ export function StatusBadge({ status }: { status: string }) {
 // cancel, ship confirmation, reconcile, …). Owns the backdrop, header, optional warning banner,
 // error line and submit/cancel footer; callers supply only their form body and the submit action.
 export function ActionDialog({
-  eyebrow, orderLabel, warning, error, submitLabel, busyLabel, submitting, submitColor, onSubmit, onClose, children,
+  eyebrow, orderLabel, warning, error, submitLabel, busyLabel, submitting, submitDisabled, submitColor, onSubmit, onClose, children,
 }: {
   eyebrow: string
   orderLabel: string
@@ -69,18 +71,22 @@ export function ActionDialog({
   error?: string | null
   submitLabel: string
   busyLabel: string
+  /** The dialog cannot be closed meanwhile, so this has to become false again after an error. */
   submitting: boolean
+  /** There is nothing to submit yet. The dialog can still be closed. */
+  submitDisabled?: boolean
   submitColor: string
   onSubmit: () => void
   onClose: () => void
   children: ReactNode
 }) {
+  const close = submitting ? () => {} : onClose
   const BTN_PRIMARY = 'flex items-center gap-2 h-9 px-5 rounded-none text-[13px] font-medium text-white transition-all duration-200 disabled:opacity-40'
   const BTN_GHOST = 'flex items-center gap-2 h-9 px-4 rounded-none text-[13px] text-[#6B6B6B] border border-[#E8E8E8] hover:bg-[#F5F5F0] transition-all duration-200'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={close} />
       <div className="relative bg-white rounded-none shadow-[0_24px_48px_rgba(0,0,0,0.18)] w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0F0EB]" style={{ background: '#FAFAF8' }}>
           <div>
@@ -93,7 +99,7 @@ export function ActionDialog({
               {orderLabel}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
+          <button onClick={close} className="p-2 rounded-none text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#F0F0EB] transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -113,13 +119,13 @@ export function ActionDialog({
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={onSubmit}
-              disabled={submitting}
+              disabled={submitting || submitDisabled}
               className={BTN_PRIMARY}
               style={{ background: submitColor, fontFamily: 'var(--font-league-spartan)', flex: 1, justifyContent: 'center' }}
             >
               {submitting ? busyLabel : submitLabel}
             </button>
-            <button onClick={onClose} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            <button onClick={close} className={BTN_GHOST} style={{ fontFamily: 'var(--font-league-spartan)' }}>
               Abbrechen
             </button>
           </div>
@@ -269,6 +275,8 @@ export function TrendIndicator({
   )
 }
 
+export const orderCount = (n: number) => `${n} Bestellung${n === 1 ? '' : 'en'}`
+
 export function KPICell({
   label, value, unit, sub, accent,
   delta, period, spark, inverseTrend,
@@ -369,10 +377,12 @@ export function StatCard({
 }
 
 export function SectionCard({
-  title, count, children, action,
+  title, count, note, children, action,
 }: {
   title: string
   count?: number
+  /** What the figures below count. */
+  note?: string
   children: ReactNode
   action?: ReactNode
 }) {
@@ -385,6 +395,7 @@ export function SectionCard({
         </h2>
         {action}
       </div>
+      {note && <p className="px-4 sm:px-6 py-3 border-b border-[#E8E8E8] text-[13px] leading-snug text-[#6B6B6B]">{note}</p>}
       <div className="overflow-x-auto">{children}</div>
     </section>
   )
@@ -431,16 +442,17 @@ export function HealthBar({
   label, value, sub, color = '#370E4D',
 }: {
   label: string
-  value: number
+  /** null when it is not known: no percentage, `sub` says why. */
+  value: number | null
   sub?: string
   color?: string
 }) {
-  const pct = Math.min(100, Math.max(0, value))
+  const pct = Math.min(100, Math.max(0, value ?? 0))
   return (
     <div>
       <div className="flex items-baseline justify-between mb-2">
         <p className="text-[14px] text-[#0A0A0A]">{label}</p>
-        <span className="text-[14px] font-semibold" style={{ color }}>{pct}%</span>
+        {value !== null && <span className="text-[14px] font-semibold" style={{ color }}>{pct}%</span>}
       </div>
       <div className="h-1 bg-[#EFEFEA]"><div className="dash-bar h-full" style={{ width: `${pct}%`, backgroundColor: color }} /></div>
       {sub && <p className="text-[13px] text-[#6B6B6B] mt-1.5">{sub}</p>}
@@ -482,7 +494,7 @@ export function SelectFilter({
 }: {
   value: string
   onChange: (v: string) => void
-  options: { value: string; label: string }[]
+  options: { value: string; label: string; disabled?: boolean }[]
 }) {
   return (
     <div className="relative flex-shrink-0">
@@ -497,7 +509,7 @@ export function SelectFilter({
         }}
       >
         {options.map(o => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+          <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
         ))}
       </select>
       <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 pointer-events-none text-[#6B6B6B]"

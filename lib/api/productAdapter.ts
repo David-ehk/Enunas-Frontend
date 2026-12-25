@@ -1,3 +1,4 @@
+import { formatEuro } from '@/lib/format'
 import type { ApiProduct } from '@/types/api';
 import { generateSlug, colourHref, withColourFirst } from '@/lib/product';
 import { colourwayCoverImage, colourwayGallery, cardImages } from '@/lib/colourwayImage';
@@ -113,11 +114,11 @@ export function apiProductToCardShape(p: ApiProduct): ProductCardShape {
     brandName: p.brandName,
     productName: p.name,
     // A preview product has no price to format — the card renders "Kommt am …" instead.
-    price: preview ? '' : `${p.price.toFixed(2).replace('.', ',')}€`,
+    price: preview ? '' : formatEuro(p.price),
     originalPrice:
       preview || p.originalPrice == null
         ? null
-        : `${p.originalPrice.toFixed(2).replace('.', ',')}€`,
+        : formatEuro(p.originalPrice),
     href: `/bekleidung/${brandSlug}/${p.slug}`,
     colours: p.colours.map(c => ({ hex: c.hex, name: c.name, colorFamily: c.colorFamily })),
     createdAt: p.createdAt,

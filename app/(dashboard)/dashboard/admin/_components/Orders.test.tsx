@@ -1,0 +1,61 @@
+import { it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import Orders from './Orders'
+import { adminApi, FetchError } from '@/lib/api'
+import type { ApiOrder } from '@/types/api'
+
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+it('names the customer of each order and finds the order by it', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, buyerEmail: 'mia@example.com', status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [] },
+    { id: 2, orderNumber: 'EN-2', buyerId: 8, buyerEmail: 'tom@example.com', status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  expect(await screen.findByText('mia@example.com')).toBeTruthy()
+  fireEvent.change(screen.getByPlaceholderText(/Kundenname/), { target: { value: 'tom@' } })
+  expect(screen.getByText('EN-2')).toBeTruthy()
+  expect(screen.queryByText('EN-1')).toBeNull()
+})
+
+it('keeps the cancel dialog open while the cancel runs, and lets it close after an error', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 84.9, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  let refuse: (reason: Error) => void = () => {}
+  vi.spyOn(adminApi.orders, 'cancel').mockReturnValue(new Promise((_, reject) => { refuse = reject }))
+  render(<Orders customers={[]} />)
+  fireEvent.click(within((await screen.findByText('EN-1')).closest('tr')!).getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Stornieren' }).at(-1)!)
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(screen.getByRole('button', { name: 'Wird storniert…' })).toBeTruthy()
+
+  refuse(new Error('500'))
+  await screen.findAllByRole('button', { name: 'Stornieren' })
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Wird storniert…' })).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(screen.queryByText('Bestellung stornieren')).toBeNull()
+})
+
+it('does not show orders that could not be loaded as an empty list', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockRejectedValue(new Error('500'))
+  render(<Orders customers={[]} />)
+  expect(await screen.findByText('Bestellungen konnten nicht geladen werden.')).toBeTruthy()
+  expect(screen.queryByText('Keine Bestellungen gefunden.')).toBeNull()
+  expect(screen.getByRole('heading', { name: /^Bestellungen/ }).textContent).toBe('Bestellungen')
+})
+
+it('tells the admin not to try again when the refund was issued but the order was not cancelled', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 84.9, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  vi.spyOn(adminApi.orders, 'cancel').mockRejectedValue(new FetchError(409,
+    'Order EN-1 shipped while the refund was in flight. The refund was issued and recorded; the order was NOT cancelled.'))
+  render(<Orders customers={[]} />)
+  fireEvent.click(within((await screen.findByText('EN-1')).closest('tr')!).getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Stornieren' }).at(-1)!)
+  expect(await screen.findByText(/Die Erstattung wurde ausgelöst.*NICHT storniert.*nicht erneut versuchen/)).toBeTruthy()
+  expect(screen.queryByText(/Erstattung bei Mollie fehlgeschlagen/)).toBeNull()
+})

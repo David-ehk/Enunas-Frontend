@@ -3,6 +3,7 @@
 
 import type { PriceInputMode } from '@/types/api'
 import type { ChartKind, ProductFit } from '@/lib/sizeChart'
+import { vendorProductStatusTab } from '@/lib/adminProductStatus'
 
 export const CATALOGUE_OPTS = [
   { id: 'STREETWEAR',   label: 'Streetwear' },
@@ -61,6 +62,11 @@ export const STATUS_FILTERS = [
   { id: 'REJECTED',    label: 'Abgelehnt' },
   { id: 'DEACTIVATED', label: 'Deaktiviert' },
 ]
+
+/** Whether a product belongs under a filter tab. */
+export function matchesStatusFilter(filter: string, status: string): boolean {
+  return filter === 'ALL' || vendorProductStatusTab(status) === filter
+}
 
 // ─── Shared input styles ─────────────────────────────────────────────────────
 export const INPUT = 'w-full text-[13px] border border-[#E8E8E8] bg-white rounded-none px-3.5 py-2.5 focus:outline-none focus:border-[#370E4D]/50 focus:ring-2 focus:ring-[#370E4D]/8 transition-all duration-200 placeholder:text-[#C0C0BC]'
@@ -131,6 +137,11 @@ export const LISTING_REGIONS = [
 // avoids float drift (e.g. 10.50 × 0.19 = 1.9949… → "199.5000" → 200 → 2.00 ✓)
 export function round2(v: number): number {
   return Math.round(Number((v * 100).toFixed(4))) / 100
+}
+
+/** A typed amount as the customer pays it: NET gets 19 % VAT on top. */
+export function toGross(amount: number, mode: PriceInputMode): number {
+  return mode === 'NET' ? round2(amount * 1.19) : amount
 }
 
 export const PRICE_MODE_CONFIG: Record<PriceInputMode, {
