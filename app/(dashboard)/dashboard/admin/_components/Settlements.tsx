@@ -739,6 +739,16 @@ export default function Settlements({
     }
   }, [rows])
 
+  const monthKnown = !loading && !error
+  const monthFigure = (value: string | number) => error ? NOT_AVAILABLE : loading ? '…' : value
+  const paidTotal = (
+    <KPICell
+      label="Ausgezahlt gesamt"
+      value={dashboard ? fmtEurDe(dashboard.totalPaid) : '—'}
+      sub={dashboard ? `Ausstehend: ${fmtEurDe(dashboard.totalPending)}` : undefined}
+    />
+  )
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -751,30 +761,28 @@ export default function Settlements({
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
 
       {/* KPI strip */}
-      <KPIGrid>
-        <KPICell
-          label="SEPA fällig"
-          value={error ? NOT_AVAILABLE : fmtEurDe(sepaTotal)}
-          sub={error ? undefined : `${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}`}
-          delta={sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
-        />
-        <KPICell
-          label="Σ Provision brutto"
-          value={error ? NOT_AVAILABLE : fmtEurDe(commissionGrossTotal)}
-          sub={error ? undefined : `Netto: ${fmtEurDe(commissionNetTotal)}`}
-        />
-        <KPICell
-          label="Ausgezahlt gesamt"
-          value={dashboard ? fmtEurDe(dashboard.totalPaid) : '—'}
-          sub={dashboard ? `Ausstehend: ${fmtEurDe(dashboard.totalPending)}` : undefined}
-        />
-        <KPICell
-          label="Brands diesen Monat"
-          value={error ? NOT_AVAILABLE : rows.length}
-          sub={error ? undefined : `${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}`}
-          accent
-        />
-      </KPIGrid>
+      {view !== 'open' ? <div className="border border-[#E8E8E8]">{paidTotal}</div> : (
+        <KPIGrid>
+          <KPICell
+            label="SEPA fällig"
+            value={monthFigure(fmtEurDe(sepaTotal))}
+            sub={monthKnown ? `${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}` : undefined}
+            delta={monthKnown && sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
+          />
+          <KPICell
+            label="Σ Provision brutto"
+            value={monthFigure(fmtEurDe(commissionGrossTotal))}
+            sub={monthKnown ? `Netto: ${fmtEurDe(commissionNetTotal)}` : undefined}
+          />
+          {paidTotal}
+          <KPICell
+            label="Brands diesen Monat"
+            value={monthFigure(rows.length)}
+            sub={monthKnown ? `${noSepaRows.length > 0 ? `${noSepaRows.length} Korrektur${noSepaRows.length > 1 ? 'en' : ''}` : 'alle positiv'}` : undefined}
+            accent
+          />
+        </KPIGrid>
+      )}
 
       {/* EU reverse charge: what goes into the ZM */}
       {view === 'open' && !loading && rcRows.length > 0 && (
@@ -838,7 +846,7 @@ export default function Settlements({
             { id: 'settled', label: 'Abgerechnet',  icon: <History className="w-3 h-3" /> },
             { id: 'payouts', label: 'Auszahlungen', icon: <Banknote className="w-3 h-3" /> },
           ] as { id: 'open' | 'settled' | 'payouts'; label: string; icon: React.ReactNode }[]).map(tab => (
-            <button key={tab.id} onClick={() => { setView(tab.id); setRows([]) }}
+            <button key={tab.id} onClick={() => { if (tab.id !== view) { setView(tab.id); setRows([]) } }}
               className="inline-flex items-center gap-1.5 h-9 px-4 text-[12px] font-medium transition-all duration-150"
               style={{
                 fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.06em',

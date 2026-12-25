@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import Settlements from './Settlements'
 import { adminApi, settlementApi } from '@/lib/api'
 import type { SettlementRow } from '@/lib/api'
@@ -191,4 +191,61 @@ describe('payment alerts beside the payouts', () => {
     await waitFor(() => expect(brandRow(7)).toContain('2 Warnungen'))
     expect(brandRow(8)).not.toContain('Warnungen unbekannt')
   })
+})
+
+describe('the month and its tabs', () => {
+  const tab = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('keep their rows when the open tab is clicked again', async () => {
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([row()])
+    render(<Settlements />)
+    await screen.findAllByText('Echte Marke')
+    tab('Offen')
+    expect(screen.queryAllByText('Echte Marke').length).toBeGreaterThan(0)
+  })
+
+  it('show the figures of the month only in "Offen", and no 0 while they load', async () => {
+    vi.spyOn(adminApi.payouts, 'getAll').mockResolvedValue([])
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([])
+    vi.spyOn(settlementApi, 'getSettlements').mockReturnValue(new Promise(() => {}))
+    render(<Settlements />)
+    expect(screen.getByText('SEPA fällig').parentElement!.textContent).toBe('SEPA fällig…')
+    expect(screen.getByText('Brands diesen Monat').parentElement!.textContent).toBe('Brands diesen Monat…')
+    for (const other of ['Auszahlungen', 'Abgerechnet']) {
+      tab(other)
+      expect(screen.queryByText('SEPA fällig')).toBeNull()
+      expect(screen.queryByText('Brands diesen Monat')).toBeNull()
+    }
+    await screen.findByText(/^Keine abgerechneten Einträge/)
+  })
+})
+
+describe('payouts', () => {
+  const show = async (status: string, paymentAlerts?: null) => {
+    vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([])
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([])
+    vi.spyOn(adminApi.payouts, 'getAll').mockResolvedValue([{ id: '3', brandPartnerId: 7, amount: 119, status, createdAt: '2026-12-20T10:00:00' }] as unknown as AdminPayout[])
+    render(<Settlements paymentAlerts={paymentAlerts} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Auszahlungen' }))
+    await screen.findByText('Brand #7')
+  }
+
+  it('that are already approved do not say "Warnungen unbekannt"', async () => {
+    await show('APPROVED', null)
+    expect(screen.queryByText('Warnungen unbekannt')).toBeNull()
+  })
+})
+
+it('lets the settle dialog close again after a failed attempt', async () => {
+  vi.spyOn(settlementApi, 'getSettlements').mockResolvedValue([row()])
+  vi.spyOn(settlementApi, 'markSettled').mockRejectedValue(new Error('500'))
+  render(<Settlements />)
+  fireEvent.click(await screen.findByText('SEPA + Abrechnen'))
+  fireEvent.change(screen.getByPlaceholderText('LEX-2026-06-001'), { target: { value: 'LEX-1' } })
+  fireEvent.click(screen.getByText('Als abgerechnet markieren'))
+  await screen.findByText(/^Abrechnen von Echte Marke fehlgeschlagen/)
+  expect(screen.queryByText('Wird markiert…')).toBeNull()
+  fireEvent.click(screen.getByText('SEPA + Abrechnen'))
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(screen.queryByPlaceholderText('LEX-2026-06-001')).toBeNull()
 })
