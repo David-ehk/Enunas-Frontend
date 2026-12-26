@@ -98,6 +98,7 @@ export function refundErrorText(err: unknown): string {
 // An item refunded through the admin button comes back as CANCELLED, a refunded return as REFUNDED.
 export function adminItemStatusText(item: WithdrawalLookupItem): string {
   const { admin } = withdrawalCopy
+  if (item.refundUnclear) return admin.refundUnclear
   if (item.reasonNotWithdrawable === 'CANCELLED' || item.returnStatus === 'REFUNDED') return admin.refunded
   if (item.returnStatus === 'RECEIVED') return admin.returnReceived
   if (item.status !== 'NOT_SHIPPED') return admin.awaitingReturn
@@ -107,10 +108,11 @@ export function adminItemStatusText(item: WithdrawalLookupItem): string {
 export interface RefundGroup { key: string; brandName: string; itemIds: number[]; answered: boolean }
 
 // One refund button per brand and answer: only items not shipped and not yet cancelled are open.
+// An unclear refund gets no button: it may have gone out.
 export function refundGroups(items: WithdrawalLookupItem[]): RefundGroup[] {
   const groups = new Map<string, RefundGroup>()
   for (const it of items) {
-    if (it.status !== 'NOT_SHIPPED' || it.reasonNotWithdrawable === 'CANCELLED') continue
+    if (it.status !== 'NOT_SHIPPED' || it.reasonNotWithdrawable === 'CANCELLED' || it.refundUnclear) continue
     const answered = it.notShippedConfirmed
     const key = `${it.brandId}-${answered}`
     const group = groups.get(key) ?? { key, brandName: it.brandName, itemIds: [], answered }

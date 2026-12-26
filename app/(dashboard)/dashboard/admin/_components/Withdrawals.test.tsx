@@ -95,3 +95,22 @@ describe('Withdrawals that could not be loaded', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Widerrufe0')
   })
 })
+
+it('shows the note of the customer as plain text, never as HTML', async () => {
+  const note = 'Größe < M & <b>zu weit</b>'
+  api.adminList.mockResolvedValue({ content: [{ ...declaration, note }], totalPages: 1 })
+  const { container } = render(<Withdrawals />)
+  expect(await screen.findByText(note)).toBeTruthy()
+  expect(container.querySelector('b')).toBeNull()
+})
+
+it('keeps a withdrawal open while one of its refunds is unclear', async () => {
+  const items = [{ ...item(41, 1, 'Marke A', true), reasonNotWithdrawable: 'CANCELLED', refundUnclear: true }]
+  api.adminList.mockResolvedValue({ content: [{ ...declaration, items, refundOpen: false }], totalPages: 1 })
+  render(<Withdrawals />)
+  expect(await screen.findByText('Erstattung ungeklärt, bitte in der Bestellung klären')).toBeTruthy()
+  expect(screen.queryByText('erstattet')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Erstatten: Marke A' })).toBeNull()
+  expect(screen.getByText('Erstattung fällig bis 24.12.2026')).toBeTruthy()
+  expect(screen.getByText('1 Widerruf mit offener Erstattung.')).toBeTruthy()
+})

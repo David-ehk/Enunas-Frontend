@@ -86,7 +86,7 @@ export default function Withdrawals() {
 
   if (loading) return <Loader />
 
-  const openCount = rows.filter(r => r.refundOpen).length
+  const openCount = rows.filter(r => r.refundOpen || r.items.some(it => it.refundUnclear)).length
 
   return (
     <div className="space-y-4">
@@ -137,7 +137,7 @@ export default function Withdrawals() {
                     >
                       <TD className="whitespace-nowrap text-[13px]">
                         {formatReceivedAt(r.receivedAt)}
-                        {groups.length > 0 && (
+                        {(groups.length > 0 || r.items.some(it => it.refundUnclear)) && (
                           <span className="block text-[12px]" style={{ color: '#6B6B6B' }}>
                             {withdrawalCopy.admin.refundDue.replace('{date}', refundDueDate(r.receivedAt))}
                           </span>

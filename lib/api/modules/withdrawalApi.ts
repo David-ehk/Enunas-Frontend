@@ -18,6 +18,8 @@ export interface WithdrawalLookupItem {
   reasonNotWithdrawable: NotWithdrawableReason | null
   notShippedConfirmed: boolean
   returnStatus: ReturnStatus | null
+  /** A refund was started and nobody knows whether it went out. Not sent by the backend yet. */
+  refundUnclear?: boolean
 }
 
 export interface WithdrawalLookup {

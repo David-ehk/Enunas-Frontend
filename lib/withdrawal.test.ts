@@ -194,3 +194,17 @@ describe('refundDueDate', () => {
     expect(refundDueDate(receivedAt)).toBe(due)
   })
 })
+
+describe('an item whose refund is unclear', () => {
+  const unclear: WithdrawalLookupItem = { ...item(1, 'NOT_SHIPPED'), withdrawable: false, refundUnclear: true }
+
+  it('is never called erstattet', () => {
+    const text = 'Erstattung ungeklärt, bitte in der Bestellung klären'
+    expect(adminItemStatusText({ ...unclear, reasonNotWithdrawable: 'CANCELLED' })).toBe(text)
+    expect(adminItemStatusText({ ...unclear, status: 'DELIVERED', returnStatus: 'REFUNDED' })).toBe(text)
+  })
+
+  it('cannot be refunded a second time from the list', () => {
+    expect(refundGroups([{ ...unclear, reasonNotWithdrawable: 'ALREADY_WITHDRAWN' }])).toEqual([])
+  })
+})

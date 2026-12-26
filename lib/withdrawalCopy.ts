@@ -70,6 +70,7 @@ export const withdrawalCopy = {
   },
   admin: {
     refunded: 'erstattet',
+    refundUnclear: 'Erstattung ungeklärt, bitte in der Bestellung klären',
     // {date} is replaced with the formatted refund deadline.
     refundDue: 'Erstattung fällig bis {date}',
     refundConfirmAnswered: 'Die Marke hat bestätigt, dass nichts versendet wurde. Jetzt erstatten?',
