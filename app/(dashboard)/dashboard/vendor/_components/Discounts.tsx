@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Plus, Pencil, Power, Tag } from 'lucide-react'
 import { discountsApi } from '@/lib/api'
-import { backendTime } from '@/lib/backendTime'
+import { fmtDateTime } from '@/lib/discountState'
 import type { DiscountResponse } from '@/types/api'
 import {
   VPageHeader, VKPIGrid, VKPI, VCard, VStatus,
@@ -14,17 +14,6 @@ import { NOT_AVAILABLE } from '../../admin/_components/loadable'
 
 type ActiveFilter = 'all' | 'active' | 'inactive'
 const BRAND_MAX_PERCENT = 15
-
-function fmtDateTime(iso: string | null): string {
-  if (!iso) return '—'
-  try {
-    const d = backendTime(iso)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-  } catch {
-    return '—'
-  }
-}
 
 function CreateButton({ onClick, size = 'md' }: { onClick: () => void; size?: 'sm' | 'md' | 'lg' }) {
   const sizes = {
@@ -339,7 +328,6 @@ export default function Discounts() {
         initial={editing}
         maxPercent={BRAND_MAX_PERCENT}
         isAdmin={false}
-        canEditAllFields
         onCreate={dto => discountsApi.brand.create(dto)}
         onUpdate={(id, dto) => discountsApi.brand.update(id, dto)}
         onSaved={refresh}

@@ -17,7 +17,6 @@ type Props = {
   initial?: DiscountResponse | null
   maxPercent: number
   isAdmin: boolean
-  canEditAllFields?: boolean
   onCreate?: (dto: CreateDiscountRequest) => Promise<DiscountResponse>
   onUpdate?: (id: number, dto: UpdateDiscountRequest) => Promise<DiscountResponse>
   onSaved: () => void
@@ -84,11 +83,10 @@ function FInput({
 }
 
 export default function DiscountForm({
-  open, onClose, initial, maxPercent, isAdmin, canEditAllFields = true,
+  open, onClose, initial, maxPercent, isAdmin,
   onCreate, onUpdate, onSaved,
 }: Props) {
   const isEdit = !!initial
-  const editableFieldsLocked = isEdit && !canEditAllFields
 
   const [code, setCode] = useState('')
   const [percent, setPercent] = useState('')
@@ -166,15 +164,13 @@ export default function DiscountForm({
       const m = maxUses ? parseInt(maxUses, 10) : null
 
       if (isEdit && initial && onUpdate) {
-        const dto: UpdateDiscountRequest = editableFieldsLocked
-          ? { active }
-          : {
-              percent: pct,
-              validFrom: fromInputDateTime(validFrom),
-              validUntil: fromInputDateTime(validUntil),
-              maxUses: m,
-              active,
-            }
+        const dto: UpdateDiscountRequest = {
+          percent: pct,
+          validFrom: fromInputDateTime(validFrom),
+          validUntil: fromInputDateTime(validUntil),
+          maxUses: m,
+          active,
+        }
         await onUpdate(initial.id, dto)
       } else if (onCreate) {
         const dto: CreateDiscountRequest = {
@@ -256,15 +252,6 @@ export default function DiscountForm({
           </div>
 
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
-            {editableFieldsLocked && (
-              <div
-                className="text-[12px] px-3.5 py-2.5 rounded-lg border bg-[#7A5C1E]/8 border-[#7A5C1E]/25 text-[#7A5C1E]"
-                style={{ fontFamily: 'var(--font-league-spartan)' }}
-              >
-                Marken-Codes: Nur Aktivierung / Deaktivierung möglich.
-              </div>
-            )}
-
             {error && (
               <div
                 className="text-[13px] px-3.5 py-2.5 rounded-lg border bg-[#8B1E3F]/6 border-[#8B1E3F]/25 text-[#8B1E3F]"
@@ -303,7 +290,6 @@ export default function DiscountForm({
                   value={percent}
                   onChange={setPercent}
                   placeholder="10"
-                  disabled={editableFieldsLocked}
                 />
                 {fieldErrors.percent ? (
                   <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -324,7 +310,6 @@ export default function DiscountForm({
                   onChange={setMaxUses}
                   placeholder="∞ unbegrenzt"
                   min={1}
-                  disabled={editableFieldsLocked}
                 />
                 {fieldErrors.maxUses ? (
                   <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -345,7 +330,6 @@ export default function DiscountForm({
                   type="datetime-local"
                   value={validFrom}
                   onChange={setValidFrom}
-                  disabled={editableFieldsLocked}
                 />
               </div>
               <div>
@@ -354,7 +338,6 @@ export default function DiscountForm({
                   type="datetime-local"
                   value={validUntil}
                   onChange={setValidUntil}
-                  disabled={editableFieldsLocked}
                 />
                 {fieldErrors.validUntil && (
                   <p className="text-[12px] text-[#8B1E3F] mt-1.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>

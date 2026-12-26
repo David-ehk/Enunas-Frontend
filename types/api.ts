@@ -810,6 +810,10 @@ export interface DiscountResponse {
   maxUses: number | null;
   usedCount: number;
   active: boolean;
+  /** Enunas' decision on a brand's code. Missing from a backend without approval, like version. */
+  approvalStatus?: 'WAITING' | 'APPROVED' | 'REJECTED' | 'BLOCKED';
+  rejectionReason?: string | null;
+  version?: number;
   createdByUserId: number;
   createdAt: string;
   updatedAt: string;
