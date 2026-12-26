@@ -19,8 +19,8 @@ const sections: LegalSection[] = [
     paras: [
       'Die Darstellung der Produkte im Online-Shop stellt kein rechtlich bindendes Angebot dar, sondern eine unverbindliche Aufforderung zur Bestellung.',
       'Mit dem Klick auf „Jetzt kaufen“ oder auf die Schaltfläche „Kaufen mit Apple Pay“ geben Sie ein verbindliches Angebot ab. Vorher können Sie alle Eingaben im Bestellvorgang prüfen und ändern.',
-      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Auftragsbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten. Erhalten Sie innerhalb von 24 Stunden keine Auftragsbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
-      'Vertragssprache ist Deutsch. Den Inhalt Ihrer Bestellung speichern wir. Sie finden ihn in der Auftragsbestätigung und in Ihrem Kundenkonto.',
+      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Bestellbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten. Erhalten Sie innerhalb von 24 Stunden keine Bestellbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
+      'Vertragssprache ist Deutsch. Den Inhalt Ihrer Bestellung speichern wir. Sie finden ihn in der Bestellbestätigung und in Ihrem Kundenkonto.',
     ],
   },
   {
@@ -37,7 +37,7 @@ const sections: LegalSection[] = [
     paras: [
       'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
       `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
-      'Die Lieferzeit beginnt am Tag nach dem Zugang der Auftragsbestätigung.',
+      'Die Lieferzeit beginnt am Tag nach dem Zugang der Bestellbestätigung.',
       'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },

@@ -63,7 +63,7 @@ describe('paying', () => {
     const s3 = termsSection('s3')
     expect(s3).toContain('Kreditkarte (Visa, Mastercard), PayPal und Apple Pay')
     expect(s3).toContain('Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.')
-    expect(termsSection('s4')).toContain('Die Lieferzeit beginnt am Tag nach dem Zugang der Auftragsbestätigung.')
+    expect(termsSection('s4')).toContain('Die Lieferzeit beginnt am Tag nach dem Zugang der Bestellbestätigung.')
   })
 })
 

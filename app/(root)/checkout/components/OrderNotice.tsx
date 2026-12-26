@@ -43,7 +43,7 @@ export default function OrderNotice({ price, estimate }: Props) {
       )}
       <p>
         Material und Lieferzeit jedes Artikels stehen in der Bestellübersicht. Wir liefern nur innerhalb
-        Deutschlands. Die Lieferzeit beginnt am Tag nach Erhalt der Auftragsbestätigung.
+        Deutschlands. Die Lieferzeit beginnt am Tag nach Erhalt der Bestellbestätigung.
       </p>
       <p>
         Du kannst die Bestellung innerhalb von 14 Tagen nach Erhalt der letzten Ware widerrufen. Die Kosten der
