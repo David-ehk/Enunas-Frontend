@@ -6,6 +6,7 @@ import Navbar from '@/app/Homepage/components/navbar'
 import Footer from '@/app/Homepage/components/footer'
 import { authApi } from '@/lib/api/modules/authApi'
 import { FetchError } from '@/lib/api'
+import { useAuth } from '@/app/context/AuthContext'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import { validateResetInput, resetErrorMessage } from '@/lib/passwordReset'
 
@@ -23,6 +24,7 @@ export default function PasswortVergessenPage() {
   const [repeat, setRepeat] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const { logout } = useAuth()
 
   const requestCode = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -52,6 +54,8 @@ export default function PasswortVergessenPage() {
     setSubmitting(true)
     try {
       await authApi.resetPassword({ email: email.trim(), token: code.trim(), newPassword: password })
+      // The reset ended every login of the account, also the one stored in this browser.
+      logout()
       setStep('done')
     } catch (err) {
       setError(resetErrorMessage(err instanceof FetchError ? err.status : undefined))

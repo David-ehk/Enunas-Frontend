@@ -74,12 +74,12 @@ export async function fetcher<T>(path: string, options: FetchOptions = {}): Prom
   // request with 401 (it used to be 403), so a token-less call — anything fired before
   // AuthContext has read localStorage, or by a component that was never logged in — would
   // otherwise trip the session-expired path and clear auth state for no reason.
-  let sentToken = false;
+  let sentToken: string | null = null;
   if (auth && typeof window !== 'undefined') {
     const token = localStorage.getItem('enunas_token');
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
-      sentToken = true;
+      sentToken = token;
     }
   }
 
@@ -87,7 +87,8 @@ export async function fetcher<T>(path: string, options: FetchOptions = {}): Prom
 
   if (res.status === 401) {
     // 401 = "who are you", 403 = "you may not". Only a rejected token means the session died.
-    if (sentToken) onUnauthorized?.();
+    // Not if a new token was stored meanwhile (password change): that login is alive.
+    if (sentToken && localStorage.getItem('enunas_token') === sentToken) onUnauthorized?.();
     throw new FetchError(401, germanErrorMessage(401), 'Unauthorized');
   }
 

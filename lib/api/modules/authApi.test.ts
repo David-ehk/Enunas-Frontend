@@ -20,3 +20,21 @@ describe('authApi.resetPassword', () => {
     expect(JSON.parse(String(init.body))).toEqual({ email: 'kundin@example.de', token: '123456', newPassword: 'longenough' })
   })
 })
+
+// Changing the password ends every earlier login. The answer carries a new token.
+describe('authApi.changePassword', () => {
+  const change = () => authApi.changePassword({ currentPassword: 'altespasswort', newPassword: 'neuespasswort' })
+  beforeEach(() => { localStorage.setItem('enunas_token', 'alt') })
+  afterEach(() => { localStorage.clear() })
+
+  it('stores the new token, so the customer stays logged in', async () => {
+    spy.mockResolvedValue(new Response(JSON.stringify({ token: 'neu', expiresIn: 86400000 }), { status: 200 }))
+    await change()
+    expect(localStorage.getItem('enunas_token')).toBe('neu')
+  })
+
+  it('keeps the login when the answer is empty, as from the old backend', async () => {
+    await change()
+    expect(localStorage.getItem('enunas_token')).toBe('alt')
+  })
+})

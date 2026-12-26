@@ -151,3 +151,19 @@ describe('fetcher with a file upload', () => {
     expect(headers['Content-Type']).toBeUndefined()
   })
 })
+
+describe('a 401 for a request that was already on its way', () => {
+  it('does not end a login that got a new token meanwhile', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test')
+    const loggedOut = vi.fn()
+    setOnUnauthorized(loggedOut)
+    localStorage.setItem('enunas_token', 'alt')
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      localStorage.setItem('enunas_token', 'neu')
+      return new Response(null, { status: 401 })
+    }))
+    await expect(fetcher('/users/me')).rejects.toBeInstanceOf(FetchError)
+    expect(loggedOut).not.toHaveBeenCalled()
+    localStorage.clear()
+  })
+})

@@ -56,8 +56,11 @@ export const authApi = {
   // Verified live against the backend 2026-09-06: '/auth/password' 404s ("No endpoint POST
   // auth/password") — the real route is '/auth/change-password', confirmed by getting a genuine
   // "Current password is incorrect" business-logic error back instead of a route-not-found one.
+  // The change ends every earlier login, so the answer carries a new token. The older backend
+  // answers with an empty body and keeps the login.
   async changePassword(data: { currentPassword: string; newPassword: string }): Promise<void> {
-    return fetcher<void>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) });
+    const res = await fetcher<LoginResponse | undefined>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) });
+    if (res?.token) setToken(res.token);
   },
 
   // Two-step reset: forgot-password emails a code, reset-password consumes it. Both are
