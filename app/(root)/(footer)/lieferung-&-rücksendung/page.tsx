@@ -13,7 +13,7 @@ const BANNER_IMAGE = 'https://5btl2wh3w0.ufs.sh/f/XBXTuU9dmEWbUFTrjg0CkowKO0cMZU
 const serif = { fontFamily: 'var(--font-Cormorant-Garamond)', fontVariantNumeric: 'lining-nums' as const }
 
 const heroSummary = [
-  `Innerhalb von Deutschland ist deine Bestellung in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir, wenn beim Artikel nichts anderes steht. Bei Banküberweisung zählt die Zeit ab dem Tag nach dem Geldeingang.`,
+  `Innerhalb von Deutschland ist deine Bestellung in ${SERVICE_FACTS.deliveryDays} Werktagen bei dir, wenn beim Artikel nichts anderes steht.`,
   'Nach Erhalt der letzten Ware deiner Bestellung hast du 14 Tage Zeit für den Widerruf. Die Kosten der Rücksendung trägst du.',
   REFUND_TIME,
 ]

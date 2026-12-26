@@ -1,4 +1,3 @@
-import { SERVICE_FACTS } from '@/app/constants'
 import { formatEuro } from '@/lib/format'
 import type { PaymentOutcome } from '@/lib/paymentOutcome'
 
@@ -12,8 +11,6 @@ interface UnconfirmedView {
   next: 'orders' | 'cart'
   canRecheck: boolean
 }
-
-const TRANSFER_DEADLINE = `innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung`
 
 /** What the confirmation page says while the order is not paid, or never will be. */
 export function unconfirmedView(
@@ -35,13 +32,13 @@ export function unconfirmedView(
     },
     'awaiting-transfer': {
       heading: 'Wir warten auf deine Überweisung.',
-      body: `Deine Bestellung ist eingegangen. Bitte überweise ${total != null ? formatEuro(total) : 'den Betrag'} ${TRANSFER_DEADLINE} mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommst du eine E-Mail, und die Marke bereitet deine Bestellung vor. Bitte bestelle nicht noch einmal.`,
+      body: `Deine Bestellung ist eingegangen. Bitte überweise ${total != null ? formatEuro(total) : 'den Betrag'} mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Sobald das Geld da ist, bekommt die Marke deine Bestellung. Bitte bestelle nicht noch einmal.`,
       next: 'orders',
       canRecheck: true,
     },
     processing: {
       heading: 'Zahlung noch nicht bestätigt.',
-      body: `Hast du Banküberweisung gewählt, ist deine Bestellung eingegangen. Überweise den Betrag dann bitte ${TRANSFER_DEADLINE} mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden, und bestelle nicht noch einmal. Falls du die Zahlung abgebrochen hast, stornieren wir die Bestellung, sobald der Zahlungsanbieter die Zahlung beendet. Dann wird nichts abgebucht und du musst nichts weiter tun.`,
+      body: 'Wir haben vom Zahlungsanbieter noch keine Bestätigung. Hast du bezahlt, bestelle bitte nicht noch einmal und prüfe den Status in ein paar Minuten erneut. Hast du die Zahlung abgebrochen, stornieren wir die Bestellung, sobald der Zahlungsanbieter die Zahlung beendet. Dann wird nichts abgebucht und du musst nichts weiter tun.',
       next: 'cart',
       canRecheck: true,
     },

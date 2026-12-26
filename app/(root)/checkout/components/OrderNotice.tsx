@@ -43,9 +43,7 @@ export default function OrderNotice({ price, estimate }: Props) {
       )}
       <p>
         Material und Lieferzeit jedes Artikels stehen in der Bestellübersicht. Wir liefern nur innerhalb
-        Deutschlands. Die Lieferzeit beginnt am Tag nach Erhalt der Auftragsbestätigung. Bei Banküberweisung
-        beginnt sie am Tag nach dem Eingang deines Geldes. Erst dann bekommt die Marke deine Bestellung. Bis dahin legen wir
-        die Artikel für dich zurück.
+        Deutschlands. Die Lieferzeit beginnt am Tag nach Erhalt der Auftragsbestätigung.
       </p>
       <p>
         Du kannst die Bestellung innerhalb von 14 Tagen nach Erhalt der letzten Ware widerrufen. Die Kosten der

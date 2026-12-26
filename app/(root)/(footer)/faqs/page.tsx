@@ -40,7 +40,7 @@ const faqs = [
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: `Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Mit Karte, PayPal oder Apple Pay bezahlst du sofort. Bei Banküberweisung überweist du bitte innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung. Fehlt das Geld nach etwa ${SERVICE_FACTS.transferReminderDays} Tagen noch, erinnern wir dich per E-Mail. Bis dein Geld da ist, legen wir die Artikel für dich zurück. Danach bekommt die Marke deine Bestellung, und deine Lieferzeit beginnt am Tag nach dem Geldeingang. Kommt kein Geld an, stornieren wir die Bestellung frühestens nach ${SERVICE_FACTS.transferEndDays} Tagen und schreiben dir eine E-Mail.`,
+        a: 'Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Du bezahlst sofort mit der Zahlungsart, die du gewählt hast.',
       },
       {
         q: 'Ist meine Zahlung sicher?',

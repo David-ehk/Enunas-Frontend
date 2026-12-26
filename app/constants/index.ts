@@ -12,10 +12,6 @@ export const truckFast = "/assets/icons/truckFast.svg";
 export const SERVICE_FACTS = {
   deliveryDays: '2–7',
   refundDays: 14,
-  /** Bank transfer: asked to pay within, reminded after, and the earliest day an unpaid order ends. */
-  transferDays: 7,
-  transferReminderDays: 5,
-  transferEndDays: 12,
   supportDays: 'Mo–Sa',
   supportHours: '10:00–18:00 Uhr',
 } as const;

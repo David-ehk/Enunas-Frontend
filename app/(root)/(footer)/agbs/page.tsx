@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
     paras: [
       'Die Darstellung der Produkte im Online-Shop stellt kein rechtlich bindendes Angebot dar, sondern eine unverbindliche Aufforderung zur Bestellung.',
       'Mit dem Klick auf „Jetzt kaufen“ oder auf die Schaltfläche „Kaufen mit Apple Pay“ geben Sie ein verbindliches Angebot ab. Vorher können Sie alle Eingaben im Bestellvorgang prüfen und ändern.',
-      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Auftragsbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten, auch für die Banküberweisung. Erhalten Sie innerhalb von 24 Stunden keine Auftragsbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
+      'Wir nehmen Ihr Angebot an, indem wir Ihnen unmittelbar nach der Bestellung eine Auftragsbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande. Das gilt für alle Zahlungsarten. Erhalten Sie innerhalb von 24 Stunden keine Auftragsbestätigung, sind Sie nicht mehr an Ihre Bestellung gebunden. Bereits geleistete Zahlungen erstatten wir dann unverzüglich.',
       'Vertragssprache ist Deutsch. Den Inhalt Ihrer Bestellung speichern wir. Sie finden ihn in der Auftragsbestätigung und in Ihrem Kundenkonto.',
     ],
   },
@@ -29,8 +29,7 @@ const sections: LegalSection[] = [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
       ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay ist nur auf Geräten verfügbar, die es unterstützen.`],
       'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
-      ['Banküberweisung', `Bitte überweisen Sie den Betrag innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Zugang der Auftragsbestätigung. Bis dahin und bis zum Ende des Vertrags legen wir die Artikel für Sie zurück. Die Marke erhält Ihre Bestellung erst, wenn Ihre Zahlung eingegangen ist. Geht keine Zahlung ein, endet der Vertrag, sobald wir Ihnen die Stornierung per E-Mail mitteilen, frühestens ${SERVICE_FACTS.transferEndDays} Tage nach Zugang der Auftragsbestätigung. Ihnen entstehen keine Kosten. Eine spätere Zahlung erstatten wir vollständig.`],
-      ['Andere Zahlungsarten', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
+      ['Zahlung nicht abgeschlossen', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
     ],
   },
   {
@@ -38,7 +37,7 @@ const sections: LegalSection[] = [
     paras: [
       'Wir liefern derzeit nur innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an. Die Versandkosten berechnen wir pro Marke und weisen sie vor dem Absenden der Bestellung gesondert aus. Artikel verschiedener Marken kommen in getrennten Paketen.',
       `Die Lieferzeit nennen wir Ihnen beim Artikel und noch einmal vor dem Absenden der Bestellung. Ist dort nichts anderes angegeben, beträgt sie ${SERVICE_FACTS.deliveryDays} Werktage.`,
-      'Bei Banküberweisung beginnt die Lieferzeit am Tag nach dem Eingang Ihrer Zahlung bei uns. Den Eingang bestätigen wir Ihnen per E-Mail. Bei allen anderen Zahlungsarten beginnt sie am Tag nach dem Zugang der Auftragsbestätigung.',
+      'Die Lieferzeit beginnt am Tag nach dem Zugang der Auftragsbestätigung.',
       'Können wir einen Artikel ohne unser Verschulden nicht liefern, weil uns die Marke trotz verbindlicher Zusage nicht beliefert, informieren wir Sie unverzüglich und können insoweit vom Vertrag zurücktreten. Bereits geleistete Zahlungen für diesen Artikel erstatten wir unverzüglich. Ihre gesetzlichen Rechte bleiben unberührt.',
     ],
   },

@@ -29,6 +29,12 @@ describe('confirmation of an order waiting for a bank transfer', () => {
     await waitFor(() => expect(mocks.clearCart).toHaveBeenCalledTimes(1))
   })
 
+  it('promises no deadline, no reservation and no e-mail', async () => {
+    const { container } = render(<ConfirmationClient orderNumber="ENU-1" />)
+    await screen.findByRole('heading', { name: 'Wir warten auf deine Überweisung.' })
+    expect(container.textContent).not.toMatch(/innerhalb von|zurückgelegt|E-Mail/)
+  })
+
   it('leaves a newer cart alone when the page is opened later', async () => {
     render(<ConfirmationClient orderNumber="ENU-1" />)
     await screen.findByRole('heading', { name: 'Wir warten auf deine Überweisung.' })
