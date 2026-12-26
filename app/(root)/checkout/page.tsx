@@ -139,6 +139,8 @@ export default function CheckoutPage() {
     setSummaryOpen(true)
   }, [orderPrice, rejectOffer])
 
+  // Only the final price: an older preview may be for another quantity.
+  const finalLines = orderPrice.kind === 'final' ? orderPrice.preview.items : []
   const displaySubtotal = preview?.subtotal ?? totalPrice
   const displayShippingTotal = preview?.shippingTotal ?? shippingCost
   const displayDiscount = preview?.discountAmount ?? 0
@@ -432,7 +434,7 @@ export default function CheckoutPage() {
             />
           </div>
           <p className="font-league-spartan text-xs text-enunas-black flex-shrink-0">
-            {formatEuro(item.price * item.quantity)}
+            {formatEuro(finalLines.find(l => String(l.listingId) === item.defaultListingId)?.lineTotal ?? item.price * item.quantity)}
           </p>
         </div>
       ))}

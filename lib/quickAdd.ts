@@ -3,6 +3,7 @@
 import { colourwayCoverImage } from './colourwayImage'
 import { isSizeUnavailable } from './sizeAvailability'
 import { generateSlug } from './product'
+import { listingPriceView } from './pricing'
 import { FetchError } from './api/fetcher'
 import { findLine } from './cart-logic'
 import type { ApiProduct, ApiListing } from '@/types/api'
@@ -66,7 +67,7 @@ export function buildCartLine(
     productId: String(p.id),
     name: p.name,
     brand: p.brandName,
-    price: p.price,
+    price: listingPriceView(listing).current,
     currency: p.currency ?? 'EUR',
     size,
     color: {
