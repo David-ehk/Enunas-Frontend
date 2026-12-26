@@ -50,3 +50,24 @@ describe('discountsApi.admin.create', () => {
     expect(result.active).toBe(false)
   })
 })
+
+describe('discountsApi.admin decisions', () => {
+  // ApproveDiscountDto: the version the admin has seen; the backend refuses an outdated one.
+  it('approves with the version that was seen', async () => {
+    const spy = vi.fn().mockResolvedValue(jsonResponse(created))
+    vi.stubGlobal('fetch', spy)
+    await discountsApi.admin.approve(3, 7)
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/admin/discounts/3/approve')
+    expect(spy.mock.calls[0][1].method).toBe('POST')
+    expect(spy.mock.calls[0][1].body).toBe('{"version":7}')
+  })
+
+  it('blocks without a body', async () => {
+    const spy = vi.fn().mockResolvedValue(jsonResponse(created))
+    vi.stubGlobal('fetch', spy)
+    await discountsApi.admin.block(3)
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/admin/discounts/3/block')
+    expect(spy.mock.calls[0][1].method).toBe('POST')
+    expect(spy.mock.calls[0][1].body).toBeUndefined()
+  })
+})
