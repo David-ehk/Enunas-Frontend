@@ -258,7 +258,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
                   : tax === 'EU' ? 'Rechnung netto (Reverse Charge) in lexoffice erstellt'
                   : 'Rechnung netto ohne deutsche USt in lexoffice erstellt'
               } />
-              {!negPayout && <CheckItem text="Auszahlungen der Marke im Tab „Auszahlungen“ geprüft" />}
+              {!negPayout && <CheckItem text="Auszahlungen der Marke im Tab „Auszahlungen“ kontrolliert" />}
               {negPayout && (
                 <div className="flex items-start gap-2.5 text-[12px] text-[#7A5C1E] px-3 py-2.5 rounded-lg bg-[#7A5C1E]/8 border border-[#7A5C1E]/25"
                   style={{ fontFamily: 'var(--font-league-spartan)' }}>
