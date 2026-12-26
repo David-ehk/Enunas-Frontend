@@ -164,19 +164,22 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
     return true
   })
 
-  async function act(id: string, action: 'approve' | 'reject' | 'suspend') {
+  /** Whether it worked. If not, the reason is in actionError. */
+  async function act(id: string, action: 'approve' | 'reject' | 'suspend'): Promise<boolean> {
     setActing(id)
     setActionError(null)
     try {
       await adminApi.brands[action](id)
       const nextStatus = action === 'approve' ? 'APPROVED' : action === 'reject' ? 'REJECTED' : 'SUSPENDED'
       patchBrand(id, { status: nextStatus as AdminBrand['status'] })
+      return true
     } catch (err) {
       const label = action === 'approve' ? 'Genehmigen' : action === 'reject' ? 'Ablehnen' : 'Sperren'
       const reason = err instanceof FetchError
         ? `${err.message} (${err.status})`
         : 'Unbekannter Fehler — bitte erneut versuchen.'
       setActionError(`${label} fehlgeschlagen: ${reason}`)
+      return false
     } finally { setActing(null) }
   }
 
@@ -353,7 +356,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                             </>
                           )}
                           {isBrandApproved(brand.status) && (
-                            <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => setConfirmSuspend(brand)}>
+                            <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => { setActionError(null); setConfirmSuspend(brand) }}>
                               Sperren
                             </ActionBtn>
                           )}
@@ -613,16 +616,17 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
         <ActionDialog
           eyebrow="Marke sperren"
           orderLabel={confirmSuspend.brandName}
+          error={actionError}
           submitLabel="Marke sperren"
           busyLabel="Wird gesperrt…"
           submitting={acting === confirmSuspend.id}
           submitColor="#7A5C1E"
-          onSubmit={() => act(confirmSuspend.id, 'suspend').then(() => setConfirmSuspend(null))}
+          onSubmit={() => act(confirmSuspend.id, 'suspend').then(worked => { if (worked) setConfirmSuspend(null) })}
           onClose={() => setConfirmSuspend(null)}
         >
           <p className="text-[14px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
-            Die Produkte der Marke sind danach nicht mehr im Shop, und es werden keine Auszahlungen für sie
-            erzeugt. Mit „Entsperren“ machst du das rückgängig.
+            Die Produkte der Marke sind danach nicht mehr im Shop, und es werden keine neuen Auszahlungen
+            für sie erzeugt. Schon erzeugte Auszahlungen bleiben offen: bitte im Tab „Auszahlungen“ prüfen. Mit „Entsperren“ machst du das rückgängig.
           </p>
         </ActionDialog>
       )}
