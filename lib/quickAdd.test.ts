@@ -77,6 +77,16 @@ describe('buildCartLine', () => {
     })
   })
 
+  it('takes the price of the chosen size, and its sale price, not that of the product', () => {
+    const priced = [
+      { id: '900', variantColor: 'Black', variantSize: 'M', price: 89 },
+      { id: '901', variantColor: 'White', variantSize: 'M', price: 120 },
+      { id: '902', variantColor: 'White', variantSize: 'L', price: 150, currentPrice: 110, originalPrice: 150 },
+    ] as ApiListing[]
+    expect(buildCartLine(product, 'White', 'M', priced)?.price).toBe(120)
+    expect(buildCartLine(product, 'White', 'L', priced)?.price).toBe(110)
+  })
+
   it('returns null without a matching listing', () => {
     expect(buildCartLine(product, 'White', 'L', listings)).toBeNull()
   })
@@ -121,6 +131,13 @@ describe('quickAdd', () => {
     const { result, addToCart } = run({ cartItems: [held] })
     await expect(result).resolves.toEqual({ status: 'atLimit' })
     expect(addToCart).not.toHaveBeenCalled()
+  })
+
+  it('does not count another colour that had this position when it was added', async () => {
+    const held = { id: 'a', productId: '7', size: 'M', color: { id: '0', name: 'White', hex: '#FFFFFF' }, defaultListingId: '901', quantity: 2 } as CartItem
+    const { result, addToCart } = run({ cartItems: [held] })
+    await expect(result).resolves.toEqual({ status: 'added' })
+    expect(addToCart).toHaveBeenCalledTimes(1)
   })
 })
 

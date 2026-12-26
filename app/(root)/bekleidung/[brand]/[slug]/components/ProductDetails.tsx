@@ -302,7 +302,7 @@ export default function ProductDetails({
       productId: String(product.id),
       name: product.name,
       brand: product.brandName,
-      price: livePrice,
+      price: listing ? listingPriceView(listing).current : livePrice,
       currency,
       size,
       color: selectedColor ? { id: selectedColor.id, name: selectedColor.name, hex: selectedColor.hex } : undefined,

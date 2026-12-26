@@ -75,7 +75,6 @@ export default function CheckoutPage() {
   const brandProfiles = useBrandProfiles(cartItems)
   const materials = useProductMaterials(cartItems.map((item) => item.productId))
 
-  const [email, setEmail] = useState(user?.email ?? '')
   const [addressSelection, setAddressSelection] = useState<AddressSelection | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -126,12 +125,6 @@ export default function CheckoutPage() {
   }, [itemCount, totalPrice])
 
   useEffect(() => {
-    // Prefill the email field from the signed-in user when it becomes available.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (user?.email) setEmail(user.email)
-  }, [user?.email])
-
-  useEffect(() => {
     if (orderPrice.kind !== 'final' || orderPrice.request.upsellOfferId == null || !orderPrice.preview.upsellError) return
     // The figures exclude the discount. Dropping the offer prices the order again without it.
     rejectOffer(orderPrice.preview.upsellError)
@@ -139,6 +132,8 @@ export default function CheckoutPage() {
     setSummaryOpen(true)
   }, [orderPrice, rejectOffer])
 
+  // Only the final price: an older preview may be for another quantity.
+  const finalLines = orderPrice.kind === 'final' ? orderPrice.preview.items : []
   const displaySubtotal = preview?.subtotal ?? totalPrice
   const displayShippingTotal = preview?.shippingTotal ?? shippingCost
   const displayDiscount = preview?.discountAmount ?? 0
@@ -183,13 +178,8 @@ export default function CheckoutPage() {
     dismissOfferError()
   }
 
-  // Fires on the submit buttons' own click, ahead of the browser's native constraint validation
-  // (Kontakt's e-mail field is genuinely `required` and must stay that way — see CheckoutAddressForm
-  // for why the address fields underneath deliberately are not). Without this, an unauthenticated
-  // guest who also hasn't typed an e-mail yet would get the browser's native "fill this field"
-  // tooltip on Kontakt instead of the sign-in modal — auth has to win first, regardless of what's
-  // filled in below it. Native validation (and, after that, the address check in handleSubmit)
-  // only gets a chance to run once this lets the click through.
+  // Fires on the submit buttons' own click, ahead of the form's submit: a guest gets the sign-in
+  // modal first, regardless of what is filled in.
   function handleSubmitClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (!isAuthenticated) {
       e.preventDefault()
@@ -333,9 +323,6 @@ export default function CheckoutPage() {
     })
   }
 
-  const inputClass =
-    'w-full border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm text-enunas-black bg-white focus:outline-none focus:border-enunas-purple transition-colors duration-200'
-
   // Not passed to the submit button's `disabled` attribute — a natively disabled button never
   // fires a click, so it couldn't scroll to the reason. The real gate (and the scroll-to-reason,
   // e.g. to the login) lives in handleSubmit above. The button always looks clickable, even while
@@ -432,7 +419,7 @@ export default function CheckoutPage() {
             />
           </div>
           <p className="font-league-spartan text-xs text-enunas-black flex-shrink-0">
-            {formatEuro(item.price * item.quantity)}
+            {formatEuro(finalLines.find(l => String(l.listingId) === item.defaultListingId)?.lineTotal ?? item.price * item.quantity)}
           </p>
         </div>
       ))}
@@ -636,22 +623,18 @@ export default function CheckoutPage() {
             {/* ── Left: form ──────────────────────────────── */}
             <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 flex flex-col gap-10">
 
-              {/* Contact */}
-              <section>
-                <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
-                  Kontakt
-                </h2>
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="E-Mail-Adresse"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                  className={inputClass}
-                />
-              </section>
+              {/* Contact: the backend writes to the account's address, so it is shown and not asked for. */}
+              {user?.email && (
+                <section>
+                  <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
+                    Kontakt
+                  </h2>
+                  <p className="font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
+                  <p className="font-league-spartan text-xs text-enunas-gray-medium mt-1">
+                    An diese Adresse senden wir deine Bestellbestätigung.
+                  </p>
+                </section>
+              )}
 
               {/* Shipping address */}
               <section ref={addressSectionRef}>

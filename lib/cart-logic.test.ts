@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cartItemCount, cartTotal, cartDedupKey, addItem, updateQty, removeItem } from './cart-logic'
+import { cartItemCount, cartTotal, cartDedupKey, addItem, mergeSameListing, updateQty, removeItem } from './cart-logic'
 import type { CartItem } from '@/app/context/CartContext'
 
 function line(overrides: Partial<CartItem> = {}): CartItem {
@@ -107,5 +107,44 @@ describe('stock limits', () => {
   it('clamps updateQty at available stock', () => {
     const one = addItem([], newItem({ stockQuantity: 2 }), () => 'X')
     expect(updateQty(one, one[0].id, 9)[0].quantity).toBe(2)
+  })
+})
+
+describe('which line an added item belongs to', () => {
+  const black = { id: '0', name: 'Black', hex: '#000' }
+  const white = { id: '0', name: 'White', hex: '#fff' }
+  const saved = line({ color: black, defaultListingId: '1' })
+
+  it('adds a second colour as its own line, also when it now has the position of the first', () => {
+    const result = addItem([saved], newItem({ color: white, defaultListingId: '2' }), () => 'X')
+    expect(result.map(i => [i.color?.name, i.defaultListingId, i.quantity])).toEqual([['Black', '1', 1], ['White', '2', 1]])
+  })
+
+  it('raises the same listing, whatever position or name its colour has now', () => {
+    for (const color of [{ ...black, id: '7' }, { ...black, name: 'Onyx' }]) {
+      const result = addItem([saved], newItem({ color, defaultListingId: '1' }), () => 'X')
+      expect(result.map(i => [i.id, i.quantity])).toEqual([['l1', 2]])
+    }
+  })
+
+  it('raises the line of the same colour and size when its listing was replaced, and buys the new one', () => {
+    const result = addItem([saved], newItem({ color: black, defaultListingId: '9', price: 25 }), () => 'X')
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({ id: 'l1', quantity: 2, defaultListingId: '9', price: 25 })
+  })
+
+  it('keeps the known listing when the added item has none', () => {
+    const result = addItem([saved], newItem({ color: black, price: 99 }), () => 'X')
+    expect(result).toEqual([{ ...saved, quantity: 2 }])
+  })
+})
+
+describe('mergeSameListing', () => {
+  it('joins the lines of one listing with all their pieces and leaves every other line as it was', () => {
+    const a = line({ id: 'a', defaultListingId: '1', quantity: 2 })
+    const other = line({ id: 'b', defaultListingId: '2', quantity: 3 })
+    const again = line({ id: 'c', defaultListingId: '1', quantity: 1 })
+    const old = [line({ id: 'd' }), line({ id: 'e' })] // saved without a listing
+    expect(mergeSameListing([a, other, again, ...old])).toEqual([{ ...a, quantity: 3 }, other, ...old])
   })
 })

@@ -187,6 +187,22 @@ describe('total at the order button', () => {
   })
 })
 
+describe('price of a line', () => {
+  it('is the price of the backend once the total is final, not the one saved in the cart', async () => {
+    api.preview.mockResolvedValue({
+      ...price(125), subtotal: 120, shippingTotal: 5,
+      items: [{ listingId: 5, productName: 'Mantel', quantity: 1, unitPrice: 120, lineTotal: 120 }],
+    })
+    render(<CheckoutPage />)
+    fireEvent.click(screen.getAllByRole('button', { name: /Bestellübersicht/ })[0])
+    expect(screen.getAllByText(euro('80,00')).length).toBeGreaterThan(0)
+    await priced()
+    expect(screen.queryByText(euro('80,00'))).toBeNull()
+    // Line and subtotal.
+    expect(screen.getAllByText(euro('120,00')).length).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('discount code', () => {
   const REFUSED = /Der Gutscheincode „WINTER“ wurde nicht angenommen\. Der Gesamtpreis ist ohne Rabatt\./
   const enterCode = (code: string) => {
@@ -246,6 +262,15 @@ describe('discount code', () => {
     buy()
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).toMatchObject({ discountCode: 'WINTER', items: [{ quantity: 1 }] })
+  })
+})
+
+describe('contact address', () => {
+  it('shows the address of the account, where the order mail goes, and lets nobody type another', async () => {
+    const page = render(<CheckoutPage />)
+    expect(screen.getByText('a@b.de')).toBeInTheDocument()
+    expect(page.container.querySelector('input[type="email"]')).toBeNull()
+    await priced()
   })
 })
 

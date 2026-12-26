@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react'
 import { trackAddToCart } from '@/lib/analyticsEvents'
-import { cartItemCount, cartTotal, addItem, updateQty, removeItem } from '@/lib/cart-logic'
+import { cartItemCount, cartTotal, addItem, mergeSameListing, updateQty, removeItem } from '@/lib/cart-logic'
 
 // Cart Item Type
 export interface CartItem {
@@ -68,7 +68,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         // Hydrate the cart from localStorage on mount (external state -> React).
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setCartItems(JSON.parse(saved))
+        setCartItems(mergeSameListing(JSON.parse(saved)))
       } catch (error) {
         console.error('Fehler beim Laden des Carts:', error)
       }
