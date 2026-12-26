@@ -10,7 +10,7 @@ import { NOT_AVAILABLE } from './loadable'
 import { ALERTS_NOT_LOADED, AlertTypeBadge, fmtDetectedAt } from './PaymentAlerts'
 import {
   PageHeader, SectionCard, EmptyState, Loader, TH, TD, TableRow,
-  KPIGrid, KPICell, StatusBadge, fmt,
+  KPIGrid, KPICell, StatusBadge, ActionDialog, fmt,
 } from './shared'
 import { Copy, Check, X, ChevronDown, ChevronUp, AlertTriangle, History, Info, RefreshCw, Banknote, Zap, CheckCircle, XCircle } from 'lucide-react'
 
@@ -532,6 +532,8 @@ export default function Settlements({
   const [payoutLoading, setPayoutLoading] = useState(false)
   const [payoutsFailed, setPayoutsFailed] = useState(false)
   const [payoutActing, setPayoutActing]   = useState<string | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<AdminPayout | null>(null)
+  const [cancelError, setCancelError] = useState<string | null>(null)
   const [generating, setGenerating]       = useState(false)
   const [payingId, setPayingId]           = useState<string | null>(null)
   const [payRef, setPayRef]               = useState('')
@@ -644,14 +646,21 @@ export default function Settlements({
     } finally { setPayoutActing(null) }
   }
 
+  function openCancelPayout(payout: AdminPayout | null) {
+    setCancelTarget(payout)
+    setCancelError(null)
+  }
+
   async function cancelPayout(id: string) {
     setPayoutActing(id)
+    setCancelError(null)
     try {
       await adminApi.payouts.cancel(id)
       setPayouts(prev => prev.map(p => p.id === id ? { ...p, status: 'CANCELLED' } : p))
+      setCancelTarget(null)
       showToast('Payout storniert.', 'warn')
     } catch {
-      showToast('Stornieren fehlgeschlagen.', 'error')
+      setCancelError('Stornieren fehlgeschlagen. Bitte die Ansicht neu laden und den Status der Auszahlung prüfen.')
     } finally { setPayoutActing(null) }
   }
 
@@ -1122,9 +1131,10 @@ export default function Settlements({
                                 )}
                                 {(p.status === 'PENDING' || p.status === 'APPROVED') && (
                                   <button
-                                    onClick={() => cancelPayout(p.id)}
+                                    onClick={() => openCancelPayout(p)}
                                     disabled={payoutActing === p.id}
                                     title="Payout stornieren"
+                                    aria-label={`Auszahlung an ${payoutBrandName(p)} über ${fmtEurDe(p.amount)} stornieren`}
                                     className="inline-flex items-center h-7 px-2 rounded-lg text-[12px] border border-[#8B1E3F]/25 text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white hover:border-[#8B1E3F] transition-all duration-200 disabled:opacity-40">
                                     <XCircle className="w-3 h-3" />
                                   </button>
@@ -1315,6 +1325,27 @@ export default function Settlements({
       {confirmRow && (
         <ConfirmDialog row={confirmRow} period={period}
           onConfirm={handleMarkSettled} onCancel={() => setConfirmRow(null)} submitting={submitting} />
+      )}
+
+      {cancelTarget && (
+        <ActionDialog
+          eyebrow="Auszahlung stornieren"
+          orderLabel={`${payoutBrandName(cancelTarget)} · ${fmtEurDe(cancelTarget.amount)}`}
+          warning={cancelTarget.status === 'APPROVED'
+            ? 'Schon überwiesen? Dann nicht stornieren, sondern als bezahlt markieren. Sonst wird der Betrag später noch einmal ausgezahlt.'
+            : undefined}
+          error={cancelError}
+          submitLabel="Stornieren"
+          busyLabel="Wird storniert…"
+          submitting={payoutActing === cancelTarget.id}
+          submitColor="#8B1E3F"
+          onSubmit={() => cancelPayout(cancelTarget.id)}
+          onClose={() => openCancelPayout(null)}
+        >
+          <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            Der Betrag bleibt im Guthaben der Marke und kann später neu ausgezahlt werden.
+          </p>
+        </ActionDialog>
       )}
     </div>
   )

@@ -12,6 +12,7 @@ const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
 /** Items, shipping and total of one brand return, exactly as the backend will (or did) refund them. */
 export function RefundPreviewBreakdown({ preview, total }: { preview: RefundPreview; total?: number }) {
+  const failed = preview.refundState === 'FAILED'
   return (
     <div className="space-y-2 text-[13px]" style={{ ...FONT, color: '#2D2D2D' }}>
       <ul className="space-y-1.5">
@@ -35,8 +36,8 @@ export function RefundPreviewBreakdown({ preview, total }: { preview: RefundPrev
           <span className="tabular-nums">{fmtEur(preview.postageAmount)}</span>
         </div>
       )}
-      <div className="flex justify-between font-medium" style={{ color: '#0A0A0A' }}>
-        <span>{preview.stored ? 'Erstattet / freigegeben' : 'Wird erstattet'}</span>
+      <div className="flex justify-between font-medium" style={{ color: failed ? '#8B1E3F' : '#0A0A0A' }}>
+        <span>{failed ? 'Fehlgeschlagen, noch nicht erstattet' : preview.stored ? 'Erstattet / freigegeben' : 'Wird erstattet'}</span>
         <span className="tabular-nums">{fmtEur(total ?? preview.total)}</span>
       </div>
     </div>

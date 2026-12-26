@@ -1,4 +1,4 @@
-import { it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Orders from './Orders'
 import { adminApi, FetchError } from '@/lib/api'
@@ -85,4 +85,79 @@ it('lists every order under one status tab, also a partly shipped one and a retu
   expect(listed()).toEqual(['EN-1', 'EN-4'])
   fireEvent.click(screen.getByRole('button', { name: 'Rückgabe' }))
   expect(listed()).toEqual(['EN-2', 'EN-3', 'EN-5'])
+})
+
+describe('changing the status by hand', () => {
+  const show = async (...statuses: string[]) => {
+    vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue(statuses.map((status, i) => (
+      { id: i + 1, orderNumber: `EN-${i + 1}`, status, total: 10, createdAt: '2026-12-20T10:00:00', items: [] }
+    )) as unknown as ApiOrder[])
+    render(<Orders customers={[]} />)
+    await screen.findByText('EN-1')
+  }
+  const toggle = (orderNumber: string) => fireEvent.click(within(screen.getByText(orderNumber).closest('tr')!).getByRole('button'))
+  const picker = () => screen.getByDisplayValue<HTMLSelectElement>('Status ändern…')
+  const choose = (status: string) => {
+    fireEvent.change(picker(), { target: { value: status } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+  }
+  const offered = () => [...picker().options].map(o => o.value)
+
+  it('does not offer PAID while the customer has not paid', async () => {
+    await show('PENDING', 'SHIPPING_PROBLEM')
+    toggle('EN-1')
+    expect(offered()).not.toContain('PAID')
+    toggle('EN-2')
+    expect(offered()).toContain('PAID')
+  })
+
+  it('forgets the chosen status when another order is opened', async () => {
+    await show('PAID', 'PAID')
+    toggle('EN-1')
+    fireEvent.change(picker(), { target: { value: 'SHIPPED' } })
+    toggle('EN-2')
+    expect(picker().value).toBe('')
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull()
+  })
+
+  it.each([
+    ['PAID', 'SHIPPED', /Alle Marken.*als versandt markiert.*E-Mail/],
+    ['SHIPPED', 'DELIVERED', /Widerrufsfrist von 14 Tagen/],
+  ])('asks before %s becomes %s and says what happens', async (from, to, consequence) => {
+    const update = vi.spyOn(adminApi.orders, 'updateStatus').mockResolvedValue({ id: 1, status: to } as unknown as ApiOrder)
+    await show(from)
+    toggle('EN-1')
+    choose(to)
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.getByText(consequence)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Status ändern' }))
+    await vi.waitFor(() => expect(screen.queryByText(consequence)).toBeNull())
+    expect(update.mock.calls).toEqual([[1, to]])
+  })
+
+  it('shows in the question why the change was refused', async () => {
+    vi.spyOn(adminApi.orders, 'updateStatus').mockRejectedValue(new FetchError(409, 'Invalid status transition: CANCELLED → SHIPPED'))
+    await show('PAID')
+    toggle('EN-1')
+    choose('SHIPPED')
+    fireEvent.click(screen.getByRole('button', { name: 'Status ändern' }))
+    expect(await screen.findByText('Nicht möglich: Der Status kann nicht von „Storniert“ auf „Versandt“ geändert werden.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Status ändern' })).toBeTruthy()
+  })
+
+  it('shows beside the order why a change without a question was refused', async () => {
+    vi.spyOn(adminApi.orders, 'updateStatus').mockRejectedValue(new FetchError(403, 'Dafür fehlt dir die Berechtigung.'))
+    await show('PAID')
+    toggle('EN-1')
+    choose('MANUAL_REVIEW')
+    expect(await screen.findByText('Dafür fehlt dir die Berechtigung.')).toBeTruthy()
+  })
+
+  it('does not claim that nothing changed when the server gave no clear answer', async () => {
+    vi.spyOn(adminApi.orders, 'updateStatus').mockRejectedValue(new TypeError('Failed to fetch'))
+    await show('PAID')
+    toggle('EN-1')
+    choose('MANUAL_REVIEW')
+    expect(await screen.findByText(/^Keine klare Antwort vom Server.*neu laden/)).toBeTruthy()
+  })
 })

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason, OrderStatus } from '@/types/api'
-import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur } from './shared'
+import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur, statusLabel } from './shared'
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
@@ -39,6 +39,22 @@ const SHARED_TAB: Record<string, Filter | undefined> = {
   RETURN_APPROVED: 'RETURN_REQUESTED',
   RETURN_RECEIVED: 'RETURN_REQUESTED',
 } satisfies Record<Exclude<OrderStatus, Filter>, Filter>
+
+// These two go to the customer or start a legal period, and neither can be taken back.
+const STATUS_CONSEQUENCE: Record<string, string | undefined> = {
+  SHIPPED: 'Alle Marken dieser Bestellung werden als versandt markiert. Für jede Marke, die noch nicht versandt hatte, bekommt der Kunde jetzt eine E-Mail zum Versand. Das lässt sich nicht zurücknehmen.',
+  DELIVERED: 'Die Bestellung gilt ab jetzt als geliefert. Damit beginnt für den Kunden die Widerrufsfrist von 14 Tagen. Das lässt sich nicht zurücknehmen.',
+} satisfies Partial<Record<OrderStatus, string>>
+
+function statusChangeError(err: unknown): string {
+  if (!(err instanceof FetchError) || err.status >= 500) {
+    return 'Keine klare Antwort vom Server. Bitte die Seite neu laden und den Status prüfen.'
+  }
+  const refused = /^Invalid status transition: (\w+) → (\w+)$/.exec(err.message)
+  return refused
+    ? `Nicht möglich: Der Status kann nicht von „${statusLabel(refused[1])}“ auf „${statusLabel(refused[2])}“ geändert werden.`
+    : err.message
+}
 
 function ActionBtn({
   onClick, disabled, variant, children,
@@ -329,6 +345,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
   const [expanded, setExpanded] = useState<string | null>(null)
   const [acting, setActing]     = useState<string | null>(null)
   const [statusInput, setStatusInput] = useState('')
+  const [statusConfirm, setStatusConfirm] = useState<{ order: ApiOrder; status: string } | null>(null)
+  const [statusError, setStatusError] = useState<{ orderId: string; message: string } | null>(null)
   const [amountFilter, setAmountFilter] = useState<string>('all')
   const [sortBy, setSortBy]             = useState<string>('newest')
   const [cancelOrderData, setCancelOrderData] = useState<{ order: ApiOrder; showDialog: boolean } | null>(null)
@@ -368,10 +386,14 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
 
   async function changeStatus(orderId: string, status: string) {
     setActing(orderId)
+    setStatusError(null)
     try {
       const updated = await adminApi.orders.updateStatus(orderId, status)
       setOrders(prev => prev.map(o => o.id === orderId ? mergeOrderUpdate(o, updated) : o))
-    } catch { /* silent */ } finally { setActing(null); setStatusInput('') }
+      setStatusConfirm(null)
+    } catch (err) {
+      setStatusError({ orderId, message: statusChangeError(err) })
+    } finally { setActing(null); setStatusInput('') }
   }
 
   function openCancelDialog(order: ApiOrder) {
@@ -474,7 +496,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     </TD>
                     <TD>
                       <button
-                        onClick={() => { setExpanded(expanded === order.id ? null : order.id); setSelectedItemIds([]) }}
+                        onClick={() => { setExpanded(expanded === order.id ? null : order.id); setSelectedItemIds([]); setStatusInput('') }}
                         className="p-1.5 rounded-lg hover:bg-[#F5F5F0] text-[#6B6B6B] hover:text-[#6B6B6B] transition-all duration-200"
                       >
                         {expanded === order.id
@@ -612,14 +634,21 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                           >
                             <option value="">Status ändern…</option>
                             {/* Nur Backend-OrderStatus-Werte; Stornieren/Refund laufen über die dedizierten Aktionen */}
-                            {['PENDING','PAID','SHIPPED','DELIVERED','SHIPPING_PROBLEM','AWAITING_ADMIN','MANUAL_REVIEW'].map(s => (
+                            {['PENDING','PAID','SHIPPED','DELIVERED','SHIPPING_PROBLEM','AWAITING_ADMIN','MANUAL_REVIEW']
+                              // PAID would credit the brand although no money came in.
+                              .filter(s => !(s === 'PAID' && order.status === 'PENDING'))
+                              .map(s => (
                               <option key={s} value={s}>{s}</option>
                             ))}
                           </select>
                           {statusInput && (
                             <button
                               disabled={acting === order.id}
-                              onClick={() => changeStatus(order.id, statusInput)}
+                              onClick={() => {
+                                setStatusError(null)
+                                if (STATUS_CONSEQUENCE[statusInput]) setStatusConfirm({ order, status: statusInput })
+                                else changeStatus(order.id, statusInput)
+                              }}
                               className="inline-flex items-center h-7 px-3 rounded-lg text-[12px] font-medium text-white transition-all duration-200 disabled:opacity-40"
                               style={{ fontFamily: 'var(--font-league-spartan)', background: '#370E4D' }}
                             >
@@ -636,6 +665,9 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                           {/* Retouren-Aktionen gehören zur einzelnen Retoure (pro Marke),
                               nicht zur Bestellung — siehe Retouren-Screen. */}
                         </div>
+                        {statusError?.orderId === order.id && !statusConfirm && (
+                          <p role="alert" className="text-[12px] text-[#8B1E3F] mt-2" style={{ fontFamily: 'var(--font-league-spartan)' }}>{statusError.message}</p>
+                        )}
 
                         {(order.returns?.length ?? 0) > 0 && (
                           <div className="mt-3 pt-3 border-t border-[#E8E8E8]">
@@ -668,6 +700,24 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
           </table>
         )}
       </SectionCard>
+
+      {statusConfirm && (
+        <ActionDialog
+          eyebrow={`Status ändern auf „${statusLabel(statusConfirm.status)}“`}
+          orderLabel={statusConfirm.order.orderNumber ?? `#${String(statusConfirm.order.id).slice(0, 8).toUpperCase()}`}
+          error={statusError?.orderId === statusConfirm.order.id ? statusError.message : null}
+          submitLabel="Status ändern"
+          busyLabel="Wird geändert…"
+          submitting={acting === statusConfirm.order.id}
+          submitColor="#370E4D"
+          onSubmit={() => changeStatus(statusConfirm.order.id, statusConfirm.status)}
+          onClose={() => { setStatusConfirm(null); setStatusError(null) }}
+        >
+          <p className="text-[13px] text-[#2D2D2D]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+            {STATUS_CONSEQUENCE[statusConfirm.status]}
+          </p>
+        </ActionDialog>
+      )}
 
       {cancelOrderData?.showDialog && cancelOrderData.order && (
         <CancelModal
