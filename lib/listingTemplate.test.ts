@@ -22,6 +22,11 @@ describe('listingTemplateFor', () => {
     expect(t?.price).toBe(10)
   })
 
+  // Enunas ships only within Germany, so no new price is created for another region.
+  it('gives a new variant a price for DE even when the source is for another region', () => {
+    expect(listingTemplateFor({ color: 'BLACK' }, variants, [listing(1, { region: 'EU' })])?.region).toBe('DE')
+  })
+
   it('returns null without listings', () => {
     expect(listingTemplateFor({ color: 'BLACK' }, variants, [])).toBeNull()
   })

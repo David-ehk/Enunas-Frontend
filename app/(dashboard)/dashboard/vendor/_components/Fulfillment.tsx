@@ -307,7 +307,7 @@ function ProblemModal({
 }: {
   order: ApiOrder
   onClose: () => void
-  onReported: () => void
+  onReported: (updated: ApiOrder) => void
 }) {
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting]   = useState(false)
@@ -319,8 +319,7 @@ function ProblemModal({
     if (!description.trim()) { setErr('Beschreibung ist erforderlich.'); return }
     setSubmitting(true); setErr(null)
     try {
-      await brandApi.orders.problem(order.id, description.trim())
-      onReported()
+      onReported(await brandApi.orders.problem(order.id, description.trim()))
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Problem konnte nicht gemeldet werden.'
       setErr(msg)
@@ -444,6 +443,11 @@ function OrderRow({
         <TD className="max-md:order-3 max-md:pt-0">
           <StatusBadge status={status} />
           {rowBadge && <div className="mt-1"><WithdrawnBadge label={rowBadge} /></div>}
+          {mine?.status === 'PROBLEM' && isReadyToShip(order, brandId) && (
+            <p className="mt-1 text-[12px] text-[#7A5C1E]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+              Problem gemeldet. Du kannst trotzdem versenden.
+            </p>
+          )}
         </TD>
         <TD className="max-md:order-3 max-md:pt-0">
           <div className="flex items-center gap-1">
@@ -669,11 +673,6 @@ export default function Fulfillment({ initialSearch = '' }: { initialSearch?: st
     showToast(message)
   }
 
-  function handleProblemReported() {
-    closeDialog()
-    showToast('Problem wurde gemeldet. Unser Team kümmert sich darum.')
-  }
-
   const q = search.toLowerCase()
   // A complete order number means that order: EN-10 is not a search for EN-100.
   const exact = orders.filter(o => (o.orderNumber ?? String(o.id)).toLowerCase() === q)
@@ -815,7 +814,7 @@ export default function Fulfillment({ initialSearch = '' }: { initialSearch?: st
           key={dialog.order.id}
           order={dialog.order}
           onClose={closeDialog}
-          onReported={handleProblemReported}
+          onReported={updated => handleUpdated(updated, 'Problem wurde gemeldet. Unser Team kümmert sich darum.')}
         />
       )}
 

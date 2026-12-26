@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { brandApi } from '@/lib/api/modules/brandApi'
+import { FetchError } from '@/lib/api'
+import { variantDeleteErrorMessage } from '@/lib/api/errorCopy'
 import type { AdminApiProduct, AdminApiVariant } from '@/types/api'
 import { batchAddMessage } from '@/lib/listingTemplate'
 import { addVariants } from '@/lib/variantCreation'
@@ -29,6 +31,7 @@ export default function VariantsPanel({
   const [adding, setAdding]         = useState(false)
   const [saving, setSaving]         = useState<string | null>(null)
   const [err, setErr]               = useState<string | null>(null)
+  const [deleteErr, setDeleteErr]   = useState<{ variantId: string; message: string } | null>(null)
   // Stock each variant had before it was marked sold out, so "Wieder verfügbar" can put it back.
   const stockBeforeSoldOut = useRef<Record<string, number>>({})
   const [sellingOutAll, setSellingOutAll] = useState(false)
@@ -85,10 +88,14 @@ export default function VariantsPanel({
   }
 
   async function removeVariant(variantId: string) {
+    setDeleteErr(null)
     try {
       await brandApi.variants.delete(product.id, variantId)
       setVariants(prev => prev.filter(v => v.id !== variantId))
-    } catch { /* silent */ }
+    } catch (e) {
+      const answer = e instanceof FetchError ? e : undefined
+      setDeleteErr({ variantId, message: variantDeleteErrorMessage(answer?.status, answer?.serverMessage) })
+    }
   }
 
   const totalStock = variants.reduce((s, v) => s + (v.stockQuantity ?? 0), 0)
@@ -132,7 +139,7 @@ export default function VariantsPanel({
           <div className="p-5 space-y-3">
             {variants.length === 0 && <EmptyState message="Noch keine Varianten hinzugefügt." />}
             {variants.map(v => (
-              <div key={v.id} className="flex items-center gap-3 p-3 bg-[#FAFAF8] rounded-none border border-[#E8E8E8]">
+              <div key={v.id} className="flex flex-wrap items-center gap-3 p-3 bg-[#FAFAF8] rounded-none border border-[#E8E8E8]">
                 <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3 text-[13px]">
                   <div>
                     <p className="text-[12px] uppercase tracking-[0.1em] text-[#6B6B6B] mb-0.5" style={{ fontFamily: 'var(--font-league-spartan)' }}>Farbe</p>
@@ -188,10 +195,14 @@ export default function VariantsPanel({
                 )}
                 <button
                   onClick={() => removeVariant(v.id)}
+                  aria-label="Variante löschen"
                   className="w-7 h-7 rounded-none flex items-center justify-center text-[#767676] hover:text-[#8B1E3F] hover:bg-[#8B1E3F]/6 transition-all duration-150 shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
+                {deleteErr?.variantId === v.id && (
+                  <p role="alert" className="w-full text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{deleteErr.message}</p>
+                )}
               </div>
             ))}
 

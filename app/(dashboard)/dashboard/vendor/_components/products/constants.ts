@@ -124,8 +124,8 @@ export const EMPTY_WIZARD: WizardData = {
 // The Look step is optional — it can be skipped straight through to the review.
 export type WizardStep = 1 | 2 | 3 | 4 | 5
 
-// ─── Listings / pricing (price per region) ─────────────────────────────────────
-// Shared by ListingsSection (existing products) and CreateWizard's own price step.
+// ─── Listings / pricing ────────────────────────────────────────────────────────
+// Labels only: older listings can carry another region. New prices are always for NEW_LISTING_REGION.
 export const LISTING_REGIONS = [
   { id: 'DE', label: 'Deutschland' },
   { id: 'EU', label: 'Europa' },

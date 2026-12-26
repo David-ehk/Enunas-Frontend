@@ -146,11 +146,15 @@ export function brandOrderStatus(order: ApiOrder, brandId: string | number | nul
  * Whether this brand may still dispatch its parcel for the order ("Versenden"). The brand's own
  * shipment row alone is not enough: the backend leaves it at AWAITING_SHIPMENT when the order is
  * cancelled or refunded, so the order-level state has to agree too.
+ *
+ * A reported problem does not block shipping. For such a parcel the backend sends the brand
+ * SHIPPING_PROBLEM in place of PAID or PARTIALLY_SHIPPED.
  */
 export function brandCanShip(order: ApiOrder, brandId: string | number | null): boolean {
-  if (brandOrderStatus(order, brandId) !== 'PAID') return false
   if (allItemsCancelled(order.items)) return false
   const mine = ownShipment(order, brandId)
+  if (mine?.status === 'PROBLEM') return ['SHIPPING_PROBLEM', 'PAID', 'PARTIALLY_SHIPPED'].includes(order.status)
+  if (brandOrderStatus(order, brandId) !== 'PAID') return false
   return mine ? mine.status === 'AWAITING_SHIPMENT' : true
 }
 

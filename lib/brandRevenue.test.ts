@@ -211,9 +211,16 @@ describe('brandCanShip — the "Versenden" gate', () => {
     expect(brandCanShip(withShipments('PENDING', [awaiting]), 5)).toBe(false)
   })
 
-  it('does not offer shipping while the brand has a reported shipping problem', () => {
-    expect(brandCanShip(withShipments('PAID', [{ ...awaiting, status: 'PROBLEM' }]), 5)).toBe(false)
+  // A solved problem ("Adresse unklar") must not leave the paid order without a way to ship it.
+  // The backend answers SHIPPING_PROBLEM to the brand for a paid order whose parcel has a problem.
+  it.each(['SHIPPING_PROBLEM', 'PAID', 'PARTIALLY_SHIPPED'])('still offers shipping after a reported problem (%s)', status => {
+    expect(brandCanShip(withShipments(status, [{ ...awaiting, status: 'PROBLEM' }]), 5)).toBe(true)
   })
+
+  it.each(['CANCELLED', 'REFUNDED', 'PENDING', 'DELIVERED', 'RETURN_REQUESTED', 'AWAITING_ADMIN', 'MANUAL_REVIEW'])(
+    'a reported problem does not make a %s order shippable', status => {
+      expect(brandCanShip(withShipments(status, [{ ...awaiting, status: 'PROBLEM' }]), 5)).toBe(false)
+    })
 
   it('falls back to the order status for legacy orders without per-brand shipments', () => {
     expect(brandCanShip(withShipments('PAID', []), 5)).toBe(true)

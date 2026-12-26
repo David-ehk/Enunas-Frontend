@@ -5,7 +5,11 @@ import { brandApi } from '@/lib/api/modules/brandApi'
 import { sizeChartApi } from '@/lib/api/modules/sizeChartApi'
 import type { AdminApiProduct, ApiBrandPartner, ApiListing } from '@/types/api'
 
-vi.mock('./LookPicker', () => ({ LookPicker: () => null, toggleLookSelection: () => [] }))
+vi.mock('./LookPicker', () => ({
+  LookPicker: ({ onEnabledChange }: { onEnabledChange: (on: boolean) => void }) =>
+    <button onClick={() => onEnabledChange(true)}>Look anhaken</button>,
+  toggleLookSelection: () => [],
+}))
 
 beforeEach(() => {
   vi.spyOn(brandApi, 'getMe').mockResolvedValue({} as ApiBrandPartner)
@@ -49,6 +53,20 @@ describe('price step', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('p1', expect.objectContaining({ price: 1299, discountPrice: 1099 })))
   })
 
+  it('offers only Deutschland and creates the price for it', async () => {
+    vi.spyOn(brandApi.products, 'create').mockResolvedValue({ id: 'p1', variants: [{ id: 7 }] } as unknown as AdminApiProduct)
+    const create = vi.spyOn(brandApi.listings, 'create').mockResolvedValue({} as ApiListing)
+    toPrice()
+    expect(screen.getByText('Deutschland')).toBeInTheDocument()
+    expect(screen.queryByText('Europa')).toBeNull()
+    expect(screen.queryByText(/Weitere Regionen/)).toBeNull()
+    type('89,95', '50')
+    fireEvent.click(screen.getByText('Weiter: Look →'))
+    fireEvent.click(screen.getByText('Überspringen'))
+    fireEvent.click(screen.getByText('Produkt erstellen'))
+    await waitFor(() => expect(create).toHaveBeenCalledWith('p1', expect.objectContaining({ region: 'DE' })))
+  })
+
   it('stops at an ambiguous price', () => {
     toPrice()
     type('89,95', '1,299')
@@ -66,4 +84,18 @@ describe('variants step', () => {
     fireEvent.click(screen.getByText('Weiter: Preis →'))
     expect(screen.getByText('Der Bestand muss eine ganze Zahl ab 0 sein.')).toBeInTheDocument()
   })
+})
+
+// The backend refuses an enabled look without products; the review already says "Übersprungen".
+it('creates the product without a look when it was ticked but nothing was chosen', async () => {
+  const create = vi.spyOn(brandApi.products, 'create').mockResolvedValue({ id: 'p1', variants: [] } as unknown as AdminApiProduct)
+  toPrice()
+  type('89,95', '50')
+  fireEvent.click(screen.getByText('Weiter: Look →'))
+  fireEvent.click(screen.getByText('Look anhaken'))
+  fireEvent.click(screen.getByText('Weiter →'))
+  expect(screen.getByText(/^Übersprungen/)).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Produkt erstellen'))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(
+    expect.objectContaining({ completeTheLookEnabled: false, completeTheLookProductIds: [] })))
 })

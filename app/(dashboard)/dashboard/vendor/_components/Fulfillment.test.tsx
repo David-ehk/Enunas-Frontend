@@ -319,3 +319,39 @@ describe('opened from a task on the overview', () => {
     expect(screen.queryByText('EN-100')).toBeNull()
   })
 })
+
+describe('an order with a reported shipping problem', () => {
+  const problem = { status: 'SHIPPING_PROBLEM', shipments: [{ brandId: 7, status: 'PROBLEM' }] }
+  const note = /^Problem gemeldet\./
+
+  it('stays in "Versandbereit" and its counter, says so and can be shipped', async () => {
+    const { posts } = backend([item('1', 'Mantel')], undefined, problem)
+    render(<Fulfillment />)
+    expect(await screen.findByText('1 Bestellung wartet auf Versand')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /wartet auf Versand/ }))
+    expect(screen.getByText('EN-9')).toBeTruthy()
+    expect(screen.getByText(note)).toBeTruthy()
+    fireEvent.click(button('Versenden'))
+    shipWithTracking()
+    await screen.findByText('Versand erfolgreich bestätigt!')
+    expect(posts()[0][0]).toContain('/brand/orders/9/ship')
+  })
+
+  it('shows the note right after the report, without a reload', async () => {
+    const { loads } = backend([item('1', 'Mantel')], () => json(order([item('1', 'Mantel')], problem)))
+    render(<Fulfillment />)
+    await screen.findByText('EN-9')
+    expect(screen.queryByText(note)).toBeNull()
+    await reportProblem()
+    expect(await screen.findByText(note)).toBeTruthy()
+    expect(loads()).toHaveLength(1)
+  })
+
+  it('has no note and no "Versenden" once it was cancelled', async () => {
+    backend([item('1', 'Mantel')], undefined, { ...problem, status: 'CANCELLED' })
+    render(<Fulfillment />)
+    await screen.findByText('EN-9')
+    expect(screen.queryByText(note)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Versenden' })).toBeNull()
+  })
+})
