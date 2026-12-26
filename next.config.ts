@@ -59,23 +59,21 @@ const nextConfig: NextConfig = {
     // instead of the 4-hour default: every expiry costs a new transformation and cache write.
     minimumCacheTTL: 2678400,
     remotePatterns: [
-      // ── Production product images (AWS S3 / CloudFront) — the host that actually
-      //    matters; this is where real listing images live per CLAUDE.md. ──
-      { protocol: "https", hostname: "**.amazonaws.com" },
-      { protocol: "https", hostname: "**.cloudfront.net" },
+      // Only exact hosts: a wildcard lets strangers run their pictures through our image optimiser.
+      // ── Our S3 buckets (the S3_BUCKET_* names in the backend's deploy.yml). A CDN in front of
+      //    them (MEDIA_CDN_BASE_URL) has to be added here too. ──
+      { protocol: "https", hostname: "enunas-clothing-images-926583575598-eu-central-1-an.s3.eu-central-1.amazonaws.com" },
+      { protocol: "https", hostname: "enunas-brand-previews-926583575598-eu-central-1-an.s3.eu-central-1.amazonaws.com" },
+      { protocol: "https", hostname: "enunas-article-images.s3.eu-central-1.amazonaws.com" },
 
       // ── Hosts used in real catalogue/marketing copy ──
-      { protocol: "https", hostname: "i.imgur.com" },
+      { protocol: "https", hostname: "i.imgur.com", pathname: "/VNHRUgU.jpeg" },
       { protocol: "https", hostname: "cdn.rickowens.eu" },
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "eu.manieredevoir.com" },
       { protocol: "https", hostname: "www.manieredevoir.com" },
       { protocol: "https", hostname: "www.viviennewestwood.com" },
-      { protocol: "https", hostname: "**.ufs.sh" },
-
-      // ── Demo/mock-data only (designer CDNs). Remove once mock data is gone. ──
-      { protocol: "https", hostname: "amq-mcq.dam.kering.com" },
-      { protocol: "https", hostname: "diorama.dam-broadcast.com" },
+      { protocol: "https", hostname: "5btl2wh3w0.ufs.sh" },
     ],
   },
 };
