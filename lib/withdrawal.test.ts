@@ -56,7 +56,7 @@ describe('withdrawalErrorMessage', () => {
   })
   it('409 unpaid', () => {
     expect(withdrawalErrorMessage(new FetchError(409, 'x', 'Diese Bestellung ist noch nicht bezahlt.')))
-      .toBe('Die Bestellung ist noch nicht bezahlt.')
+      .toBe('Die Bestellung ist noch nicht bezahlt. Möchtest du sie trotzdem widerrufen, schreib uns an info@enunas.com. Das genügt.')
   })
   it('409 for any other reason does not claim that the order is unpaid', () => {
     expect(withdrawalErrorMessage(new FetchError(409, 'x', 'Return RET-1 for Acme is already being processed')))
