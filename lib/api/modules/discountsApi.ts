@@ -5,52 +5,53 @@ import type {
   UpdateDiscountRequest,
 } from '@/types/api'
 
-export const discountsApi = {
-  admin: {
+// Both audiences use the same three requests. No DELETE endpoint in the backend:
+// codes are deactivated, not deleted.
+function discountsAt(path: '/admin/discounts' | '/brand/discounts') {
+  async function update(id: number, dto: UpdateDiscountRequest): Promise<DiscountResponse> {
+    return fetcher<DiscountResponse>(`${path}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(dto),
+    })
+  }
+  return {
     async list(): Promise<DiscountResponse[]> {
-      return fetcher<DiscountResponse[]>('/admin/discounts')
+      return fetcher<DiscountResponse[]>(path)
     },
-    async create(dto: CreateDiscountRequest): Promise<DiscountResponse> {
-      return fetcher<DiscountResponse>('/admin/discounts', {
-        method: 'POST',
-        body: JSON.stringify(dto),
-      })
-    },
-    async update(id: number, dto: UpdateDiscountRequest): Promise<DiscountResponse> {
-      return fetcher<DiscountResponse>(`/admin/discounts/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(dto),
-      })
-    },
-    async deactivate(id: number): Promise<DiscountResponse> {
-      return fetcher<DiscountResponse>(`/admin/discounts/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ active: false }),
-      })
-    },
-    // No DELETE endpoint in the backend (only POST/GET/PUT) — codes are deactivated, not deleted.
-  },
-
-  brand: {
-    async list(): Promise<DiscountResponse[]> {
-      return fetcher<DiscountResponse[]>('/brand/discounts')
-    },
-    // The brand create DTO has no `active` field and rejects the request if it is sent
+    // The create DTO has no `active` field and rejects the request if it is sent
     // (400 "Unknown field: active"); codes start active, so an inactive one is switched off
     // right after creation through the update endpoint, which does accept it.
     async create(dto: CreateDiscountRequest): Promise<DiscountResponse> {
       const { active, ...body } = dto
-      const created = await fetcher<DiscountResponse>('/brand/discounts', {
+      const created = await fetcher<DiscountResponse>(path, {
         method: 'POST',
         body: JSON.stringify(body),
       })
-      return active === false ? discountsApi.brand.update(created.id, { active: false }) : created
+      return active === false ? update(created.id, { active: false }) : created
     },
-    async update(id: number, dto: UpdateDiscountRequest): Promise<DiscountResponse> {
-      return fetcher<DiscountResponse>(`/brand/discounts/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(dto),
+    update,
+  }
+}
+
+export const discountsApi = {
+  admin: {
+    ...discountsAt('/admin/discounts'),
+    /** `version` is the one the admin has seen: the backend refuses (409) when the brand changed the code since. */
+    async approve(id: number, version: number): Promise<DiscountResponse> {
+      return fetcher<DiscountResponse>(`/admin/discounts/${id}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ version }),
       })
     },
+    async reject(id: number, version: number, reason: string): Promise<DiscountResponse> {
+      return fetcher<DiscountResponse>(`/admin/discounts/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ version, reason }),
+      })
+    },
+    async block(id: number): Promise<DiscountResponse> {
+      return fetcher<DiscountResponse>(`/admin/discounts/${id}/block`, { method: 'POST' })
+    },
   },
+  brand: discountsAt('/brand/discounts'),
 }
