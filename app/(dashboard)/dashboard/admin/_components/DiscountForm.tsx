@@ -181,7 +181,10 @@ export default function DiscountForm({
           maxUses: m,
           active,
         }
-        await onCreate(dto)
+        const created = await onCreate(dto)
+        if (!active && created.active) {
+          alert(`Der Code „${created.code}“ ist angelegt, aber vermutlich noch aktiv: Das Deaktivieren hat nicht geklappt. Bitte prüfe ihn in der Liste und deaktiviere ihn dort.`)
+        }
       }
 
       onSaved()

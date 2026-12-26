@@ -20,14 +20,16 @@ function discountsAt(path: '/admin/discounts' | '/brand/discounts') {
     },
     // The create DTO has no `active` field and rejects the request if it is sent
     // (400 "Unknown field: active"); codes start active, so an inactive one is switched off
-    // right after creation through the update endpoint, which does accept it.
+    // right after creation through the update endpoint, which does accept it. If that fails the
+    // code exists all the same, so the answer is the code as created: still active.
     async create(dto: CreateDiscountRequest): Promise<DiscountResponse> {
       const { active, ...body } = dto
       const created = await fetcher<DiscountResponse>(path, {
         method: 'POST',
         body: JSON.stringify(body),
       })
-      return active === false ? update(created.id, { active: false }) : created
+      if (active !== false) return created
+      return update(created.id, { active: false }).catch(() => created)
     },
     update,
   }
