@@ -73,7 +73,7 @@ describe('returnRequestErrorMessage', () => {
   })
 
   it('falls back to a generic message', () => {
-    expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut.')
+    expect(returnRequestErrorMessage(500)).toBe('Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut. Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.')
   })
 })
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import DiscountForm from './DiscountForm'
+import { FetchError } from '@/lib/api'
 import type { DiscountResponse } from '@/types/api'
 
 afterEach(cleanup)
@@ -47,4 +48,39 @@ it('keeps start and end when only something else is saved, the backend sends UTC
   await waitFor(() => expect(send).toHaveBeenCalledWith(3, expect.objectContaining({
     validFrom: '2026-07-01T08:00:00.000Z', validUntil: '2026-12-31T22:59:00.000Z',
   })))
+})
+
+describe('what a brand is told before saving', () => {
+  const NEW = 'Neue Codes funktionieren erst, wenn Enunas sie freigegeben hat.'
+  const EDIT = 'Mehr Rabatt, eine längere Gültigkeit oder mehr Nutzungen prüfen wir neu. Bis zur Freigabe funktioniert der Code nicht.'
+
+  it('a new code waits for the approval', () => {
+    open()
+    expect(screen.getByText(NEW)).toBeTruthy()
+    expect(screen.queryByText(EDIT)).toBeNull()
+  })
+
+  it('a bigger offer stops the code until it is approved again', () => {
+    open(stored)
+    expect(screen.getByText(EDIT)).toBeTruthy()
+    expect(screen.queryByText(NEW)).toBeNull()
+  })
+
+  it.each([undefined, { ...stored, type: 'ADMIN' as const }])('an admin code needs no approval', (initial) => {
+    render(<DiscountForm open onClose={() => {}} onSaved={() => {}} initial={initial} maxPercent={10} isAdmin />)
+    expect(screen.queryByText(NEW)).toBeNull()
+    expect(screen.queryByText(EDIT)).toBeNull()
+  })
+})
+
+describe('a refused save', () => {
+  it.each([
+    [409, 'Dieser Code wurde von Enunas gesperrt. Du kannst ihn nicht ändern.', 'Dieser Code wurde von Enunas gesperrt. Du kannst ihn nicht ändern.'],
+    [400, 'Discount code already exists: SALE7', 'Dieser Code existiert bereits.'],
+  ])('%i %s', async (status, server, shown) => {
+    const { send, submit } = open(stored)
+    send.mockRejectedValue(new FetchError(status, server, server))
+    submit()
+    expect(await screen.findByText(shown)).toBeTruthy()
+  })
 })

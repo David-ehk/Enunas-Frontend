@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Brands from './Brands'
-import { adminApi } from '@/lib/api'
+import { adminApi, FetchError } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import type { Overview, Totals } from '@/lib/business'
 import type { AdminApiProduct, AdminBrand, ApiOrder } from '@/types/api'
@@ -272,4 +272,27 @@ it('asks before it blocks a brand', async () => {
   expect(await (await row('Acme')).findByRole('button', { name: 'Entsperren' })).toBeTruthy()
   expect(suspend.mock.calls).toEqual([[7]])
   expect(screen.queryByRole('button', { name: 'Marke sperren' })).toBeNull()
+})
+
+it('says before a brand is blocked that payouts already created stay open', async () => {
+  vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+  render(<Brands orders={[]} />)
+  fireEvent.click((await row('Acme')).getByRole('button', { name: 'Sperren' }))
+  expect(screen.getByText(/keine neuen Auszahlungen für sie erzeugt\. Schon erzeugte Auszahlungen bleiben offen: bitte im Tab „Auszahlungen“ prüfen\./)).toBeTruthy()
+})
+
+it('keeps the question open with the error when the brand could not be blocked', async () => {
+  vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+  vi.spyOn(adminApi.brands, 'suspend').mockRejectedValue(new FetchError(500, 'Serverfehler.'))
+  render(<Brands orders={[]} />)
+  const ask = async () => fireEvent.click((await row('Acme')).getByRole('button', { name: 'Sperren' }))
+  await ask()
+  fireEvent.click(screen.getByRole('button', { name: 'Marke sperren' }))
+  // Above the table and in the dialog.
+  expect(await screen.findAllByText('Sperren fehlgeschlagen: Serverfehler. (500)')).toHaveLength(2)
+  expect(screen.getByRole('button', { name: 'Marke sperren' })).toBeTruthy()
+  // The next question does not start with the old error.
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  await ask()
+  expect(screen.queryByText(/Sperren fehlgeschlagen/)).toBeNull()
 })

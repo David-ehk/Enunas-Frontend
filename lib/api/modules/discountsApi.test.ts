@@ -34,3 +34,19 @@ describe('discountsApi.brand.create', () => {
     expect(result.active).toBe(false)
   })
 })
+
+// CreateDiscountDto is the same class for both endpoints, so the admin gets the same 400.
+describe('discountsApi.admin.create', () => {
+  it('creates an inactive code without sending `active` to POST /admin/discounts', async () => {
+    const spy = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(created))
+      .mockResolvedValueOnce(jsonResponse({ ...created, active: false }))
+    vi.stubGlobal('fetch', spy)
+    const result = await discountsApi.admin.create({ code: 'E2E0930', percent: 10, active: false })
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/admin/discounts')
+    expect(JSON.parse(spy.mock.calls[0][1].body)).toEqual({ code: 'E2E0930', percent: 10 })
+    expect(spy.mock.calls[1][0]).toBe('https://api.test/admin/discounts/7')
+    expect(JSON.parse(spy.mock.calls[1][1].body)).toEqual({ active: false })
+    expect(result.active).toBe(false)
+  })
+})

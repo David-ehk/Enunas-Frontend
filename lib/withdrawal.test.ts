@@ -69,15 +69,15 @@ describe('withdrawalErrorMessage', () => {
   })
   it('429', () => {
     expect(withdrawalErrorMessage(new FetchError(429, 'x', 'Too many requests, please try again later.')))
-      .toBe('Zu viele Versuche, bitte später erneut.')
+      .toBe('Zu viele Versuche, bitte später erneut. Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.')
   })
   it('400 pass-through of the German server message', () => {
     expect(withdrawalErrorMessage(new FetchError(400, 'x', 'Ein gewählter Artikel gehört nicht zu dieser Bestellung.')))
       .toBe('Ein gewählter Artikel gehört nicht zu dieser Bestellung.')
   })
   it('other errors get the generic message', () => {
-    expect(withdrawalErrorMessage(new FetchError(500, 'x', 'boom'))).toBe('Etwas ist schiefgelaufen. Bitte versuche es erneut.')
-    expect(withdrawalErrorMessage(new Error('net'))).toBe('Etwas ist schiefgelaufen. Bitte versuche es erneut.')
+    expect(withdrawalErrorMessage(new FetchError(500, 'x', 'boom'))).toBe('Etwas ist schiefgelaufen. Bitte versuche es erneut. Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.')
+    expect(withdrawalErrorMessage(new Error('net'))).toBe('Etwas ist schiefgelaufen. Bitte versuche es erneut. Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.')
   })
 })
 
