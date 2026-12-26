@@ -87,6 +87,17 @@ export function productDeleteError(code: string | undefined, productStatus: stri
   return (blocked && BLOCKED_PRODUCT_COPY[code as ApiErrorCode]) || ERROR_CODE_COPY[code as ApiErrorCode] || null;
 }
 
+/** Why a variant could not be deleted. A price or an order still points to it: the backend has no code for that. */
+export function variantDeleteErrorMessage(status: number | undefined, serverMessage: string | undefined): string {
+  if (status === 409 && serverMessage === 'Data integrity violation') {
+    return 'Diese Variante hat noch einen Preis oder wurde schon bestellt. Gehe zurück zu deinen Produkten und ' +
+      'lösche unter „Bearbeiten“ in der „Preisgestaltung“ zuerst den Preis der Variante. Dann kannst du sie löschen. ' +
+      'Wurde sie schon bestellt, bleibt sie bestehen: Setze dann stattdessen ihren Bestand auf 0.';
+  }
+  if (status === 409) return germanErrorMessage(status, serverMessage);
+  return 'Die Variante konnte nicht gelöscht werden. Bitte lade die Seite neu und versuche es erneut.';
+}
+
 const CONCURRENT_EDIT =
   'Der Eintrag wurde zwischenzeitlich geändert. Bitte lade die Seite neu und versuche es erneut.';
 
