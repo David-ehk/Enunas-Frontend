@@ -3,6 +3,7 @@
 import { FetchError } from '@/lib/api'
 import { signupErrorMessage } from '@/lib/api/errorCopy'
 import { useState, useEffect, useCallback, useRef } from 'react'
+import Link from 'next/link'
 import Navbar from '@/app/Homepage/components/navbar'
 import Footer from '@/app/Homepage/components/footer'
 import { useAuth } from '@/app/context/AuthContext'
@@ -18,6 +19,7 @@ import { authApi } from '@/lib/api/modules/authApi'
 import { customerApi } from '@/lib/api/modules/customerApi'
 import { ORDER_PARAM } from '@/lib/account'
 import { resolveAccountName } from '@/lib/accountName'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
 import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
 import { useWishlist } from '@/app/context/WishlistContext'
@@ -150,6 +152,12 @@ function AuthGate({ onSuccess }: { onSuccess: () => void }) {
           <input type="password" placeholder="Passwort (mind. 8 Zeichen)" value={form.password} onChange={set('password')} required minLength={8} className={inputClass} />
           <p className="text-[12px] text-[#6B6B6B]">
             Name optional. Du kannst ihn jederzeit unter Einstellungen ändern.
+          </p>
+          <p className="text-[12px] text-[#6B6B6B]">
+            Hinweise zum Datenschutz:{' '}
+            <Link href={LEGAL_LINKS.privacy} target="_blank" className="underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple">
+              Datenschutzerklärung
+            </Link>
           </p>
           {error && <p className="text-[13px] text-[#8B1E3F]">{error}</p>}
           <button

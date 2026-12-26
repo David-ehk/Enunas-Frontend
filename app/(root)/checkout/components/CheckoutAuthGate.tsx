@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useAuth } from '@/app/context/AuthContext'
 import { authApi, FetchError } from '@/lib/api'
+import { LEGAL_LINKS } from '@/lib/legal/seller'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
 import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
 
@@ -112,6 +114,12 @@ export default function CheckoutAuthGate() {
           <input type="password" name="password" placeholder="Passwort (mind. 8 Zeichen)" value={form.password} onChange={set('password')} required minLength={8} autoComplete="new-password" className={inputClass} />
           <p className="font-league-spartan text-xs text-enunas-gray-medium">
             Du kannst deinen Namen nach der Anmeldung unter Einstellungen ergänzen.
+          </p>
+          <p className="font-league-spartan text-xs text-enunas-gray-medium">
+            Hinweise zum Datenschutz:{' '}
+            <Link href={LEGAL_LINKS.privacy} target="_blank" className="underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple">
+              Datenschutzerklärung
+            </Link>
           </p>
           {error && <p className="font-league-spartan text-xs text-enunas-error">{error}</p>}
           <button
