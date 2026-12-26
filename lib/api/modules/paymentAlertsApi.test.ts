@@ -108,16 +108,24 @@ describe('alertsByBrand', () => {
 })
 
 describe('paymentAlertCopy', () => {
-  it('says that the customer did not get the money when a refund failed', () => {
+  it('asks to check Mollie before a failed refund is sent again', () => {
     expect(paymentAlertCopy('ITEM_REFUND_FAILED')).toEqual({
       label: 'Erstattung fehlgeschlagen',
-      text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten. Der Marke ist der Betrag schon abgezogen. Die neue Erstattung erscheint hier als „Erstattung außerhalb des Dashboards“: dafür nichts mehr abziehen.',
+      text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet: nichts mehr senden. Gibt es keine: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
     })
   })
 
   it('says for a chargeback and a refund made in Mollie that further refunds are blocked', () => {
     expect(paymentAlertCopy('CHARGEBACK').text).toContain('gesperrt')
     expect(paymentAlertCopy('EXTERNAL_REFUND').text).toContain('gesperrt')
+  })
+
+  it('lets a refund made in Mollie for a return stay open, even when the refund of that return had failed', () => {
+    expect(paymentAlertCopy('EXTERNAL_REFUND').text).toContain('Retoure (auch wenn deren Erstattung fehlgeschlagen ist)')
+  })
+
+  it('says how long a chargeback stays open', () => {
+    expect(paymentAlertCopy('CHARGEBACK').text).toContain('Die Warnung offen lassen, solange der Kunde das Geld von der Bank behält.')
   })
 
   it('names no button that does not exist yet', () => {
