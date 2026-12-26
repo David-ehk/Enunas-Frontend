@@ -31,6 +31,7 @@ describe('confirmation of a still-pending order', () => {
     expect(screen.getByRole('heading').textContent).toBe('Bestellung eingegangen.')
     expect(screen.getByText(/Bitte bezahle nicht erneut/)).toBeTruthy()
     expect(screen.queryByText(/abgebrochen/)).toBeNull()
+    expect(screen.getByText(/Bitte bezahle nicht erneut/).textContent).not.toMatch(/E-Mail/)
     expect(mocks.clearCart).toHaveBeenCalledTimes(1)
   })
 

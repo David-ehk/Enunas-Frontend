@@ -154,6 +154,17 @@ describe('lists that could not be loaded', () => {
     expect(screen.getByRole('heading', { name: /^Offene Warnungen/ }).textContent).toBe('Offene Warnungen')
   })
 
+  it('are asked for again when "Zahlungswarnungen" opens, because a blocked refund sends the admin there', async () => {
+    const list = vi.spyOn(paymentAlertsApi, 'list').mockResolvedValue([])
+    await open()
+    list.mockResolvedValue([{
+      id: 1, orderId: 5, orderNumber: 'EN-5', type: 'EXTERNAL_REFUND', providerReference: 're_1', amount: 20,
+      detectedAt: '2026-12-26T02:00:00', resolvedAt: null, resolvedByAdminEmail: null, resolutionNote: null,
+    }])
+    openTab('Zahlungswarnungen')
+    expect(await screen.findByText('re_1')).toBeTruthy()
+  })
+
   it.each([
     ['unknown', () => Promise.reject(new Error('500')), 1],
     ['none', () => Promise.resolve([]), 0],

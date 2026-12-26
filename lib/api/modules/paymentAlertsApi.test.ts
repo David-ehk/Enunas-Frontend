@@ -115,6 +115,15 @@ describe('paymentAlertCopy', () => {
     })
   })
 
+  it('says for a chargeback and a refund made in Mollie that further refunds are blocked', () => {
+    expect(paymentAlertCopy('CHARGEBACK').text).toContain('gesperrt')
+    expect(paymentAlertCopy('EXTERNAL_REFUND').text).toContain('gesperrt')
+  })
+
+  it('names no button that does not exist yet', () => {
+    expect(paymentAlertCopy('EXTERNAL_REFUND').text).not.toContain('Schon in Mollie erstattet')
+  })
+
   it('claims nothing about a type it does not know', () => {
     expect(paymentAlertCopy('SOMETHING_NEW')).toEqual({ label: 'SOMETHING_NEW', text: 'Bitte prüfen.' })
   })
