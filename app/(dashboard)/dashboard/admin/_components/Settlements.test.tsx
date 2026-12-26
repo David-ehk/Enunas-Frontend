@@ -261,6 +261,40 @@ describe('payouts', () => {
     expect(paid).toHaveBeenCalledTimes(1)
   })
 
+  const openCancel = () => fireEvent.click(screen.getByRole('button', { name: /^Auszahlung an Brand #7 über 119,00\s€ stornieren$/ }))
+
+  it('are cancelled only after a question that names brand and amount', async () => {
+    const cancel = vi.spyOn(adminApi.payouts, 'cancel').mockResolvedValue({} as AdminPayout)
+    await show('PENDING')
+    openCancel()
+    expect(cancel).not.toHaveBeenCalled()
+    expect(screen.getByText(/^Brand #7 · 119,00\s€$/)).toBeTruthy()
+    expect(screen.queryByText(/Schon überwiesen/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull())
+    expect(cancel.mock.calls).toEqual([['3']])
+    expect(screen.getByText('Storniert')).toBeTruthy()
+  })
+
+  it('that are approved warn before the cancel that the money may already be transferred', async () => {
+    const cancel = vi.spyOn(adminApi.payouts, 'cancel')
+    await show('APPROVED')
+    openCancel()
+    expect(screen.getByText(/Schon überwiesen\? Dann nicht stornieren, sondern als bezahlt markieren\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('keep the question open with the error when the cancel fails', async () => {
+    vi.spyOn(adminApi.payouts, 'cancel').mockRejectedValue(new Error('500'))
+    await show('PENDING')
+    openCancel()
+    fireEvent.click(screen.getByRole('button', { name: 'Stornieren' }))
+    expect(await screen.findByText(/^Stornieren fehlgeschlagen/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(screen.queryByText(/^Stornieren fehlgeschlagen/)).toBeNull()
+  })
+
   it('that are already approved do not say "Warnungen unbekannt"', async () => {
     await show('APPROVED', null)
     expect(screen.queryByText('Warnungen unbekannt')).toBeNull()
