@@ -20,6 +20,7 @@ const REASON_LABELS: Record<string, string> = {
   WRONG_COLOR:       'Falsche Farbe',
   DAMAGED:           'Beschädigt',
   DEFECTIVE:         'Defekt',
+  WITHDRAWAL:        'Widerruf',
   NOT_AS_DESCRIBED:  'Nicht wie beschrieben',
   NO_LONGER_WANTED:  'Nicht mehr gewünscht',
   OTHER:             'Sonstiges',
