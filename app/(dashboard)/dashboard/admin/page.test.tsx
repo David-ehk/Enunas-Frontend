@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminPage from './page'
 import { adminApi, brandApi, settlementApi } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
 import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
+import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
 import type { Overview, Totals } from '@/lib/business'
 import type { AdminApiProduct, AdminBrand, AdminCustomer, AdminPayout, ApiOrder } from '@/types/api'
 
@@ -203,6 +204,80 @@ describe('lists that could not be loaded', () => {
   it('are not marked in the menu when they are loaded and empty', async () => {
     await open()
     for (const label of ['Marken', 'Produkte', 'Rückgaben', 'Zahlungswarnungen']) expect(menuEntry(label)).toBe(label)
+  })
+})
+
+describe('loading the payment alerts again', () => {
+  const RELOAD_FAILED = /Zahlungswarnungen konnten nicht aktualisiert werden/
+  const alert = (id: number): PaymentAlert => ({
+    id, orderId: 5, orderNumber: 'EN-5', type: 'EXTERNAL_REFUND', providerReference: `re_${id}`, amount: 20,
+    detectedAt: '2026-12-26T02:00:00', resolvedAt: null, resolvedByAdminEmail: null, resolutionNote: null,
+  })
+  const pending = () => {
+    let resolve: (alerts: PaymentAlert[]) => void = () => {}
+    let reject: (error: Error) => void = () => {}
+    const promise = new Promise<PaymentAlert[]>((res, rej) => { resolve = res; reject = rej })
+    return { promise, resolve, reject }
+  }
+  const settle = () => act(async () => { await new Promise(done => setTimeout(done, 20)) })
+  const open = async (first: PaymentAlert[]) => {
+    ordersRequest().mockResolvedValue(before)
+    const list = vi.spyOn(paymentAlertsApi, 'list').mockResolvedValue(first)
+    render(<AdminPage />)
+    await screen.findByText('Übersicht der Plattform')
+    return list
+  }
+  const typeNote = (text: string) => {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Als erledigt markieren' })[0])
+    fireEvent.change(screen.getByLabelText(/Was wurde getan/), { target: { value: text } })
+  }
+
+  it('keeps the list and a note being typed when it fails, and says so on every tab', async () => {
+    const list = await open([alert(1)])
+    const reload = pending()
+    list.mockReturnValueOnce(reload.promise)
+    openTab('Zahlungswarnungen')
+    typeNote('Marke informiert')
+    reload.reject(new Error('500'))
+    expect(await screen.findByText(RELOAD_FAILED)).toBeTruthy()
+    expect(screen.getByText('re_1')).toBeTruthy()
+    expect(screen.getByDisplayValue('Marke informiert')).toBeTruthy()
+
+    openTab('Bestellungen')
+    expect(screen.getByText(RELOAD_FAILED)).toBeTruthy()
+    openTab('Zahlungswarnungen')
+    await waitFor(() => expect(screen.queryByText(RELOAD_FAILED)).toBeNull())
+  })
+
+  it('ignores an older answer that arrives after a newer one', async () => {
+    const list = await open([])
+    const older = pending()
+    list.mockReturnValueOnce(older.promise)
+    openTab('Zahlungswarnungen')
+    openTab('Bestellungen')
+    list.mockResolvedValue([alert(2)])
+    openTab('Zahlungswarnungen')
+    expect(await screen.findByText('re_2')).toBeTruthy()
+    older.resolve([alert(1)])
+    await settle()
+    expect(screen.getByText('re_2')).toBeTruthy()
+    expect(screen.queryByText('re_1')).toBeNull()
+  })
+
+  it('does not bring back an alert that was closed while it was running', async () => {
+    vi.spyOn(paymentAlertsApi, 'resolve').mockResolvedValue(alert(1))
+    const list = await open([alert(1), alert(2)])
+    const reload = pending()
+    list.mockReturnValueOnce(reload.promise)
+    openTab('Zahlungswarnungen')
+    typeNote('Erledigt')
+    list.mockResolvedValue([alert(2)])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Als erledigt markieren' })[0])
+    await waitFor(() => expect(screen.queryByText('re_1')).toBeNull())
+    reload.resolve([alert(1), alert(2)])
+    await settle()
+    expect(screen.queryByText('re_1')).toBeNull()
+    expect(screen.getByText('re_2')).toBeTruthy()
   })
 })
 
