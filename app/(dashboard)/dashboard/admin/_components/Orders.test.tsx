@@ -191,3 +191,12 @@ it('marks an order with a problem reported by a brand and finds it with the filt
   expect(screen.getByText('EN-1')).toBeTruthy()
   expect(screen.queryByText('EN-2')).toBeNull()
 })
+
+it('forgets a reported problem once the order is cancelled', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'CANCELLED', total: 10, createdAt: '2026-12-20T10:00:00', items: [], shipments: [{ status: 'PROBLEM' }] },
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  const row = (await screen.findByText('EN-1')).closest('tr')!
+  expect(within(row).queryByText('Versandproblem')).toBeNull()
+})

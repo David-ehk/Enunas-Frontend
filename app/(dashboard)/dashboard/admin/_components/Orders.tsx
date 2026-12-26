@@ -34,10 +34,11 @@ const ORDER_STATUSES: { id: Filter; label: string }[] = [
   { id: 'REFUNDED',         label: 'Erstattet' },
 ]
 
-// Statuses without a tab of their own. A new one that is missing here does not compile.
-/** A brand reported a problem; the order status itself stays as it was. */
-const hasReportedProblem = (o: ApiOrder) => (o.shipments ?? []).some(s => s.status === 'PROBLEM')
+/** A brand reported a problem that is still open. The backend keeps the PROBLEM row after a cancel. */
+const hasReportedProblem = (o: ApiOrder) =>
+  ['PAID', 'PARTIALLY_SHIPPED', 'SHIPPING_PROBLEM'].includes(o.status) && (o.shipments ?? []).some(s => s.status === 'PROBLEM')
 
+// Statuses without a tab of their own. A new one that is missing here does not compile.
 const SHARED_TAB: Record<string, Filter | undefined> = {
   PARTIALLY_SHIPPED: 'SHIPPED',
   RETURN_APPROVED: 'RETURN_REQUESTED',
@@ -492,7 +493,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
                     <TD className="font-medium text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
                     <TD className="text-[#6B6B6B]">{order.items?.length ?? 0}</TD>
-                    <TD>
+                    <TD className="space-x-3">
                       <StatusBadge status={order.status} />
                       {hasReportedProblem(order) && order.status !== 'SHIPPING_PROBLEM' && <StatusBadge status="SHIPPING_PROBLEM" />}
                     </TD>
