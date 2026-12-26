@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import Brands from './Brands'
 import { adminApi, FetchError } from '@/lib/api'
 import { businessApi } from '@/lib/api/modules/businessApi'
@@ -295,4 +295,44 @@ it('keeps the question open with the error when the brand could not be blocked',
   fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
   await ask()
   expect(screen.queryByText(/Sperren fehlgeschlagen/)).toBeNull()
+})
+
+describe('a brand that waits for approval', () => {
+  beforeEach(() => {
+    vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+    vi.spyOn(adminApi.brands, 'getAll').mockResolvedValue([{ id: 9, brandName: 'Neu', status: 'PENDING_REVIEW' }] as unknown as AdminBrand[])
+  })
+
+  it('is rejected only after a question, and can still be approved later', async () => {
+    const reject = vi.spyOn(adminApi.brands, 'reject').mockResolvedValue(undefined as never)
+    const approve = vi.spyOn(adminApi.brands, 'approve').mockResolvedValue(undefined as never)
+    render(<Brands orders={[]} />)
+    fireEvent.click((await row('Neu')).getByRole('button', { name: 'Ablehnen' }))
+    expect(screen.getByText(/bekommt darüber keine E-Mail/)).toBeTruthy()
+    expect(reject).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Marke ablehnen' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Marke ablehnen' })).toBeNull())
+    expect((await row('Neu')).queryByRole('button', { name: 'Ablehnen' })).toBeNull()
+    fireEvent.click((await row('Neu')).getByRole('button', { name: 'Genehmigen' }))
+    expect(await (await row('Neu')).findByRole('button', { name: 'Sperren' })).toBeTruthy()
+    expect(reject.mock.calls).toEqual([[9]])
+    expect(approve.mock.calls).toEqual([[9]])
+  })
+
+  it('stays in the question with the error when it could not be rejected', async () => {
+    vi.spyOn(adminApi.brands, 'reject').mockRejectedValue(new FetchError(500, 'Serverfehler.'))
+    render(<Brands orders={[]} />)
+    fireEvent.click((await row('Neu')).getByRole('button', { name: 'Ablehnen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Marke ablehnen' }))
+    expect(await screen.findAllByText('Ablehnen fehlgeschlagen: Serverfehler. (500)')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Marke ablehnen' })).toBeTruthy()
+  })
+})
+
+it('does not claim that a brand has no bank details, the backend never sends them', async () => {
+  vi.spyOn(businessApi, 'totals').mockRejectedValue(new Error('500'))
+  render(<Brands orders={[]} />)
+  fireEvent.click((await row('Acme')).getByRole('button', { name: '§22f-Export' }))
+  expect(await screen.findByText(/Gespeicherte Bankdaten werden hier nicht angezeigt/)).toBeTruthy()
+  expect(screen.queryByText(/Kein Auszahlungsprofil/)).toBeNull()
 })

@@ -73,6 +73,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
   const [acting, setActing]     = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmSuspend, setConfirmSuspend] = useState<AdminBrand | null>(null)
+  const [confirmReject, setConfirmReject] = useState<AdminBrand | null>(null)
   const [editingPayout, setEditingPayout] = useState<string | null>(null)
   const [payoutDraft, setPayoutDraft] = useState<PayoutDraft>({ iban: '', bankAccountHolder: '' })
   const [savingPayout, setSavingPayout] = useState(false)
@@ -345,15 +346,15 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                               ? <ChevronUp className="w-3.5 h-3.5" />
                               : <ChevronDown className="w-3.5 h-3.5" />}
                           </button>
+                          {(awaitsApproval(brand.status) || brand.status === 'REJECTED') && (
+                            <ActionBtn variant="success" disabled={acting === brand.id} onClick={() => act(brand.id, 'approve')}>
+                              Genehmigen
+                            </ActionBtn>
+                          )}
                           {awaitsApproval(brand.status) && (
-                            <>
-                              <ActionBtn variant="success" disabled={acting === brand.id} onClick={() => act(brand.id, 'approve')}>
-                                Genehmigen
-                              </ActionBtn>
-                              <ActionBtn variant="danger" disabled={acting === brand.id} onClick={() => act(brand.id, 'reject')}>
-                                Ablehnen
-                              </ActionBtn>
-                            </>
+                            <ActionBtn variant="danger" disabled={acting === brand.id} onClick={() => { setActionError(null); setConfirmReject(brand) }}>
+                              Ablehnen
+                            </ActionBtn>
                           )}
                           {isBrandApproved(brand.status) && (
                             <ActionBtn variant="warning" disabled={acting === brand.id} onClick={() => { setActionError(null); setConfirmSuspend(brand) }}>
@@ -596,7 +597,7 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-[12px] text-[#6B6B6B] italic">Kein Auszahlungsprofil hinterlegt — klicken Sie auf Bearbeiten, um eines einzurichten.</p>
+                              <p className="text-[12px] text-[#6B6B6B] italic">Gespeicherte Bankdaten werden hier nicht angezeigt. Über „Bearbeiten“ kannst du neue eintragen.</p>
                             )}
                           </div>
 
@@ -627,6 +628,24 @@ export default function Brands({ orders }: { orders: ApiOrder[] | null }) {
           <p className="text-[14px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
             Die Produkte der Marke sind danach nicht mehr im Shop, und es werden keine neuen Auszahlungen
             für sie erzeugt. Schon erzeugte Auszahlungen bleiben offen: bitte im Tab „Auszahlungen“ prüfen. Mit „Entsperren“ machst du das rückgängig.
+          </p>
+        </ActionDialog>
+      )}
+
+      {confirmReject && (
+        <ActionDialog
+          eyebrow="Marke ablehnen"
+          orderLabel={confirmReject.brandName}
+          error={actionError}
+          submitLabel="Marke ablehnen"
+          busyLabel="Wird abgelehnt…"
+          submitting={acting === confirmReject.id}
+          submitColor="#8B1E3F"
+          onSubmit={() => act(confirmReject.id, 'reject').then(worked => { if (worked) setConfirmReject(null) })}
+          onClose={() => setConfirmReject(null)}
+        >
+          <p className="text-[14px] leading-[1.6]" style={{ fontFamily: 'var(--font-league-spartan)', color: '#2D2D2D' }}>
+            Die Marke kann sich weiterhin nicht anmelden und bekommt darüber keine E-Mail. Mit „Genehmigen“ kannst du sie später noch freigeben.
           </p>
         </ActionDialog>
       )}
