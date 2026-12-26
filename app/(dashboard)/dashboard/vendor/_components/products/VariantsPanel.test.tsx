@@ -31,3 +31,10 @@ it('shows the reason of the backend for any other conflict', async () => {
 it('is not silent without an answer', async () => {
   expect(await deleteFails(new TypeError('Failed to fetch'))).toMatch(/^Die Variante konnte nicht gelöscht werden\./)
 })
+
+it('shows the product photo when the backend sends images as objects', () => {
+  vi.spyOn(brandApi.variants, 'list').mockResolvedValue([])
+  const product = { id: 'p1', name: 'Hoodie', images: [{ imageUrl: 'https://cdn.test/a.jpg' }] } as unknown as AdminApiProduct
+  const { container } = render(<VariantsPanel product={product} onBack={() => {}} />)
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/a.jpg')
+})

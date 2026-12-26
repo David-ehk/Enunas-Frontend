@@ -110,7 +110,7 @@ export default function VariantsPanel({
         <div className="w-px h-4 bg-[#E8E8E8]" />
         <div className="flex items-center gap-2">
           {product.images?.[0] && (
-            <img src={product.images[0]} alt="" className="w-8 h-10 object-cover rounded bg-[#F5F5F0]" />
+            <img src={typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as { imageUrl?: string }).imageUrl} alt="" className="w-8 h-10 object-cover rounded bg-[#F5F5F0]" />
           )}
           <div>
             <p className="text-[14px] font-semibold text-[#0A0A0A]" style={{ fontFamily: 'var(--font-league-spartan)' }}>{product.name}</p>
