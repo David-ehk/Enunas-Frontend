@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useAuth } from '@/app/context/AuthContext'
 import { authApi, FetchError } from '@/lib/api'
-import { LEGAL_LINKS } from '@/lib/legal/seller'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton'
 import ForgotPasswordLink from '@/components/auth/ForgotPasswordLink'
+import PrivacyNote from '@/components/auth/PrivacyNote'
 
 // Mirrors the inline login/register pattern already established on the account page
 // (app/(root)/account/page.tsx's AuthGate) — not extracted into a shared component since that
@@ -115,12 +114,7 @@ export default function CheckoutAuthGate() {
           <p className="font-league-spartan text-xs text-enunas-gray-medium">
             Du kannst deinen Namen nach der Anmeldung unter Einstellungen ergänzen.
           </p>
-          <p className="font-league-spartan text-xs text-enunas-gray-medium">
-            Hinweise zum Datenschutz:{' '}
-            <Link href={LEGAL_LINKS.privacy} target="_blank" className="underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple">
-              Datenschutzerklärung
-            </Link>
-          </p>
+          <PrivacyNote />
           {error && <p className="font-league-spartan text-xs text-enunas-error">{error}</p>}
           <button
             type="submit"

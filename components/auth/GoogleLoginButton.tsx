@@ -10,6 +10,7 @@ import {
   renderGoogleButton,
   setGoogleCredentialHandler,
 } from '@/lib/googleIdentity'
+import PrivacyNote from './PrivacyNote'
 
 // Provider-agnostic in shape: [provider] button -> provider ID token -> POST /auth/[provider] ->
 // Enunas JWT -> existing AuthContext. If another provider (Apple, etc.) is ever added later,
@@ -156,6 +157,8 @@ export default function GoogleLoginButton({ context, onError, onSuccess }: Googl
           </div>
         )}
       </div>
+      {/* The first Google login creates an account. The register form has its own note. */}
+      {context === 'login' && <div className="mt-4 text-center"><PrivacyNote /></div>}
       <div className="mt-4">
         <Divider />
       </div>

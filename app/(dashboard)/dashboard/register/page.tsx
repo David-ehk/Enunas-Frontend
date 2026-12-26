@@ -6,7 +6,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import { FetchError } from '@/lib/api'
-import { LEGAL_LINKS } from '@/lib/legal/seller'
+import PrivacyNote from '@/components/auth/PrivacyNote'
 import { SellerIdentityFields } from '../_shared/SellerIdentityFields'
 import { identityPatch, EMPTY_IDENTITY, vatIdError, normalizeVatId } from '@/lib/brandSettingsValidation'
 import { useSellerIdentity } from '@/hooks/useSellerIdentity'
@@ -295,12 +295,7 @@ export default function RegisterPage() {
             </p>
           )}
 
-          <p style={{ fontFamily: 'var(--font-league-spartan)', fontSize: 11, color: '#6B6B6B', letterSpacing: '0.04em' }}>
-            Hinweise zum Datenschutz:{' '}
-            <Link href={LEGAL_LINKS.privacy} target="_blank" className="underline underline-offset-4 transition-opacity duration-300 ease-out-expo hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-enunas-purple">
-              Datenschutzerklärung
-            </Link>
-          </p>
+          <PrivacyNote />
 
           <button
             type="submit"
