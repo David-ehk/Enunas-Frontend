@@ -16,6 +16,7 @@ interface CheckoutAddressFormProps {
   submitLabel: string
   onSubmit: (values: AddressFormValues, saveToBook: boolean) => void | Promise<void>
   onCancel?: () => void
+  cancelLabel?: string
   submitting?: boolean
   serverError?: string | null
 }
@@ -32,6 +33,7 @@ export default function CheckoutAddressForm({
   submitLabel,
   onSubmit,
   onCancel,
+  cancelLabel = 'Abbrechen',
   submitting = false,
   serverError,
 }: CheckoutAddressFormProps) {
@@ -316,7 +318,7 @@ export default function CheckoutAddressForm({
             onClick={onCancel}
             className="font-league-spartan text-xs tracking-[0.15em] uppercase text-enunas-gray-medium hover:text-enunas-black transition-colors duration-200"
           >
-            Abbrechen
+            {cancelLabel}
           </button>
         )}
       </div>

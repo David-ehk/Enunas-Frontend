@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addressApi, FetchError } from '@/lib/api'
 import type { ApiUserAddress } from '@/types/api'
 import {
@@ -41,6 +41,9 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
   const [formSubmitting, setFormSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
+  // Something was typed into the form for a new address, also before a login.
+  const typed = useRef(false)
+
   const [rowBusyId, setRowBusyId] = useState<number | null>(null)
   const [rowError, setRowError] = useState<string | null>(null)
 
@@ -52,6 +55,8 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
     try {
       const list = await addressApi.getAll()
       setAddresses(list)
+      // A typed address stays, in the form or already chosen. The saved ones are only offered.
+      if (typed.current) return
       if (list.length > 0) {
         const preferred = list.find((a) => a.isDefault) ?? list[0]
         setSelection({ mode: 'saved', id: preferred.id })
@@ -186,7 +191,8 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
     }
   }
 
-  if (loading) {
+  // A guest who logs in keeps the open form, and with it what was typed.
+  if (loading && view !== 'form') {
     return (
       <div className="flex items-center gap-3 py-6">
         <div className="w-5 h-5 border-2 border-enunas-gray-light border-t-enunas-purple rounded-full animate-spin" />
@@ -199,7 +205,7 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
 
   if (view === 'form') {
     return (
-      <div>
+      <div onChange={() => { if (formMode === 'new') typed.current = true }}>
         {formMode === 'edit' && (
           <h3 className="font-cormorant text-xl text-enunas-black font-light mb-4">Adresse bearbeiten</h3>
         )}
@@ -217,6 +223,7 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
           submitLabel={formMode === 'edit' ? 'Speichern' : 'Adresse verwenden'}
           onSubmit={(values, saveToBook) => submitAddressForm(formMode, values, saveToBook, editingAddress ?? undefined)}
           onCancel={addresses.length > 0 || usingNewAddress ? () => setView('list') : undefined}
+          cancelLabel={selection ? undefined : 'Gespeicherte Adresse wählen'}
           submitting={formSubmitting}
           serverError={formError}
         />
