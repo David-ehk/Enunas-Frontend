@@ -32,6 +32,9 @@ export interface CreateOrderDto {
   discountCode?: string;
   // Never together with discountCode — the backend answers 422.
   upsellOfferId?: number;
+  // The total the customer saw. If it is no longer true the backend answers 409 TOTAL_CHANGED and
+  // creates no order. Not sent to the preview.
+  expectedTotal?: number;
   // Missing means HOSTED, Mollie's own method list. Not sent to the preview.
   paymentMethod?: PaymentMethod;
   // JSON of Apple's payment token. Required with APPLE_PAY, rejected with anything else.

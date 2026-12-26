@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { FetchError } from '@/lib/api'
+import { germanErrorMessage } from '@/lib/api/errorCopy'
 import CheckoutPage from './page'
 
 const api = vi.hoisted(() => ({ create: vi.fn(), preview: vi.fn(), applePaySession: vi.fn() }))
@@ -83,7 +84,7 @@ describe('payment choice', () => {
     await priced()
     fireEvent.click(buy())
     await waitFor(() => expect(api.create).toHaveBeenCalled())
-    expect(api.create.mock.calls[0][0]).toEqual({ items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3 })
+    expect(api.create.mock.calls[0][0]).toEqual({ items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, expectedTotal: 85 })
   })
 
   it('choosing PayPal orders nothing; "Jetzt kaufen" then sends only paymentMethod', async () => {
@@ -95,7 +96,7 @@ describe('payment choice', () => {
     fireEvent.click(buy())
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).toEqual({
-      items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, paymentMethod: 'PAYPAL',
+      items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, expectedTotal: 85, paymentMethod: 'PAYPAL',
     })
   })
 
@@ -143,7 +144,7 @@ describe('payment choice', () => {
     expect(amounts).toEqual(['85.00'])
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(api.create.mock.calls[0][0]).toEqual({
-      ...api.preview.mock.lastCall![0], paymentMethod: 'APPLE_PAY', applePayPaymentToken: expect.any(String),
+      ...api.preview.mock.lastCall![0], expectedTotal: 85, paymentMethod: 'APPLE_PAY', applePayPaymentToken: expect.any(String),
     })
   })
 
@@ -159,6 +160,61 @@ describe('payment choice', () => {
       await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
     })
     expect(screen.getAllByRole('alert').some(el => el.textContent === 'Zahlung abgelehnt.')).toBe(true)
+    expect((applePay()[0] as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('the total changed since it was shown', () => {
+  const TOTAL_CHANGED = 'Der Preis hat sich geändert. Es wurde nichts bestellt. Bitte prüfe den neuen Gesamtbetrag und bestelle dann erneut.'
+  const alerts = () => screen.getAllByRole('alert').map(el => el.textContent)
+  const failOnce = () => {
+    localStorage.clear()
+    api.create.mockRejectedValueOnce(new FetchError(
+      409, germanErrorMessage(409, 'total changed', 'TOTAL_CHANGED'), 'total changed', 'TOTAL_CHANGED',
+    ))
+    api.preview.mockResolvedValue({
+      items: [], subtotal: 85, shippingBreakdown: [], shippingTotal: 5, total: 90, currency: 'EUR',
+    })
+  }
+  const newTotal = () => waitFor(() => expect(screen.getAllByText(/^90,00\s€$/).length).toBeGreaterThan(0))
+
+  it('says so, shows the new total and orders nothing until the next click', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    failOnce()
+    fireEvent.click(buy())
+    await waitFor(() => expect(alerts()).toContain(TOTAL_CHANGED))
+    await newTotal()
+    await priced()
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(api.create.mock.calls[0][0].expectedTotal).toBe(85)
+    // Every way on to payment or confirmation remembers the order first.
+    expect(localStorage.length).toBe(0)
+    expect(screen.getAllByText('Mantel').length).toBeGreaterThan(0)
+
+    fireEvent.click(buy())
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2))
+    expect(api.create.mock.calls[1][0].expectedTotal).toBe(90)
+  })
+
+  it('does the same with Apple Pay, without success and without a second order by itself', async () => {
+    const complete = vi.fn()
+    vi.stubGlobal('ApplePaySession', class extends FakeSession { completePayment = complete })
+    render(<CheckoutPage />)
+    choose(/Apple Pay/)
+    await priced()
+    failOnce()
+    fireEvent.click(applePay()[0])
+    await act(async () => {
+      await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
+    })
+    expect(alerts()).toContain(TOTAL_CHANGED)
+    await newTotal()
+    await priced()
+    expect(complete.mock.calls).toEqual([[FakeSession.STATUS_FAILURE]])
+    // Every way on to payment or confirmation remembers the order first.
+    expect(localStorage.length).toBe(0)
+    expect(api.create).toHaveBeenCalledTimes(1)
     expect((applePay()[0] as HTMLButtonElement).disabled).toBe(false)
   })
 })

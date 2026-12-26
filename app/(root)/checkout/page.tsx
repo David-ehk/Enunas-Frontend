@@ -270,6 +270,7 @@ export default function CheckoutPage() {
       // docs/superpowers/specs/2026-08-05-checkout-address-design.md §2.
       const order = await orderApi.create({
         ...priced.request,
+        expectedTotal: priced.preview.total,
         ...(method && { paymentMethod: method }),
       })
 
@@ -306,7 +307,12 @@ export default function CheckoutPage() {
       currency: priced.preview.currency,
       validateMerchant: (url) => orderApi.applePaySession(url),
       pay: (applePayPaymentToken) =>
-        orderApi.create({ ...priced.request, paymentMethod: 'APPLE_PAY', applePayPaymentToken }),
+        orderApi.create({
+          ...priced.request,
+          expectedTotal: priced.preview.total,
+          paymentMethod: 'APPLE_PAY',
+          applePayPaymentToken,
+        }),
       onSuccess: (order) => {
         const orderNumber = order.orderNumber ?? String(order.id)
         rememberPendingCheckout(orderNumber)
