@@ -265,6 +265,15 @@ describe('discount code', () => {
   })
 })
 
+describe('contact address', () => {
+  it('shows the address of the account, where the order mail goes, and lets nobody type another', async () => {
+    const page = render(<CheckoutPage />)
+    expect(screen.getByText('a@b.de')).toBeInTheDocument()
+    expect(page.container.querySelector('input[type="email"]')).toBeNull()
+    await priced()
+  })
+})
+
 describe('placing the order', () => {
   it('orders once on a double click', async () => {
     api.create.mockReturnValue(new Promise(() => {}))
