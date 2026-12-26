@@ -51,6 +51,8 @@ export const withdrawalCopy = {
     blocked: 'Mindestens ein Artikel kann nicht widerrufen werden.',
     tooMany: 'Zu viele Versuche, bitte später erneut.',
     generic: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    // Follows tooMany and generic on the customer's page only: the admin page shows generic too.
+    urgent: 'Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.',
   },
   brand: {
     badge: {

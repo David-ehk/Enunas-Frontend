@@ -32,9 +32,10 @@ export function blockedReasons(err: unknown): Map<number, NotWithdrawableReason>
 
 export function withdrawalErrorMessage(err: unknown): string {
   const { errors } = withdrawalCopy
-  if (!(err instanceof FetchError)) return errors.generic
+  const generic = `${errors.generic} ${errors.urgent}`
+  if (!(err instanceof FetchError)) return generic
   if (err.status === 404) return errors.notFound
-  if (err.status === 429) return errors.tooMany
+  if (err.status === 429) return `${errors.tooMany} ${errors.urgent}`
   if (err.status === 409) {
     if (blockedReasons(err).size > 0) return errors.blocked
     return err.serverMessage === 'Diese Bestellung ist noch nicht bezahlt.' ? errors.unpaid : errors.notStored
@@ -42,7 +43,7 @@ export function withdrawalErrorMessage(err: unknown): string {
   if (err.status === 400 && err.serverMessage === 'Ein gewählter Artikel gehört nicht zu dieser Bestellung.') {
     return err.serverMessage
   }
-  return errors.generic
+  return generic
 }
 
 // Any ISO instant, shown in Berlin time (the legal receipt time).

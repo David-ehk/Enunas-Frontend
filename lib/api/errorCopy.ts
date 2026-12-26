@@ -182,7 +182,7 @@ export function returnRequestErrorMessage(status: number): string {
     case 400: return 'Diese Menge kann nicht mehr zurückgegeben werden. Bitte lade die Seite neu.'
     case 403: return 'Diese Bestellung gehört nicht zu deinem Konto.'
     case 409: return 'Für diesen Artikel ist gerade keine Retoure möglich — er ist bereits vollständig zurückgegeben, die Rückgabefrist ist abgelaufen oder die Retoure dieser Marke wird noch bearbeitet. Läuft deine Frist noch? Dann schreib uns an info@enunas.com, welche Artikel du widerrufst. Das genügt.'
-    default:  return 'Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut.'
+    default:  return 'Retoure konnte nicht angemeldet werden. Bitte versuche es später erneut. Eilt es? Schreib uns an info@enunas.com, welche Artikel du widerrufst.'
   }
 }
 
