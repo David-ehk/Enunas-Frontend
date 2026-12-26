@@ -439,6 +439,8 @@ export interface ApiOrderShipment {
   shippedAt?: string;
   carrier?: string | null;
   trackingNumber?: string | null;
+  problemDescription?: string | null;
+  problemReportedAt?: string | null;
 }
 
 // Mirrors backend OrderResponseDto.

@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import OrderItemThumb from '@/components/ui/OrderItemThumb'
 import { canCancelOrder } from '@/lib/canCancelOrder'
+import { parseUtc } from '@/lib/api/modules/paymentAlertsApi'
 import { isItemActive, hasNonActiveItems } from '@/lib/orderItemCancellation'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
 import { mergeOrderUpdate } from '@/lib/mergeOrderUpdate'
@@ -590,11 +591,19 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                             <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] font-medium mb-2">Sendungen</p>
                             <div className="space-y-1">
                               {order.shipments.map(s => (
-                                <div key={String(s.brandId)} className="flex items-baseline justify-between gap-4 text-[13px]">
-                                  <span className="text-[#0A0A0A]">{s.brandName}</span>
-                                  <span className="text-[#6B6B6B] font-mono text-[12px]">
-                                    {[s.carrier, s.trackingNumber].filter(Boolean).join(' ') || s.status}
-                                  </span>
+                                <div key={String(s.brandId)}>
+                                  <div className="flex items-baseline justify-between gap-4 text-[13px]">
+                                    <span className="text-[#0A0A0A]">{s.brandName}</span>
+                                    <span className="text-[#6B6B6B] font-mono text-[12px]">
+                                      {[s.carrier, s.trackingNumber].filter(Boolean).join(' ') || (s.status === 'PROBLEM' ? 'Problem gemeldet' : s.status)}
+                                    </span>
+                                  </div>
+                                  {s.status === 'PROBLEM' && s.problemDescription && (
+                                    <p className="text-[13px] text-[#7A5C1E] whitespace-pre-line break-words">
+                                      {s.problemDescription}
+                                      {s.problemReportedAt && ` (${parseUtc(s.problemReportedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })})`}
+                                    </p>
+                                  )}
                                 </div>
                               ))}
                             </div>

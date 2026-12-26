@@ -86,3 +86,19 @@ it('lists every order under one status tab, also a partly shipped one and a retu
   fireEvent.click(screen.getByRole('button', { name: 'Rückgabe' }))
   expect(listed()).toEqual(['EN-2', 'EN-3', 'EN-5'])
 })
+
+it('shows a shipping problem of a brand in German, with its text and time when they are there', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [], shipments: [
+      { brandId: 5, brandName: 'Alpha', status: 'PROBLEM', problemDescription: 'Adresse unklar', problemReportedAt: '2026-12-20T12:00:00' },
+      { brandId: 6, brandName: 'Beta', status: 'PROBLEM' },
+    ] },
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  fireEvent.click(within((await screen.findByText('EN-1')).closest('tr')!).getByRole('button'))
+  expect(screen.getAllByText('Problem gemeldet')).toHaveLength(2)
+  expect(screen.queryByText('PROBLEM')).toBeNull()
+  const time = new Date('2026-12-20T12:00:00Z').toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+  expect(screen.getByText(`Adresse unklar (${time})`)).toBeTruthy()
+  expect(screen.queryByText(/undefined|Invalid|\(\)/)).toBeNull()
+})
