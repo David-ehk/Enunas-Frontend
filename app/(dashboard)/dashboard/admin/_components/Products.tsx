@@ -426,7 +426,8 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
       careInstructions: p.careInstructions,
       originCountry: p.originCountry ?? p.details?.origin,
     })
-    if (text.emptied.length) { setSaveError(`Darf nicht leer sein: ${text.emptied.join(', ')}.`); return }
+    const emptied = draft.name.trim() ? text.emptied : ['Name', ...text.emptied]
+    if (emptied.length) { setSaveError(`Darf nicht leer sein: ${emptied.join(', ')}.`); return }
     setActing(p.id)
     setSaveError(null)
     try {
@@ -438,7 +439,8 @@ export default function Products({ orders }: { orders: ApiOrder[] | null }) {
         gender: draft.gender,
         ...text.patch,
         collectionName: draft.collectionName,
-        inspirationStory: draft.inspirationStory,
+        // null would mean "keep" to the backend, only an empty text removes the story.
+        inspirationStory: draft.inspirationStory ?? '',
         catalogueCategory: draft.catalogueCategory.map(c => c.toUpperCase()),
         ...safety.patch(),
       })

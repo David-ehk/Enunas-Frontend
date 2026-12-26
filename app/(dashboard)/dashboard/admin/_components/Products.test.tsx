@@ -1,4 +1,4 @@
-import { it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Products from './Products'
 import { adminApi, brandApi } from '@/lib/api'
@@ -140,4 +140,32 @@ it('asks before it hides a product', async () => {
   expect(await screen.findByTitle('Reaktivieren')).toBeTruthy()
   expect(hide.mock.calls).toEqual([[2]])
   expect(screen.queryByRole('button', { name: 'Produkt verstecken' })).toBeNull()
+})
+
+describe('editing a product', () => {
+  const update = async (change: () => void) => {
+    vi.spyOn(brandApi.listings, 'list').mockResolvedValue([])
+    vi.spyOn(brandApi.images, 'list').mockResolvedValue([])
+    vi.spyOn(brandApi.videos, 'list').mockResolvedValue([])
+    vi.spyOn(adminApi.products, 'getAll').mockResolvedValue([
+      { id: 2, name: 'Hose Zwei', brandName: 'Acme', status: 'ACTIVE', createdAt: '2026-12-01T10:00:00', inspirationStory: 'Vom Meer.' },
+    ] as unknown as AdminApiProduct[])
+    const save = vi.spyOn(adminApi.products, 'update').mockResolvedValue({} as never)
+    render(<Products orders={[]} />)
+    fireEvent.click(await screen.findByTitle('Bearbeiten'))
+    change()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    return save
+  }
+
+  it('sends an empty text when the story was switched off, null would keep it', async () => {
+    const save = await update(() => fireEvent.click(screen.getByTitle('Deaktivieren')))
+    expect(save.mock.calls[0][1]).toMatchObject({ inspirationStory: '' })
+  })
+
+  it('does not save a product without a name', async () => {
+    const save = await update(() => fireEvent.change(screen.getByDisplayValue('Hose Zwei'), { target: { value: '  ' } }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByText('Darf nicht leer sein: Name.')).toBeTruthy()
+  })
 })
