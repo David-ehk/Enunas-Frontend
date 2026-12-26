@@ -58,7 +58,7 @@ const faqs = [
       },
       {
         q: 'Wie lange dauert die Lieferung?',
-        a: `Die Lieferzeit hängt von der Marke ab. Sie steht beim Artikel und vor dem Absenden der Bestellung. Steht dort nichts anderes, dauert es ${SERVICE_FACTS.deliveryDays} Werktage innerhalb Deutschlands. Eine Expresslieferung bieten wir nicht an.`,
+        a: `Die Lieferzeit hängt von der Marke ab. Sie steht beim Artikel und vor dem Absenden der Bestellung. Steht dort nichts anderes, dauert es ${SERVICE_FACTS.deliveryDays} Werktage innerhalb Deutschlands. Auf Enunas verkaufen auch kleine Marken, dort kann es etwas länger dauern. Manche Artikel werden erst nach deiner Bestellung angefertigt (Made-to-Order) und brauchen deshalb mehr Zeit. Eine Expresslieferung bieten wir nicht an.`,
       },
       {
         q: 'Wie viel kostet der Versand?',

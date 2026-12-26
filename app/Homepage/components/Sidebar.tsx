@@ -299,7 +299,7 @@ const MEGA_CSS = `
   height: 100vh; height: 100dvh;
   width: min(672px, 94vw);
   display: grid; grid-template-columns: 312px 360px;
-  transform: translateX(calc(-100% - 100px)); /* 100px: keeps the shadow of the closed menu off the page */
+  transform: translateX(-101%);
   transition: transform 760ms cubic-bezier(0.16,1,0.3,1);
   box-shadow: 0 0 90px rgba(0,0,0,0.22);
   background: #F5F5F0;
@@ -315,7 +315,7 @@ const MEGA_CSS = `
 .mn-underlap {
   position: fixed; top: 100vh; top: 100dvh; left: 0; z-index: 9999;
   width: min(672px, 94vw); height: 0; pointer-events: none;
-  transform: translateX(calc(-100% - 100px));
+  transform: translateX(-101%);
   transition: transform 760ms cubic-bezier(0.16,1,0.3,1);
 }
 .mn-underlap[data-open="true"] { transform: translateX(0); }
