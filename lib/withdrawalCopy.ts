@@ -33,6 +33,7 @@ export const withdrawalCopy = {
     lookup: 'Bestellung suchen',
     instruction: 'Widerrufsbelehrung und Muster-Widerrufsformular',
     pickItems: 'Welche Artikel möchtest du widerrufen?',
+    lateHint: 'Ist die Frist für einen Artikel abgelaufen und du möchtest ihn trotzdem zurückgeben? Oder stimmt das Datum nicht? Schreib uns an info@enunas.com, welche Artikel du meinst.',
     next: 'Weiter',
     back: 'Zurück',
     summary: 'Dein Widerruf im Überblick',
@@ -46,7 +47,7 @@ export const withdrawalCopy = {
   },
   errors: {
     notFound: 'Wir finden keine Bestellung zu diesen Angaben.',
-    unpaid: 'Die Bestellung ist noch nicht bezahlt.',
+    unpaid: 'Die Bestellung ist noch nicht bezahlt. Möchtest du sie trotzdem widerrufen, schreib uns an info@enunas.com. Das genügt.',
     notStored: 'Dein Widerruf konnte hier nicht gespeichert werden. Schreib uns bitte an info@enunas.com, welche Artikel du widerrufst. Das genügt.',
     blocked: 'Mindestens ein Artikel kann nicht widerrufen werden.',
     tooMany: 'Zu viele Versuche, bitte später erneut.',

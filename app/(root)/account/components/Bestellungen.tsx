@@ -9,7 +9,6 @@ import { checkPendingPayment } from '@/lib/paymentCheck'
 import { useAuth } from '@/app/context/AuthContext'
 import type { ApiOrder, ReturnReason } from '@/types/api'
 import { formatDateLong } from '@/lib/account'
-import { SERVICE_FACTS } from '@/app/constants'
 import { describeShipment } from '@/lib/orderShipments'
 import { isItemActive } from '@/lib/orderItemCancellation'
 import { describeOrderItem } from '@/lib/orderItemDisplay'
@@ -202,7 +201,7 @@ function OrderRow({
           {order.status === 'PENDING' && (
             <p className="mb-4 pb-3 border-b border-enunas-gray-light font-league-spartan text-xs text-enunas-gray-medium leading-relaxed">
               {awaitingTransfer
-                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} innerhalb von ${SERVICE_FACTS.transferDays} Tagen nach Erhalt der Auftragsbestätigung mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Die Artikel sind für dich zurückgelegt. Sobald das Geld da ist, bekommt die Marke deine Bestellung.`
+                ? `Wir warten auf deine Überweisung. Bitte überweise ${formatEuroDecimal(total)} mit den Zahlungsdaten, die dir beim Bezahlen angezeigt wurden. Eine Überweisung kann einige Tage dauern. Sobald das Geld da ist, bekommt die Marke deine Bestellung.`
                 : 'Diese Bestellung wartet noch auf den Zahlungsabschluss. Kommt die Zahlung nicht zustande, stornieren wir die Bestellung automatisch und du musst nichts weiter tun.'}
             </p>
           )}

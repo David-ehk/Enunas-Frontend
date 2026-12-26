@@ -186,6 +186,9 @@ function WithdrawalFlow() {
                 )
               })}
             </ul>
+            {items.some(it => (blocked.get(it.itemId) ?? it.reasonNotWithdrawable) === 'DEADLINE_PASSED') && (
+              <p className="text-sm text-enunas-gray-medium leading-relaxed">{page.lateHint}</p>
+            )}
             {errorEl}
             <PrimaryButton type="button" disabled={selected.length === 0} onClick={() => { setError(null); setStep('summary') }}>
               {page.next}

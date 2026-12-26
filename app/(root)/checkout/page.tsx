@@ -270,7 +270,7 @@ export default function CheckoutPage() {
     retryPrice()
   }
 
-  // Without a method the backend opens Mollie's own list: card, bank transfer and the rest.
+  // Without a method the backend opens Mollie's own list: card and the rest.
   async function placeOrder(method?: 'PAYPAL') {
     const priced = readyOrder()
     if (!priced) return

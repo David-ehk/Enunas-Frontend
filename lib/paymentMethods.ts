@@ -20,10 +20,9 @@ export const PAYMENT_METHODS: readonly PaymentMethod[] = [
   { file: 'mastercard', label: 'Mastercard', kind: 'card', choice: 'mollie' },
   { file: 'paypal', label: 'PayPal', kind: 'other', choice: 'paypal' },
   { file: 'apple-pay', label: 'Apple Pay', kind: 'other', choice: 'apple-pay' },
-  { file: 'bank-transfer', label: 'Banküberweisung', kind: 'other', choice: 'mollie' },
 ]
 
-/** The list as one German phrase: "Kreditkarte (Visa, Mastercard), PayPal … und Banküberweisung". */
+/** The list as one German phrase: "Kreditkarte (Visa, Mastercard), PayPal und Apple Pay". */
 export function paymentMethodsText(): string {
   const cards = PAYMENT_METHODS.filter(m => m.kind === 'card').map(m => m.label)
   const others = PAYMENT_METHODS.filter(m => m.kind === 'other').map(m => m.label)

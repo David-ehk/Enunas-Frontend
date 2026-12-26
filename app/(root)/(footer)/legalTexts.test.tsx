@@ -45,6 +45,28 @@ describe('who sells', () => {
   })
 })
 
+// Bank transfer is not offered at the launch (owner decision of 26 Dec 2026).
+describe('paying', () => {
+  const pages: [string, () => string][] = [
+    ['terms § 2', () => termsSection('s2')],
+    ['terms § 3', () => termsSection('s3')],
+    ['terms § 4', () => termsSection('s4')],
+    ['FAQ', () => faq('Zahlung')],
+    ['delivery page', deliveryPage],
+  ]
+  it.each(pages)('%s does not offer bank transfer', (_, read) => {
+    expect(read()).not.toMatch(/überweis/i)
+  })
+
+  // The order mail of the backend repeats the last two sentences word for word.
+  it('terms name the methods, what happens without a payment, and when the delivery time starts', () => {
+    const s3 = termsSection('s3')
+    expect(s3).toContain('Kreditkarte (Visa, Mastercard), PayPal und Apple Pay')
+    expect(s3).toContain('Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.')
+    expect(termsSection('s4')).toContain('Die Lieferzeit beginnt am Tag nach dem Zugang der Bestellbestätigung.')
+  })
+})
+
 describe('faulty goods', () => {
   it('terms § 7, delivery page and FAQ send the customer to Enunas, not to the brand', () => {
     expect(termsSection('s7')).toContain('Schreiben Sie uns an info@enunas.com. An die Marke müssen Sie sich nicht wenden.')

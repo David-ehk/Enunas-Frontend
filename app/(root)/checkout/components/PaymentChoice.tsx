@@ -10,7 +10,7 @@ interface PaymentOption {
 const OPTIONS: PaymentOption[] = [
   {
     id: 'mollie',
-    label: 'Karte, Banküberweisung und weitere',
+    label: 'Karte und weitere',
     hint: 'Du wählst nach der Bestellung auf der Seite unseres Zahlungsdienstleisters Mollie.',
   },
   { id: 'paypal', label: 'PayPal', hint: 'Nach der Bestellung geht es direkt zu PayPal.' },
