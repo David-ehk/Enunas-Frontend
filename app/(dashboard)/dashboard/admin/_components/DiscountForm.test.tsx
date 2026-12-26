@@ -84,3 +84,21 @@ describe('a refused save', () => {
     expect(await screen.findByText(shown)).toBeTruthy()
   })
 })
+
+it('says that a code created as inactive is still active, and shows it in the list', async () => {
+  const alert = vi.spyOn(window, 'alert').mockReturnValue()
+  const onSaved = vi.fn()
+  const onClose = vi.fn()
+  const onCreate = vi.fn().mockResolvedValue({ ...stored, code: 'ZZTEST', type: 'ADMIN', active: true })
+  render(<DiscountForm open onClose={onClose} onSaved={onSaved} maxPercent={10} isAdmin onCreate={onCreate} />)
+  fireEvent.change(screen.getByPlaceholderText('WELCOME10'), { target: { value: 'ZZTEST' } })
+  fireEvent.change(screen.getByPlaceholderText('10'), { target: { value: '10' } })
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Erstellen' }))
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ active: false }))
+  expect(onSaved).toHaveBeenCalled()
+  expect(alert).toHaveBeenCalledWith(
+    'Der Code „ZZTEST“ ist angelegt, aber vermutlich noch aktiv: Das Deaktivieren hat nicht geklappt. Bitte prüfe ihn in der Liste und deaktiviere ihn dort.',
+  )
+})

@@ -49,6 +49,14 @@ describe('discountsApi.admin.create', () => {
     expect(JSON.parse(spy.mock.calls[1][1].body)).toEqual({ active: false })
     expect(result.active).toBe(false)
   })
+
+  it('answers with the still active code when switching it off fails', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(jsonResponse(created))
+      .mockResolvedValue(jsonResponse({ message: 'kaputt' }, 500)))
+    const result = await discountsApi.admin.create({ code: 'E2E0930', percent: 10, active: false })
+    expect(result).toEqual(created)
+  })
 })
 
 describe('discountsApi.admin decisions', () => {
