@@ -111,7 +111,7 @@ describe('paymentAlertCopy', () => {
   it('asks to check Mollie before a failed refund is sent again', () => {
     expect(paymentAlertCopy('ITEM_REFUND_FAILED')).toEqual({
       label: 'Erstattung fehlgeschlagen',
-      text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet: nichts mehr senden. Gibt es keine: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
+      text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet, oder eine Rückbuchung: nichts mehr senden. Gibt es beides nicht: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
     })
   })
 
@@ -155,6 +155,11 @@ describe('alertBookingText', () => {
 
   it('says that a refund made in Mollie is not booked', () => {
     expect(text({ type: 'EXTERNAL_REFUND', bookingStatus: null })).toBe('Nicht gebucht. Bitte das Guthaben der Marke prüfen.')
+  })
+
+  it('gives the note of the backend for a refund with an unclear result', () => {
+    expect(text({ type: 'ITEM_REFUND_FAILED', bookingStatus: null, bookingNote: 'Ergebnis unklar: Bitte zuerst in Mollie prüfen' }))
+      .toBe('Ergebnis unklar: Bitte zuerst in Mollie prüfen')
   })
 
   it('claims nothing about the balance for other types or an unknown booking status', () => {

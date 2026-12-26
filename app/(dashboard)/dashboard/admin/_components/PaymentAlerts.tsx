@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { FetchError } from '@/lib/api'
 import {
-  paymentAlertsApi, paymentAlertCopy, alertBookingText, resolveNoteError, resolveAlertErrorMessage, parseUtc,
+  paymentAlertsApi, paymentAlertCopy, alertBookingText, unclearRefundNote, resolveNoteError, resolveAlertErrorMessage, parseUtc,
   RESOLVE_NOTE_MAX,
 } from '@/lib/api/modules/paymentAlertsApi'
 import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
@@ -18,7 +18,7 @@ export function fmtDetectedAt(detectedAt: string) {
   return parseUtc(detectedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-export function AlertTypeBadge({ type }: { type: string }) {
+export function AlertTypeBadge({ type, unclear = false }: { type: string; unclear?: boolean }) {
   const chargeback = type === 'CHARGEBACK'
   return (
     <span
@@ -29,7 +29,7 @@ export function AlertTypeBadge({ type }: { type: string }) {
         background: chargeback ? 'rgba(139,30,63,0.08)' : 'rgba(122,92,30,0.08)',
       }}
     >
-      {paymentAlertCopy(type).label}
+      {unclear ? 'Erstattung unklar' : paymentAlertCopy(type).label}
     </span>
   )
 }
@@ -57,6 +57,7 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
     }
   }
 
+  const unclear = unclearRefundNote(alert) !== null
   const tooLong = note.trim().length > RESOLVE_NOTE_MAX
 
   return (
@@ -64,12 +65,12 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
-            <AlertTypeBadge type={alert.type} />
+            <AlertTypeBadge type={alert.type} unclear={unclear} />
             <span className="font-mono text-[13px] text-[#0A0A0A]">{alert.orderNumber}</span>
             <span className="text-[14px] font-semibold tabular-nums text-[#0A0A0A]" style={FONT}>{fmtEur(alert.amount)}</span>
           </div>
           <p className="text-[13px] text-[#2D2D2D] leading-relaxed max-w-[640px]" style={FONT}>
-            {paymentAlertCopy(alert.type).text}{' '}
+            {!unclear && `${paymentAlertCopy(alert.type).text} `}
             <strong className="font-semibold">{alertBookingText(alert)}</strong>
           </p>
           <p className="text-[12px] text-[#6B6B6B]" style={FONT}>

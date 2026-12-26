@@ -22,6 +22,14 @@ it('does not say that money went back to the customer when a refund failed', () 
   expect(screen.queryByText(/zurückging|zurückgeflossen/)).toBeNull()
 })
 
+it('shows only the note of the backend when the result of a refund is unclear, so that nobody pays twice', () => {
+  const note = 'Ergebnis unklar: Mollie hat auf die automatische Erstattung nicht geantwortet. Bitte zuerst in Mollie prüfen, ob das Geld schon zurückgegangen ist'
+  render(<PaymentAlerts alerts={[alert({ type: 'ITEM_REFUND_FAILED', bookingStatus: null, bookingNote: note })]} onResolved={vi.fn()} />)
+  expect(screen.getByText(note)).toBeTruthy()
+  expect(screen.getByText('Erstattung unklar')).toBeTruthy()
+  expect(screen.queryByText(/nicht bekommen|genau einmal erstatten|fehlgeschlagen, oder|^Erstattung fehlgeschlagen$/)).toBeNull()
+})
+
 const RELEASES = /Danach kann für diese Bestellung wieder Geld gesendet werden\. Nur schließen, wenn der Kunde nichts doppelt bekommt\./
 const MOVES_NOTHING = /Bucht kein Geld um/
 

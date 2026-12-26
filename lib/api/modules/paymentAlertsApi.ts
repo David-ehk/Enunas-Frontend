@@ -26,7 +26,7 @@ export interface PaymentAlert {
   resolutionNote: string | null
   /** BOOKED | SKIPPED_PRIOR_REFUNDS (the order already had a refund) | FAILED. Empty when nothing was booked. */
   bookingStatus?: string | null
-  /** Why a booking is FAILED. */
+  /** Why a booking is FAILED. On ITEM_REFUND_FAILED: the result of the refund is unclear, it may have arrived. */
   bookingNote?: string | null
 }
 
@@ -60,11 +60,11 @@ export const PAYMENT_ALERT_COPY: Record<PaymentAlertType, { label: string; text:
   },
   EXTERNAL_REFUND: {
     label: 'Erstattung außerhalb des Dashboards',
-    text: 'In Mollie wurde Geld erstattet, von dem das Dashboard nichts weiß. Weitere Erstattungen dieser Bestellung sind gesperrt, bis diese Warnung erledigt ist. Nur in zwei Fällen als erledigt markieren: Es war Kulanz, oder die Erstattung gehört zu einer Warnung „Erstattung fehlgeschlagen“ dieser Bestellung. In jedem anderen Fall, also bei Retoure (auch wenn deren Erstattung fehlgeschlagen ist), Widerruf oder Stornierung: Warnung offen lassen, nichts mehr erstatten, die Auszahlung dieser Marke zurückhalten und den Entwickler informieren.',
+    text: 'In Mollie wurde Geld erstattet, von dem das Dashboard nichts weiß. Weitere Erstattungen dieser Bestellung sind gesperrt, bis diese Warnung erledigt ist. Nur in zwei Fällen als erledigt markieren: Es war Kulanz, oder die Erstattung gehört zu einer Warnung „Erstattung fehlgeschlagen“ oder „Erstattung unklar“ dieser Bestellung. In jedem anderen Fall, also bei Retoure (auch wenn deren Erstattung fehlgeschlagen ist), Widerruf oder Stornierung: Warnung offen lassen, nichts mehr erstatten, die Auszahlung dieser Marke zurückhalten und den Entwickler informieren.',
   },
   ITEM_REFUND_FAILED: {
     label: 'Erstattung fehlgeschlagen',
-    text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet: nichts mehr senden. Gibt es keine: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
+    text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet, oder eine Rückbuchung: nichts mehr senden. Gibt es beides nicht: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
   },
 }
 
@@ -73,9 +73,17 @@ export function paymentAlertCopy(type: string): { label: string; text: string } 
     ?? { label: type, text: 'Bitte prüfen.' }
 }
 
-/** Whether the amount is already taken from the brand's balance. Null when the alert does not say. */
+/** The backend's note on a refund whose result is unclear. It replaces the text for a failed refund. */
+export function unclearRefundNote(alert: PaymentAlert): string | null {
+  return (alert.type === 'ITEM_REFUND_FAILED' && alert.bookingNote) || null
+}
+
+/**
+ * Whether the amount is already taken from the brand's balance, or the note on an unclear refund.
+ * Null when the alert does not say.
+ */
 export function alertBookingText(alert: PaymentAlert): string | null {
-  if (alert.type !== 'CHARGEBACK' && alert.type !== 'EXTERNAL_REFUND') return null
+  if (alert.type !== 'CHARGEBACK' && alert.type !== 'EXTERNAL_REFUND') return unclearRefundNote(alert)
   switch (alert.bookingStatus ?? 'NONE') {
     case 'BOOKED': return 'Dem Guthaben der Marke bereits abgezogen. Auszahlungen, die vor der Rückbuchung erzeugt wurden, können den Betrag noch enthalten: alle offenen, noch nicht überwiesenen Auszahlungen der Marke stornieren und neu generieren.'
     case 'SKIPPED_PRIOR_REFUNDS': return 'Nicht gebucht, weil es für diese Bestellung schon eine Erstattung gab. Bitte das Guthaben der Marke prüfen.'
