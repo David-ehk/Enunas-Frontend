@@ -258,7 +258,7 @@ function ConfirmDialog({ row, period, onConfirm, onCancel, submitting }: Confirm
                   : tax === 'EU' ? 'Rechnung netto (Reverse Charge) in lexoffice erstellt'
                   : 'Rechnung netto ohne deutsche USt in lexoffice erstellt'
               } />
-              {!negPayout && <CheckItem text={`${fmtEurDe(row.payoutAmount)} per SEPA an ${row.brandName} überwiesen`} />}
+              {!negPayout && <CheckItem text="Auszahlungen der Marke im Tab „Auszahlungen“ geprüft" />}
               {negPayout && (
                 <div className="flex items-start gap-2.5 text-[12px] text-[#7A5C1E] px-3 py-2.5 rounded-lg bg-[#7A5C1E]/8 border border-[#7A5C1E]/25"
                   style={{ fontFamily: 'var(--font-league-spartan)' }}>
@@ -477,7 +477,7 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
         </div>
         <p className="text-[12px] text-right mt-0.5 leading-tight"
           style={{ fontFamily: 'var(--font-league-spartan)', color: isSepa ? '#1A5A3C' : '#8B1E3F' }}>
-          {!isSepa ? 'kein SEPA' : periodOpen ? 'nach Monatsende' : 'überweisen'}
+          {isSepa ? 'Überweisen nur im Tab „Auszahlungen“' : 'kein SEPA'}
         </p>
       </TD>
       <TD>
@@ -497,7 +497,7 @@ function SettlementTableRow({ row, periodOpen, onMark, isSepa }: {
           style={{ fontFamily: 'var(--font-league-spartan)', letterSpacing: '0.04em', background: '#370E4D' }}
           onMouseEnter={e => { if (!periodOpen) e.currentTarget.style.background = '#4A1566' }}
           onMouseLeave={e => { e.currentTarget.style.background = '#370E4D' }}>
-          {isSepa ? 'SEPA + Abrechnen' : 'Abrechnen'}
+          Abrechnen
         </button>
       </TD>
     </TableRow>
@@ -765,7 +765,7 @@ export default function Settlements({
       {view !== 'open' ? <div className="border border-[#E8E8E8]">{paidTotal}</div> : (
         <KPIGrid>
           <KPICell
-            label="SEPA fällig"
+            label="Anteil der Marken"
             value={monthFigure(fmtEurDe(sepaTotal))}
             sub={monthKnown ? `${sepaRows.length} Brand${sepaRows.length !== 1 ? 's' : ''} · ${fmtPeriodLabel(period)}` : undefined}
             delta={monthKnown && sepaRows.length > 0 ? `+${sepaRows.length}` : '—'}
@@ -907,13 +907,13 @@ export default function Settlements({
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border px-4 py-3.5" style={{ background: 'rgba(26,90,60,0.06)', borderColor: 'rgba(26,90,60,0.2)' }}>
             <p className="text-[12px] uppercase tracking-[0.06em] mb-1 text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              SEPA fällig · {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''}
+              Anteil der Marken · {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''}
             </p>
             <p className="text-[18px] font-bold tabular-nums leading-none text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
               {fmtEurDe(sepaTotal)}
             </p>
             <p className="text-[12px] text-[#1A5A3C]/60 mt-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              {periodOpen ? 'erst nach Monatsende überweisen' : 'jetzt überweisen'}
+              Überweisen nur im Tab „Auszahlungen“
             </p>
           </div>
           <div className="rounded-xl border border-[#E8E8E8] bg-white px-4 py-3.5">
@@ -1204,7 +1204,7 @@ export default function Settlements({
               </table>
               <div className="flex justify-end gap-8 px-5 py-3 border-t border-[#F0F0EB] bg-[#FAFAF8]">
                 <div className="text-right">
-                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Ausgegangen (SEPA)</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Anteil der Marken</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(rows.filter(r => r.payoutAmount > 0).reduce((s, r) => s + r.payoutAmount, 0))}
                   </p>
@@ -1258,7 +1258,7 @@ export default function Settlements({
                         <div className="flex items-center gap-3">
                           <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-[#1A5A3C]"
                             style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                            <Check className="w-3 h-3" /> SEPA-Überweisung fällig
+                            <Check className="w-3 h-3" /> Positiver Anteil
                           </span>
                           <span className="text-[12px] text-[#1A5A3C]/60" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                             {sepaRows.length} Brand{sepaRows.length !== 1 ? 's' : ''} · {fmtEurDe(sepaTotal)}
@@ -1295,7 +1295,7 @@ export default function Settlements({
               {/* Table footer totals */}
               <div className="flex justify-end gap-8 px-5 py-3 border-t border-[#F0F0EB] bg-[#FAFAF8]">
                 <div className="text-right">
-                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>SEPA-Ausgang</p>
+                  <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1" style={{ fontFamily: 'var(--font-league-spartan)' }}>Σ Anteil der Marken</p>
                   <p className="text-[15px] font-semibold tabular-nums text-[#1A5A3C]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                     {fmtEurDe(sepaTotal)}
                   </p>
