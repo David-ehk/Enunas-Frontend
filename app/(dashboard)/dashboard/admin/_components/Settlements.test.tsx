@@ -264,7 +264,7 @@ describe('payouts', () => {
   const openCancel = () => fireEvent.click(screen.getByRole('button', { name: /^Auszahlung an Brand #7 über 119,00\s€ stornieren$/ }))
 
   it('are cancelled only after a question that names brand and amount', async () => {
-    const cancel = vi.spyOn(adminApi.payouts, 'cancel').mockResolvedValue({} as AdminPayout)
+    const cancel = vi.spyOn(adminApi.payouts, 'cancel').mockResolvedValue()
     await show('PENDING')
     openCancel()
     expect(cancel).not.toHaveBeenCalled()
