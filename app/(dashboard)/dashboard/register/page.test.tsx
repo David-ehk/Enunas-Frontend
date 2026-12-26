@@ -52,3 +52,11 @@ it('offers only Germany as the country and sends it', async () => {
   expect(await screen.findByText('Bewerbung eingegangen')).toBeTruthy()
   expect(JSON.parse(fetchMock.mock.calls[0][1].body).addressCountry).toBe('DE')
 })
+
+it('links the privacy policy in the form, in a new tab so the form is not lost', () => {
+  render(<RegisterPage />)
+  const link = screen.getByRole('link', { name: 'Datenschutzerklärung' })
+  expect(link.closest('form')).not.toBeNull()
+  expect(link.getAttribute('href')).toBe('/datenschutzerklaerung')
+  expect(link.getAttribute('target')).toBe('_blank')
+})
