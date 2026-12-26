@@ -49,6 +49,20 @@ describe('price step', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('p1', expect.objectContaining({ price: 1299, discountPrice: 1099 })))
   })
 
+  it('offers only Deutschland and creates the price for it', async () => {
+    vi.spyOn(brandApi.products, 'create').mockResolvedValue({ id: 'p1', variants: [{ id: 7 }] } as unknown as AdminApiProduct)
+    const create = vi.spyOn(brandApi.listings, 'create').mockResolvedValue({} as ApiListing)
+    toPrice()
+    expect(screen.getByText('Deutschland')).toBeInTheDocument()
+    expect(screen.queryByText('Europa')).toBeNull()
+    expect(screen.queryByText(/Weitere Regionen/)).toBeNull()
+    type('89,95', '50')
+    fireEvent.click(screen.getByText('Weiter: Look →'))
+    fireEvent.click(screen.getByText('Überspringen'))
+    fireEvent.click(screen.getByText('Produkt erstellen'))
+    await waitFor(() => expect(create).toHaveBeenCalledWith('p1', expect.objectContaining({ region: 'DE' })))
+  })
+
   it('stops at an ambiguous price', () => {
     toPrice()
     type('89,95', '1,299')

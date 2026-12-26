@@ -3,6 +3,9 @@ import type { ApiListing, PriceInputMode } from '@/types/api'
 
 export type ListingTemplate = Omit<CreateListingDto, 'variantId'>
 
+/** Enunas ships only within Germany, so a new price is always for Deutschland. */
+export const NEW_LISTING_REGION = 'DE'
+
 const DEFAULT_WEIGHT_GRAMS = 250
 
 export interface ListingPrices { price: number; discountPrice?: number; priceInputMode: PriceInputMode }
@@ -35,7 +38,7 @@ export function listingTemplateFor(
   const template: ListingTemplate = {
     ...listingPrices(source, source.priceInputMode ?? 'GROSS'),
     currency: source.currency,
-    region: source.region,
+    region: NEW_LISTING_REGION,
     dropDate: source.dropDate,
     availableFrom: source.availableFrom,
     availableUntil: source.availableUntil,

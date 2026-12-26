@@ -9,7 +9,7 @@ import { SectionCard, fmtEur } from '../../../admin/_components/shared'
 import { Plus, Check, ChevronLeft, Package, ImagePlus, X } from 'lucide-react'
 import {
   CATALOGUE_OPTS, GENDERS, PRODUCT_TYPES, productTypeLabel, SIZES, COLORS, COLOR_LABELS, COLOR_SWATCHES,
-  INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, toGross, PRICE_MODE_CONFIG,
+  INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, toGross, PRICE_MODE_CONFIG,
   EMPTY_WIZARD, type WizardData, type VariantRow, type WizardStep,
 } from './constants'
 import { LookPicker, toggleLookSelection } from './LookPicker'
@@ -23,6 +23,7 @@ import { safetyServerError, parseMissingSafety } from '@/lib/safetyServerErrors'
 import { useSafetyForm } from '@/hooks/useSafetyForm'
 import { MAX_PRODUCT_IMAGE_MB } from '@/lib/api/upload'
 import { readListingPrices } from '@/lib/euroInput'
+import { NEW_LISTING_REGION } from '@/lib/listingTemplate'
 import { returnPeriodError, duplicateVariants, stockError, MIN_RETURN_PERIOD_DAYS, MAX_RETURN_PERIOD_DAYS } from '@/lib/productWizardValidation'
 
 function StepIndicator({ step }: { step: WizardStep }) {
@@ -175,7 +176,6 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
   const [priceMode, setPriceMode]         = useState<PriceInputMode>('GROSS')
   const [price, setPrice]                 = useState('')
   const [discountPrice, setDiscountPrice] = useState('')
-  const [region, setRegion]               = useState('DE')
   const typedPrices = readListingPrices(price, discountPrice)
 
   const suggest = useProductSuggestions({ category: data.category, gender: data.gender })
@@ -278,7 +278,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
           price: p,
           priceInputMode: priceMode,
           currency: 'EUR',
-          region,
+          region: NEW_LISTING_REGION,
           ...(dp !== null && { discountPrice: dp }),
         }
         try {
@@ -680,7 +680,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
         <SectionCard title="Preis">
           <div className="p-6 space-y-4">
             <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-              Lege den Verkaufspreis für die Hauptregion fest. Weitere Regionen kannst du nach der Erstellung in der Preisgestaltung hinzufügen.
+              Lege den Verkaufspreis fest. Er gilt zuerst für alle Varianten. Nach der Erstellung kannst du ihn je Variante in der Preisgestaltung ändern.
             </p>
 
             {/* Eingabemodus-Toggle */}
@@ -709,11 +709,10 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
             {/* Region + price + discount */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Region</label>
-                <select value={region} onChange={e => setRegion(e.target.value)}
-                  className={INPUT} style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                  {LISTING_REGIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-                </select>
+                <p className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Region</p>
+                <div className="h-10 flex items-center px-3.5 rounded-none border border-[#E8E8E8] bg-[#FAFAF8]">
+                  <span className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>Deutschland</span>
+                </div>
               </div>
               <div>
                 <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>{priceCfg.priceLabel}</label>
@@ -817,7 +816,7 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
                 { label: 'Kollektion',    value: data.collectionName || '—' },
                 { label: 'Rückgabefrist', value: `${data.returnPeriodDays} Tage` },
                 { label: 'Varianten',     value: `${variants.length} Stk. · ${totalStock} Stk. Bestand gesamt` },
-                { label: `Preis (${LISTING_REGIONS.find(r => r.id === region)?.label ?? region})`,
+                { label: 'Preis (Deutschland)',
                   value: typedPrices.ok
                     ? `${fmtEur(toGross(typedPrices.price, priceMode))} brutto${typedPrices.discountPrice !== null ? ` · Sale ${fmtEur(toGross(typedPrices.discountPrice, priceMode))}` : ''}`
                     : '—' },

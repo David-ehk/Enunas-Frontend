@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { FetchError } from '@/lib/api'
 import { brandApi } from '@/lib/api/modules/brandApi'
 import type { CreateListingDto, UpdateListingDto } from '@/lib/api/modules/brandApi'
 import type { AdminApiProduct, AdminApiVariant, ApiListing, PriceInputMode } from '@/types/api'
@@ -9,7 +10,7 @@ import { Plus, Trash2, Edit2, X } from 'lucide-react'
 import { INPUT, LABEL, BTN_PRIMARY, BTN_GHOST, LISTING_REGIONS, PRICE_MODE_CONFIG } from './constants'
 import PricePreview from './PricePreview'
 import { saleUpdateValue } from '@/lib/productEdit'
-import { listingPrices } from '@/lib/listingTemplate'
+import { listingPrices, NEW_LISTING_REGION } from '@/lib/listingTemplate'
 import { readListingPrices } from '@/lib/euroInput'
 
 export default function ListingsSection({ product }: { product: AdminApiProduct }) {
@@ -21,7 +22,6 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   const [priceInputMode, setPriceInputMode] = useState<PriceInputMode>('GROSS')
   const [price, setPrice]                   = useState('')
   const [discountPrice, setDiscountPrice]   = useState('')
-  const [region, setRegion]                 = useState('DE')
   const [saving, setSaving]                 = useState(false)
   const [deleting, setDeleting]             = useState<string | null>(null)
   const [err, setErr]                       = useState<string | null>(null)
@@ -35,12 +35,16 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
     ]).then(([ls, vs]) => {
       setListings(ls)
       setVariants(vs)
-      if (vs.length > 0) setVariantSel(String(vs[0].id))
     }).finally(() => setLoading(false))
   }, [product.id])
 
   const variantLabel = (v: AdminApiVariant) =>
     [v.color, v.size, v.sku ? `· ${v.sku}` : ''].filter(Boolean).join(' ')
+
+  // One price per variant: a second one would leave it open which of them the customer pays.
+  const freeVariants = variants.filter(v => !listings.some(l => String(l.variantId) === String(v.id)))
+  const newVariantId = (freeVariants.find(v => String(v.id) === variantSel) ?? freeVariants[0])?.id
+  const formRegion = editingListing ? editingListing.region : NEW_LISTING_REGION
 
   const typedPrices = readListingPrices(price, discountPrice)
 
@@ -84,7 +88,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
   async function saveForm() {
     if (!typedPrices.ok) { setErr(typedPrices.error); return }
     const { price: p, discountPrice: dp } = typedPrices
-    if (!editingListing && !variantSel) {
+    if (!editingListing && !newVariantId) {
       setErr('Variante wählen — Listings gelten pro Variante.')
       return
     }
@@ -101,11 +105,11 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
         cancelEdit()
       } else {
         const dto: CreateListingDto = {
-          variantId: Number(variantSel),
+          variantId: Number(newVariantId),
           price: p,
           priceInputMode,
           currency: 'EUR',
-          region,
+          region: NEW_LISTING_REGION,
           ...(dp !== null && { discountPrice: dp }),
         }
         const created = await brandApi.listings.create(product.id, dto)
@@ -113,8 +117,9 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
         setPrice('')
         setDiscountPrice('')
       }
-    } catch {
-      setErr(editingListing ? 'Aktualisieren fehlgeschlagen.' : 'Listing konnte nicht erstellt werden.')
+    } catch (e) {
+      if (e instanceof FetchError && e.status === 409) setErr(e.message)
+      else setErr(editingListing ? 'Aktualisieren fehlgeschlagen.' : 'Listing konnte nicht erstellt werden.')
     } finally { setSaving(false) }
   }
 
@@ -132,7 +137,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
     <SectionCard title="Preisgestaltung">
       <div className="p-6 space-y-4">
         <p className="text-[13px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-          Lege den Verkaufspreis je Region fest. Ohne ein aktives Listing ist das Produkt nicht kaufbar.
+          Lege den Verkaufspreis je Variante fest. Ohne ein aktives Listing ist das Produkt nicht kaufbar.
         </p>
 
         {loading ? <Loader /> : (
@@ -250,10 +255,14 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
                     <p className="text-[12px] text-[#8B1E3F]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
                       Keine Varianten vorhanden — bitte zuerst im Bereich „Varianten &amp; Bestand“ anlegen.
                     </p>
+                  ) : freeVariants.length === 0 ? (
+                    <p className="text-[12px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                      Jede Variante hat schon einen Preis. Mit dem Stift kannst du ihn ändern.
+                    </p>
                   ) : (
-                    <select value={variantSel} onChange={e => setVariantSel(e.target.value)}
+                    <select value={newVariantId} onChange={e => setVariantSel(e.target.value)}
                       className={INPUT} style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                      {variants.map(v => <option key={v.id} value={String(v.id)}>{variantLabel(v)}</option>)}
+                      {freeVariants.map(v => <option key={v.id} value={String(v.id)}>{variantLabel(v)}</option>)}
                     </select>
                   )}
                 </div>
@@ -262,18 +271,11 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <p className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>Region</p>
-                  {editingListing ? (
-                    <div className="h-10 flex items-center px-3.5 rounded-none border border-[#E8E8E8] bg-[#FAFAF8]">
-                      <span className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                        {LISTING_REGIONS.find(r => r.id === editingListing.region)?.label ?? editingListing.region}
-                      </span>
-                    </div>
-                  ) : (
-                    <select value={region} onChange={e => setRegion(e.target.value)}
-                      className={INPUT} style={{ fontFamily: 'var(--font-league-spartan)' }}>
-                      {LISTING_REGIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-                    </select>
-                  )}
+                  <div className="h-10 flex items-center px-3.5 rounded-none border border-[#E8E8E8] bg-[#FAFAF8]">
+                    <span className="text-[14px] text-[#6B6B6B]" style={{ fontFamily: 'var(--font-league-spartan)' }}>
+                      {LISTING_REGIONS.find(r => r.id === formRegion)?.label ?? formRegion}
+                    </span>
+                  </div>
                 </div>
                 <div>
                   <label className={LABEL} style={{ fontFamily: 'var(--font-league-spartan)' }}>{priceLabel}</label>
@@ -311,7 +313,7 @@ export default function ListingsSection({ product }: { product: AdminApiProduct 
               <div className="flex gap-2">
                 <button
                   onClick={saveForm}
-                  disabled={saving}
+                  disabled={saving || (!editingListing && !newVariantId)}
                   className={BTN_PRIMARY + ' flex-1 justify-center'}
                   style={{ background: '#370E4D', fontFamily: 'var(--font-league-spartan)' }}
                 >
