@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { Plus, Pencil, Power, Tag } from 'lucide-react'
-import { discountsApi } from '@/lib/api'
-import { fmtDateTime } from '@/lib/discountState'
+import { discountsApi, FetchError } from '@/lib/api'
+import { DISCOUNT_STATE_OPTIONS, discountState, fmtDateTime } from '@/lib/discountState'
 import type { DiscountResponse } from '@/types/api'
 import {
   VPageHeader, VKPIGrid, VKPI, VCard, VStatus,
@@ -12,7 +12,6 @@ import {
 import DiscountForm from '../../admin/_components/DiscountForm'
 import { NOT_AVAILABLE } from '../../admin/_components/loadable'
 
-type ActiveFilter = 'all' | 'active' | 'inactive'
 const BRAND_MAX_PERCENT = 15
 
 function CreateButton({ onClick, size = 'md' }: { onClick: () => void; size?: 'sm' | 'md' | 'lg' }) {
@@ -52,9 +51,19 @@ function CreateButton({ onClick, size = 'md' }: { onClick: () => void; size?: 's
   )
 }
 
-function ActiveDot({ active }: { active: boolean }) {
+function DiscountStatus({ discount }: { discount: DiscountResponse }) {
+  const { label, tone } = discountState(discount)
+  const note = { fontFamily: 'var(--font-league-spartan)', fontSize: 12, lineHeight: 1.5, color: '#6B6B6B', marginTop: 4, maxWidth: 260 }
   return (
-    <VStatus tone={active ? 'success' : 'muted'}>{active ? 'Aktiv' : 'Inaktiv'}</VStatus>
+    <>
+      <VStatus tone={tone}>{label}</VStatus>
+      {discount.approvalStatus === 'REJECTED' && (
+        <>
+          <p className="break-words" style={note}>Grund: {discount.rejectionReason}</p>
+          <p style={note}>Ändere den Code, dann prüfen wir ihn noch einmal.</p>
+        </>
+      )}
+    </>
   )
 }
 
@@ -106,7 +115,7 @@ export default function Discounts() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all')
+  const [stateFilter, setStateFilter] = useState('all')
   const [search, setSearch] = useState('')
 
   const [formOpen, setFormOpen] = useState(false)
@@ -139,19 +148,18 @@ export default function Discounts() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return items.filter(d => {
-      if (activeFilter === 'active' && !d.active) return false
-      if (activeFilter === 'inactive' && d.active) return false
+      if (stateFilter !== 'all' && discountState(d).label !== stateFilter) return false
       if (q && !d.code.toLowerCase().includes(q)) return false
       return true
     })
-  }, [items, activeFilter, search])
+  }, [items, stateFilter, search])
 
   // A failed load is never shown as 0.
   const figure = (value: number | string) => error ? NOT_AVAILABLE : loading ? '…' : value
 
   const counts = useMemo(() => {
     const totalUsed = items.reduce((s, d) => s + d.usedCount, 0)
-    const activeCount = items.filter(d => d.active).length
+    const activeCount = items.filter(d => discountState(d).works).length
     const avgPct = items.length ? items.reduce((s, d) => s + d.percent, 0) / items.length : 0
     return { total: items.length, active: activeCount, used: totalUsed, avgPct }
   }, [items])
@@ -161,10 +169,10 @@ export default function Discounts() {
     if (!confirm(`Code „${d.code}" wirklich ${verb}?`)) return
     setActing(d.id)
     try {
-      await discountsApi.brand.update(d.id, { active: !d.active })
-      setItems(prev => prev.map(x => x.id === d.id ? { ...x, active: !d.active } : x))
-    } catch {
-      alert('Aktion fehlgeschlagen.')
+      const answer = await discountsApi.brand.update(d.id, { active: !d.active })
+      setItems(prev => prev.map(x => x.id === d.id ? answer : x))
+    } catch (err) {
+      alert(err instanceof FetchError ? err.message : 'Aktion fehlgeschlagen.')
     } finally {
       setActing(null)
     }
@@ -191,8 +199,8 @@ export default function Discounts() {
       {/* Filterbar */}
       <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 8 }}>
         <select
-          value={activeFilter}
-          onChange={e => setActiveFilter(e.target.value as ActiveFilter)}
+          value={stateFilter}
+          onChange={e => setStateFilter(e.target.value)}
           style={{
             height: 32, padding: '0 30px 0 12px',
             fontFamily: 'var(--font-league-spartan)', fontSize: 12,
@@ -206,9 +214,7 @@ export default function Discounts() {
             backgroundPosition: 'right 10px center',
           }}
         >
-          <option value="all">Status: Alle</option>
-          <option value="active">Status: Aktiv</option>
-          <option value="inactive">Status: Inaktiv</option>
+          {DISCOUNT_STATE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
 
         <input
@@ -295,25 +301,27 @@ export default function Discounts() {
                       {d.usedCount} / {d.maxUses != null ? d.maxUses : '∞'}
                     </span>
                   </VTD>
-                  <VTD><ActiveDot active={d.active} /></VTD>
+                  <VTD><DiscountStatus discount={d} /></VTD>
                   <VTD right>
-                    <div style={{ display: 'inline-flex', gap: 6 }}>
-                      <RowBtn
-                        variant="ghost"
-                        onClick={() => { setEditing(d); setFormOpen(true) }}
-                      >
-                        <Pencil style={{ width: 11, height: 11 }} />
-                        Bearbeiten
-                      </RowBtn>
-                      <RowBtn
-                        variant={d.active ? 'danger' : 'success'}
-                        disabled={acting === d.id}
-                        onClick={() => toggleActive(d)}
-                      >
-                        <Power style={{ width: 11, height: 11 }} />
-                        {d.active ? 'Deaktivieren' : 'Aktivieren'}
-                      </RowBtn>
-                    </div>
+                    {d.approvalStatus !== 'BLOCKED' && (
+                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <RowBtn
+                          variant="ghost"
+                          onClick={() => { setEditing(d); setFormOpen(true) }}
+                        >
+                          <Pencil style={{ width: 11, height: 11 }} />
+                          Bearbeiten
+                        </RowBtn>
+                        <RowBtn
+                          variant={d.active ? 'danger' : 'success'}
+                          disabled={acting === d.id}
+                          onClick={() => toggleActive(d)}
+                        >
+                          <Power style={{ width: 11, height: 11 }} />
+                          {d.active ? 'Deaktivieren' : 'Aktivieren'}
+                        </RowBtn>
+                      </div>
+                    )}
                   </VTD>
                 </VTR>
               ))}

@@ -188,7 +188,7 @@ export default function DiscountForm({
       onClose()
     } catch (err) {
       if (err instanceof FetchError) {
-        if (err.status === 409) setError('Dieser Code existiert bereits.')
+        if (err.serverMessage?.startsWith('Discount code already exists')) setError('Dieser Code existiert bereits.')
         else setError(err.message || 'Speichern fehlgeschlagen.')
       } else {
         setError('Unerwarteter Fehler.')
@@ -252,6 +252,17 @@ export default function DiscountForm({
           </div>
 
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
+            {!isAdmin && (
+              <div
+                className="text-[12px] px-3.5 py-2.5 rounded-lg border bg-[#7A5C1E]/8 border-[#7A5C1E]/25 text-[#7A5C1E]"
+                style={{ fontFamily: 'var(--font-league-spartan)' }}
+              >
+                {isEdit
+                  ? 'Mehr Rabatt, eine längere Gültigkeit oder mehr Nutzungen prüfen wir neu. Bis zur Freigabe funktioniert der Code nicht.'
+                  : 'Neue Codes funktionieren erst, wenn Enunas sie freigegeben hat.'}
+              </div>
+            )}
+
             {error && (
               <div
                 className="text-[13px] px-3.5 py-2.5 rounded-lg border bg-[#8B1E3F]/6 border-[#8B1E3F]/25 text-[#8B1E3F]"
