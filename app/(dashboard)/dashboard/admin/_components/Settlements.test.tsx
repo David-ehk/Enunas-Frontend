@@ -294,7 +294,7 @@ it('never asks for a transfer of the month, open or closed', async () => {
 
   fireEvent.click(screen.getByText('Abrechnen'))
   expect(texts()).toEqual([ONLY_PAYOUTS, ONLY_PAYOUTS])
-  expect(screen.getByText('Auszahlungen der Marke im Tab „Auszahlungen“ geprüft')).toBeTruthy()
+  expect(screen.getByText('Auszahlungen der Marke im Tab „Auszahlungen“ kontrolliert')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
 
   const month = container.querySelector<HTMLInputElement>('input[type=month]')!
