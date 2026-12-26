@@ -263,7 +263,8 @@ export default function CreateWizard({ onBack, onCreated }: { onBack: () => void
           stockQuantity: v.stockQuantity,
           weightGrams: v.weightGrams,
         })),
-        completeTheLookEnabled: lookEnabled,
+        // Ticked but nothing chosen counts as skipped, as the review step says; the backend refuses it otherwise.
+        completeTheLookEnabled: lookEnabled && lookSelected.length > 0,
         completeTheLookProductIds: lookEnabled ? lookSelected.map(Number) : [],
         ...safety.patch(),
       }
