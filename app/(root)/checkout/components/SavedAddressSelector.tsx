@@ -28,6 +28,12 @@ interface SavedAddressSelectorProps {
 // familiar Shopify-style checkout pattern rather than a modal interrupting the page.
 type View = 'list' | 'form'
 
+// Without a default nothing is selected: the customer chooses where the parcel goes.
+function defaultSelection(addresses: ApiUserAddress[]): AddressSelection | null {
+  const preferred = addresses.find((a) => a.isDefault)
+  return preferred ? { mode: 'saved', id: preferred.id } : null
+}
+
 export default function SavedAddressSelector({ onChange, isAuthenticated, openFormSignal }: SavedAddressSelectorProps) {
   const [addresses, setAddresses] = useState<ApiUserAddress[]>([])
   const [loading, setLoading] = useState(isAuthenticated)
@@ -58,8 +64,7 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
       // A typed address stays, in the form or already chosen. The saved ones are only offered.
       if (typed.current) return
       if (list.length > 0) {
-        const preferred = list.find((a) => a.isDefault) ?? list[0]
-        setSelection({ mode: 'saved', id: preferred.id })
+        setSelection(defaultSelection(list))
         // A guest who logs in here still has the empty form open.
         setView('list')
       } else {
@@ -165,9 +170,7 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
         const next = prev.filter((a) => a.id !== addr.id)
         setSelection((prevSel) => {
           if (prevSel?.mode !== 'saved' || prevSel.id !== addr.id) return prevSel
-          if (next.length === 0) return null
-          const fallback = next.find((a) => a.isDefault) ?? next[0]
-          return { mode: 'saved', id: fallback.id }
+          return defaultSelection(next)
         })
         return next
       })

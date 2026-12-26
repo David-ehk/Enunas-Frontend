@@ -53,3 +53,29 @@ it('keeps an address that was typed but not confirmed before the login, and only
   fireEvent.click(offer)
   expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('false')
 })
+
+type Saved = Awaited<ReturnType<typeof addressApi.getAll>>
+const other = { ...savedAddress, id: 4, street: 'Ring', isDefault: false }
+
+it('selects no saved address when none is the default, the customer chooses', async () => {
+  vi.spyOn(addressApi, 'getAll').mockResolvedValue([{ ...savedAddress, isDefault: false }, other] as Saved)
+  const onChange = vi.fn()
+  render(<SavedAddressSelector isAuthenticated onChange={onChange} />)
+  const cards = await screen.findAllByRole('radio')
+  expect(cards.map(c => c.getAttribute('aria-checked'))).toEqual(['false', 'false'])
+  expect(onChange.mock.calls.every(([selection]) => selection === null)).toBe(true)
+  fireEvent.click(cards[1])
+  expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 4 })
+})
+
+it('selects no other address after the chosen one was deleted and none is the default', async () => {
+  vi.spyOn(addressApi, 'getAll').mockResolvedValue([savedAddress, other] as Saved)
+  vi.spyOn(addressApi, 'remove').mockResolvedValue(undefined)
+  const onChange = vi.fn()
+  render(<SavedAddressSelector isAuthenticated onChange={onChange} />)
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 3 }))
+  fireEvent.click(screen.getAllByRole('button', { name: /Löschen/ })[0])
+  await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(1))
+  expect(onChange).toHaveBeenLastCalledWith(null)
+  expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('false')
+})
