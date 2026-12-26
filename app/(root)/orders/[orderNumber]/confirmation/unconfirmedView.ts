@@ -26,7 +26,7 @@ export function unconfirmedView(
     },
     charged: {
       heading: 'Bestellung eingegangen.',
-      body: 'Wir bestätigen noch deine Zahlung und schicken dir eine E-Mail, sobald sie eingegangen ist. Bitte bezahle nicht erneut.',
+      body: 'Wir bestätigen noch deine Zahlung. Bitte bezahle nicht erneut. Den aktuellen Stand siehst du in deinem Konto.',
       next: 'orders',
       canRecheck: true,
     },

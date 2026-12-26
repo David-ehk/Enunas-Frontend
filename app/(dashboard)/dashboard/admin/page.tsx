@@ -4,8 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/context/AuthContext'
 import { adminApi } from '@/lib/api'
-import { paymentAlertsApi } from '@/lib/api/modules/paymentAlertsApi'
-import type { PaymentAlert } from '@/lib/api/modules/paymentAlertsApi'
 import { awaitsApproval } from '@/lib/brandStatus'
 import type { AdminBrand, AdminCustomer, AdminApiProduct, ApiOrder } from '@/types/api'
 import {
@@ -17,6 +15,7 @@ import {
 import DashboardShell, { type ShellNavGroup } from '../_shared/DashboardShell'
 import { Loader, PageHeader } from './_components/shared'
 import { useOrders } from './_components/useOrders'
+import { usePaymentAlerts } from './_components/usePaymentAlerts'
 import { openReturns } from './_components/openReturns'
 import Overview    from './_components/Overview'
 import Customers   from './_components/Customers'
@@ -86,6 +85,8 @@ function ComingSoon({ title }: { title: string }) {
   )
 }
 
+const ALERTS_OUTDATED = 'Zahlungswarnungen konnten nicht aktualisiert werden, die Liste ist eventuell veraltet. Vor dem Genehmigen von Auszahlungen die Seite neu laden.'
+
 const NO_ORDERS: ApiOrder[] = []
 const NO_PRODUCTS: AdminApiProduct[] = []
 
@@ -101,9 +102,9 @@ export default function AdminPage() {
   const [brands, setBrands]       = useState<AdminBrand[] | null>(null)
   const [products, setProducts]   = useState<AdminApiProduct[] | null>(null)
   const [customers, setCustomers] = useState<AdminCustomer[] | null>(null)
-  const [paymentAlerts, setPaymentAlerts] = useState<PaymentAlert[] | null>(null)
   const [loading, setLoading]     = useState(true)
   const { orders, returnRequests, loading: ordersLoading, reload: reloadOrders } = useOrders()
+  const { alerts: paymentAlerts, outdated: alertsOutdated, reload: reloadAlerts, remove: removeAlert } = usePaymentAlerts()
 
   useEffect(() => {
     if (isLoading) return
@@ -112,17 +113,18 @@ export default function AdminPage() {
       adminApi.brands.getAll().catch(() => null),
       adminApi.products.getAll().catch(() => null),
       adminApi.customers.getAll().catch(() => null),
-      paymentAlertsApi.list().catch(() => null),
+      reloadAlerts(),
       reloadOrders(),
-    ]).then(([b, p, c, a]) => {
-      setBrands(b); setProducts(p); setCustomers(c); setPaymentAlerts(a)
+    ]).then(([b, p, c]) => {
+      setBrands(b); setProducts(p); setCustomers(c)
     }).finally(() => setLoading(false))
-  }, [isLoading, user, router, reloadOrders])
+  }, [isLoading, user, router, reloadOrders, reloadAlerts])
 
   function openTab(tab: Tab) {
     if (tab === activeTab) return
     setActiveTab(tab)
     if (TABS_WITH_ORDER_FIGURES.has(tab)) reloadOrders()
+    if (tab === 'alerts') reloadAlerts()
   }
 
   if (isLoading || loading) {
@@ -146,7 +148,10 @@ export default function AdminPage() {
   const pendingProducts = products && products.filter(p => p.status === 'PENDING').length
   const loadedOrders    = orders ?? NO_ORDERS
   const openPaymentAlerts = paymentAlerts && paymentAlerts.length
-  const resolvePaymentAlert = (id: number) => setPaymentAlerts(prev => prev && prev.filter(a => a.id !== id))
+  // The alerts tab itself says when there is no list at all.
+  const alertsNotice = paymentAlerts === null
+    ? (activeTab === 'alerts' ? null : ALERTS_NOT_LOADED)
+    : (alertsOutdated ? ALERTS_OUTDATED : null)
 
   const BADGES: Partial<Record<Tab, number | string | null>> = {
     brands:   pendingBrands,
@@ -166,14 +171,14 @@ export default function AdminPage() {
       email={user?.email}
       onLogout={() => { logout(); router.replace('/dashboard/login') }}
     >
-        {openPaymentAlerts === null && activeTab !== 'alerts' && (
+        {alertsNotice && (
           <p
             role="alert"
             className="w-full mb-5 flex items-center gap-3 px-4 py-3 border text-[14px] leading-snug"
             style={{ fontFamily: 'var(--font-league-spartan)', background: 'rgba(139,30,63,0.05)', borderColor: 'rgba(139,30,63,0.25)', color: '#8B1E3F' }}
           >
             <AlertTriangle aria-hidden className="w-4 h-4 shrink-0" />
-            <span>{ALERTS_NOT_LOADED}</span>
+            <span>{alertsNotice}</span>
           </p>
         )}
         {openPaymentAlerts !== null && openPaymentAlerts > 0 && activeTab !== 'alerts' && (
@@ -204,7 +209,7 @@ export default function AdminPage() {
             {activeTab === 'refunds'   && <Refunds />}
             {activeTab === 'discounts'   && <Discounts />}
             {activeTab === 'settlements' && <Settlements paymentAlerts={paymentAlerts} orders={loadedOrders} />}
-            {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={resolvePaymentAlert} />}
+            {activeTab === 'alerts'      && <PaymentAlerts alerts={paymentAlerts} onResolved={removeAlert} />}
             {activeTab === 'business'    && <Business orders={orders} onNavigate={openTab} />}
             {activeTab === 'analytics'   && <Analytics orders={orders} />}
             {activeTab === 'storefront'  && <Storefront products={products ?? NO_PRODUCTS} />}

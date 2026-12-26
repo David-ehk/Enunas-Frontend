@@ -4,14 +4,16 @@ import type {
 } from '@/lib/api/modules/withdrawalApi'
 import { withdrawalCopy } from './withdrawalCopy'
 
-// The receipt does not map return numbers to items, so every DELIVERED selection counts as
-// returning once any return was opened. Every other selected item is only recorded.
+// The backend names the items whose return was opened in returnItemIds. Without that field every
+// DELIVERED selection counts as returning once any return was opened. The rest is only recorded.
 export function receiptGroups(selected: WithdrawalLookupItem[], receipt: WithdrawalReceipt) {
-  const hasReturns = receipt.returnNumbers.length > 0
+  const isReturning = (it: WithdrawalLookupItem) => receipt.returnItemIds
+    ? receipt.returnItemIds.includes(it.itemId)
+    : it.status === 'DELIVERED' && receipt.returnNumbers.length > 0
   const returning: WithdrawalLookupItem[] = []
   const recorded: WithdrawalLookupItem[] = []
   for (const it of selected) {
-    if (it.status === 'DELIVERED' && hasReturns) returning.push(it)
+    if (isReturning(it)) returning.push(it)
     else recorded.push(it)
   }
   return { returning, recorded }

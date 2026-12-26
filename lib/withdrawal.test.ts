@@ -41,6 +41,12 @@ describe('receiptGroups', () => {
     expect(g.returning).toEqual([])
   })
 
+  it('counts only the items the backend names as returning', () => {
+    const g = receiptGroups([item(1, 'DELIVERED'), item(2, 'DELIVERED')], receipt({ returnNumbers: ['RET-1'], returnItemIds: [2] }))
+    expect(g.returning.map(i => i.itemId)).toEqual([2])
+    expect(g.recorded.map(i => i.itemId)).toEqual([1])
+  })
+
   it('places every selected item in exactly one group', () => {
     const sel = [item(2, 'DELIVERED'), item(3, 'SHIPPED'), item(4, 'NOT_SHIPPED')]
     const g = receiptGroups(sel, receipt({ returnNumbers: ['RET-1'] }))
