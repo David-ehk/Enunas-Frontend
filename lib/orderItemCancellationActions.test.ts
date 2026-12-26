@@ -73,3 +73,15 @@ describe('reconcileCancelledItem', () => {
     expect(spy).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('cancelOrderItems without a clear answer', () => {
+  it.each([
+    ['a lost connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a server error', () => Promise.resolve(jsonResponse({ message: 'Internal error' }, 500))],
+  ])('%s: says to check Mollie first and brings the order up to date', async (_name, answer) => {
+    const spy = vi.fn().mockImplementationOnce(answer).mockResolvedValueOnce(jsonResponse(refreshedOrder))
+    vi.stubGlobal('fetch', spy)
+    const outcome = await cancelOrderItems('1', [41], 'OUT_OF_STOCK')
+    expect(outcome).toEqual({ ok: false, message: expect.stringMatching(/^Keine klare Antwort vom Server\..*in Mollie prüfen/), refreshedOrder })
+  })
+})

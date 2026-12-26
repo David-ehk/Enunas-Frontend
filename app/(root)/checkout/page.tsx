@@ -42,7 +42,7 @@ const SHIPPING_METHOD_LABEL: Record<ShippingCalculationMethod, string> = {
 const shippingMethodLabel = (method: string): string =>
   SHIPPING_METHOD_LABEL[method as ShippingCalculationMethod] ?? 'Versand'
 
-const ADDRESS_REQUIRED_ERROR = 'Bitte wähle oder gib eine Lieferadresse ein.'
+const ADDRESS_REQUIRED_ERROR = 'Bitte wähle eine Lieferadresse oder bestätige die Adresse, die du eingegeben hast.'
 
 /** The code is checked by pricing the order with it. */
 function couponMessageFor(code: string, price: OrderPrice): CouponMessage | null {

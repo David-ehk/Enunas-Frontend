@@ -91,10 +91,10 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated])
 
-  // Reports the resolved selection up to the checkout page. Does not run on every render — only
-  // when `selection` itself changes, which never happens from an unrelated parent re-render since
-  // this component is never unmounted/remounted by the parent.
-  useEffect(() => { onChange(selection) }, [selection, onChange])
+  // Reports the resolved selection up to the checkout page. An open form counts as no address:
+  // otherwise an order would go to the old one while the customer looks at what they just typed.
+  const confirmed = view === 'form' ? null : selection
+  useEffect(() => { onChange(confirmed) }, [confirmed, onChange])
 
   // Signal from the checkout page: a submit attempt found no address selected. If there's
   // nothing to pick from (empty list, or the list failed to load — e.g. a stale/expired
@@ -134,6 +134,7 @@ export default function SavedAddressSelector({ onChange, isAuthenticated, openFo
       try {
         const updated = await addressApi.update(editTarget.id, toUserAddressDto(values))
         setAddresses((prev) => prev.map((a) => (a.id === updated.id ? updated : a)))
+        setSelection({ mode: 'saved', id: updated.id })
         setView('list')
       } catch (err) {
         setFormError(err instanceof FetchError ? err.message : 'Adresse konnte nicht gespeichert werden.')

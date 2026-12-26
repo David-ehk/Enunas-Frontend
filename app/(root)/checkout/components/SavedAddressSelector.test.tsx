@@ -80,3 +80,27 @@ it('selects no other address after the chosen one was deleted and none is the de
   expect(onChange).toHaveBeenLastCalledWith(null)
   expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('false')
 })
+
+it.each(['+ Neue Adresse hinzufügen', 'Bearbeiten'])('chooses no address while the form is open (%s), and the old one again after cancel', async (button) => {
+  vi.spyOn(addressApi, 'getAll').mockResolvedValue([savedAddress] as Saved)
+  const onChange = vi.fn()
+  render(<SavedAddressSelector isAuthenticated onChange={onChange} />)
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 3 }))
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  fireEvent.change(field('af-city'), { target: { value: 'München' } })
+  expect(onChange).toHaveBeenLastCalledWith(null)
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+  expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 3 })
+})
+
+it('chooses the address the customer just edited and saved', async () => {
+  vi.spyOn(addressApi, 'getAll').mockResolvedValue([savedAddress, other] as Saved)
+  vi.spyOn(addressApi, 'update').mockResolvedValue({ ...other, city: 'München' } as Saved[number])
+  const onChange = vi.fn()
+  render(<SavedAddressSelector isAuthenticated onChange={onChange} />)
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 3 }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Bearbeiten' })[1])
+  fireEvent.change(field('af-city'), { target: { value: 'München' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 4 }))
+})

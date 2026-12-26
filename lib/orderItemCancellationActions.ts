@@ -7,6 +7,10 @@ import { adminApi, FetchError } from '@/lib/api'
 import { cancelItemsErrorMessage, reconcileCancelErrorMessage } from '@/lib/api/errorCopy'
 import type { ApiOrder, CancelReason } from '@/types/api'
 
+// The cancel and its refund may have gone through although no clear answer came back.
+const CANCEL_UNCLEAR =
+  'Keine klare Antwort vom Server. Storno und Erstattung können trotzdem schon ausgeführt sein. Bitte die Bestellung neu laden und in Mollie prüfen, erst dann erneut versuchen.'
+
 export type CancelItemsOutcome =
   | { ok: true; order: ApiOrder }
   | { ok: false; message: string; refreshedOrder?: ApiOrder }
@@ -34,8 +38,9 @@ export async function cancelOrderItems(
     return { ok: true, order }
   } catch (e: unknown) {
     const status = e instanceof FetchError ? e.status : 0
-    const message = cancelItemsErrorMessage(status, e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.')
-    const refreshedOrder = status === 409 ? await bestEffortRefetch(orderId) : undefined
+    const unclear = status === 0 || status >= 500
+    const message = unclear ? CANCEL_UNCLEAR : cancelItemsErrorMessage(status, e instanceof Error ? e.message : 'Stornierung fehlgeschlagen.')
+    const refreshedOrder = unclear || status === 409 ? await bestEffortRefetch(orderId) : undefined
     return { ok: false, message, refreshedOrder }
   }
 }
