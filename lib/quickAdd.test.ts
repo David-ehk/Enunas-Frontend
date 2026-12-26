@@ -122,6 +122,13 @@ describe('quickAdd', () => {
     await expect(result).resolves.toEqual({ status: 'atLimit' })
     expect(addToCart).not.toHaveBeenCalled()
   })
+
+  it('does not count another colour that had this position when it was added', async () => {
+    const held = { id: 'a', productId: '7', size: 'M', color: { id: '0', name: 'White', hex: '#FFFFFF' }, defaultListingId: '901', quantity: 2 } as CartItem
+    const { result, addToCart } = run({ cartItems: [held] })
+    await expect(result).resolves.toEqual({ status: 'added' })
+    expect(addToCart).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('savedColour', () => {

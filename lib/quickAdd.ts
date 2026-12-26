@@ -4,6 +4,7 @@ import { colourwayCoverImage } from './colourwayImage'
 import { isSizeUnavailable } from './sizeAvailability'
 import { generateSlug } from './product'
 import { FetchError } from './api/fetcher'
+import { findLine } from './cart-logic'
 import type { ApiProduct, ApiListing } from '@/types/api'
 import type { CartItem } from '@/app/context/CartContext'
 
@@ -69,7 +70,7 @@ export function buildCartLine(
     currency: p.currency ?? 'EUR',
     size,
     color: {
-      // The product page identifies a colour by its position, and the cart dedupes on that id.
+      // The product page identifies a colour by its position. The cart does not: see findLine.
       id: String(variantColours(p).indexOf(colour)),
       name: colour,
       hex: p.colours.find(c => c.name === colour)?.hex ?? '#999999',
@@ -106,9 +107,7 @@ export async function quickAdd({
   const line = buildCartLine(product, colour, size, listings)
   if (!line) return { status: 'failed' }
 
-  const held = cartItems.find(
-    i => i.productId === line.productId && i.size === size && i.color?.id === line.color?.id,
-  )
+  const held = findLine(cartItems, line)
   if (held && line.stockQuantity !== undefined && held.quantity >= line.stockQuantity) {
     return { status: 'atLimit' }
   }

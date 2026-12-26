@@ -13,14 +13,39 @@ export function cartTotal(items: CartItem[]): number {
   return items.reduce((sum, i) => sum + i.price * i.quantity, 0)
 }
 
-/** Identity of a line item: same product + size + colour collapses onto one line. */
+/** Readable start of a new line's id. It does not decide which line an item belongs to: see findLine. */
 export function cartDedupKey(item: Pick<CartItem, 'productId' | 'size' | 'color'>): string {
   return `${item.productId}-${item.size}-${item.color?.id || 'default'}`
 }
 
+type LineIdentity = Pick<CartItem, 'productId' | 'size' | 'color' | 'defaultListingId'>
+
 /**
- * Add an item: if a matching line (same productId+size+colour) exists, bump its quantity;
- * otherwise append a new line. `idSuffix` is injectable so tests can be deterministic — the
+ * The line that holds this item: the one with its listing, else the one with the same product, size
+ * and colour name. Never the colour id: that can be a mere position, which moves to another colour.
+ */
+export function findLine(items: CartItem[], item: LineIdentity): CartItem | undefined {
+  return (
+    items.find(i => i.defaultListingId !== undefined && i.defaultListingId === item.defaultListingId) ??
+    items.find(i => i.productId === item.productId && i.size === item.size && i.color?.name === item.color?.name)
+  )
+}
+
+/**
+ * For carts saved before lines were matched by listing: one listing in two lines passes the stock
+ * check line by line, is paid, and is then refunded as a whole.
+ */
+export function mergeSameListing(items: CartItem[]): CartItem[] {
+  return items.reduce<CartItem[]>((lines, item) => {
+    const first = lines.find(l => l.defaultListingId !== undefined && l.defaultListingId === item.defaultListingId)
+    if (!first) return [...lines, item]
+    return lines.map(l => (l === first ? { ...l, quantity: l.quantity + item.quantity } : l))
+  }, [])
+}
+
+/**
+ * Add an item: if its line exists (see findLine), bump the quantity and take over the listing and
+ * price just chosen; otherwise append a new line. `idSuffix` is injectable so tests can be deterministic — the
  * provider uses the default (timestamp), matching the original behaviour.
  */
 export function addItem(
@@ -33,13 +58,13 @@ export function addItem(
   // is not a limit — only a real number constrains the line.
   if (item.stockQuantity === 0) return items
 
-  const existing = items.find(
-    i => i.productId === item.productId && i.size === item.size && i.color?.id === item.color?.id,
-  )
+  const existing = findLine(items, item)
   if (existing) {
     const limit = item.stockQuantity ?? existing.stockQuantity
     if (limit !== undefined && existing.quantity >= limit) return items
-    return items.map(i => (i.id === existing.id ? { ...i, quantity: i.quantity + 1 } : i))
+    // Without a listing the item knows neither its listing nor that listing's price.
+    const chosen = item.defaultListingId === undefined ? {} : { ...item, stockQuantity: limit }
+    return items.map(i => (i.id === existing.id ? { ...i, ...chosen, quantity: i.quantity + 1 } : i))
   }
   const newItem: CartItem = {
     ...item,
