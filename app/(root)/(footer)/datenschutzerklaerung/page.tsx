@@ -119,7 +119,7 @@ export default function DatenschutzerklaerungPage() {
       kicker="Rechtliches — Datenschutz"
       title={<>Datenschutz&shy;erklärung</>}
       lede="Ihre Daten gehören Ihnen. Wir erklären offen, welche wir erheben, warum — und wie wir sie schützen."
-      meta={['Gemäß DSGVO & BDSG', 'Stand 24. Dezember 2026']}
+      meta={['Gemäß DSGVO & BDSG', 'Stand 27. Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Sie möchten Ihre Rechte ausüben oder haben Fragen? Melden Sie sich.',

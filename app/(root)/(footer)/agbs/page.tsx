@@ -96,7 +96,7 @@ export default function AgbsPage() {
       kicker="Rechtliches — AGB"
       title={<>Allgemeine<br />Geschäfts&shy;bedingungen</>}
       lede="Diese Regeln gelten, wenn Sie bei Enunas einkaufen."
-      meta={['Fassung 3.0', 'Gültig ab 24. Dezember 2026']}
+      meta={['Fassung 3.0', 'Gültig ab 27. Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Etwas unklar? Wir erklären jeden Paragrafen gern in einfachen Worten.',

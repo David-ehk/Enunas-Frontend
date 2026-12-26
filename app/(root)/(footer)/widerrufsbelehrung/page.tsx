@@ -37,7 +37,7 @@ export default function WiderrufsbelehrungPage() {
       kicker="Rechtliches — Widerruf"
       title={<>Widerrufs&shy;belehrung</>}
       lede="So können Sie Ihre Bestellung widerrufen, und das passiert danach."
-      meta={['Stand 24. Dezember 2026']}
+      meta={['Stand 27. Dezember 2026']}
       sections={sections}
       contact={{
         aside: 'Am schnellsten geht es online über „Vertrag widerrufen“ am Ende jeder Seite.',
