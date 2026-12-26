@@ -177,3 +177,17 @@ it('shows a shipping problem of a brand in German, with its text and time when t
   expect(screen.getByText(`Adresse unklar (${time})`)).toBeTruthy()
   expect(screen.queryByText(/undefined|Invalid|\(\)/)).toBeNull()
 })
+
+it('marks an order with a problem reported by a brand and finds it with the filter', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [], shipments: [{ status: 'PROBLEM' }] },
+    { id: 2, orderNumber: 'EN-2', buyerId: 8, status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [], shipments: [{ status: 'PENDING' }] },
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  const row = (await screen.findByText('EN-1')).closest('tr')!
+  expect(within(row).getByText('Versandproblem')).toBeTruthy()
+  expect(within(screen.getByText('EN-2').closest('tr')!).queryByText('Versandproblem')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Versandproblem/ }))
+  expect(screen.getByText('EN-1')).toBeTruthy()
+  expect(screen.queryByText('EN-2')).toBeNull()
+})

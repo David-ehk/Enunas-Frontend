@@ -35,6 +35,9 @@ const ORDER_STATUSES: { id: Filter; label: string }[] = [
 ]
 
 // Statuses without a tab of their own. A new one that is missing here does not compile.
+/** A brand reported a problem; the order status itself stays as it was. */
+const hasReportedProblem = (o: ApiOrder) => (o.shipments ?? []).some(s => s.status === 'PROBLEM')
+
 const SHARED_TAB: Record<string, Filter | undefined> = {
   PARTIALLY_SHIPPED: 'SHIPPED',
   RETURN_APPROVED: 'RETURN_REQUESTED',
@@ -368,6 +371,7 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
       const cLabel = orderCustomerLabel(o, customers).toLowerCase()
       const matchSearch = !q || String(o.orderNumber ?? '').toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || (o.buyerEmail ?? '').toLowerCase().includes(q) || cLabel.includes(q)
       if (!matchSearch) return false
+      if (filter === 'SHIPPING_PROBLEM' && hasReportedProblem(o)) return true
       if (filter !== 'all') return (SHARED_TAB[o.status] ?? o.status) === filter
       return true
     })
@@ -488,7 +492,10 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     <TD className="text-[#6B6B6B]">{fmt(order.createdAt)}</TD>
                     <TD className="font-medium text-[#0A0A0A]">{fmtEur(order.total ?? order.totalAmount)}</TD>
                     <TD className="text-[#6B6B6B]">{order.items?.length ?? 0}</TD>
-                    <TD><StatusBadge status={order.status} /></TD>
+                    <TD>
+                      <StatusBadge status={order.status} />
+                      {hasReportedProblem(order) && order.status !== 'SHIPPING_PROBLEM' && <StatusBadge status="SHIPPING_PROBLEM" />}
+                    </TD>
                     <TD className="font-mono text-[12px] text-[#6B6B6B]">
                       {(order.shipments ?? [])
                         .filter(s => s.trackingNumber)
