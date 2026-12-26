@@ -22,7 +22,7 @@ const MODE_LABEL = { release: 'Erstattung freigeben', resend: 'Erneut senden', o
 /**
  * "Erstattungsvorschau" for one order: every brand return not yet REFUNDED, with its own items
  * and shipping, exactly as release will send them. Released-but-unconfirmed entries are marked
- * "wird erstattet"; "noch zu erstatten" sums only the entries not released yet.
+ * "wird erstattet"; "noch zu erstatten" sums only the entries not released yet or failed.
  */
 export default function OrderRefundPreview({ orderId, onOrderUpdated }: {
   orderId: string
@@ -48,7 +48,7 @@ export default function OrderRefundPreview({ orderId, onOrderUpdated }: {
   if (error) return <p className="text-[12px]" style={{ ...FONT, color: '#7A5C1E' }}>{error}</p>
   if (!preview || preview.returns.length === 0) return null
 
-  const stillToRefund = preview.returns.filter(r => !r.stored).reduce((s, r) => s + r.total, 0)
+  const stillToRefund = preview.returns.filter(r => !r.stored || r.refundState === 'FAILED').reduce((s, r) => s + r.total, 0)
 
   return (
     <div>
