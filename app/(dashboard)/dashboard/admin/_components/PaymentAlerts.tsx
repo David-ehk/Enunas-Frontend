@@ -105,7 +105,9 @@ function AlertRow({ alert, onResolved }: { alert: PaymentAlert; onResolved: (id:
           />
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
-              Bucht kein Geld um — schließt nur die Warnung.
+              {alert.type === 'CHARGEBACK' || alert.type === 'EXTERNAL_REFUND'
+                ? 'Danach kann für diese Bestellung wieder Geld gesendet werden. Nur schließen, wenn der Kunde nichts doppelt bekommt.'
+                : 'Bucht kein Geld um — schließt nur die Warnung.'}
               <span className={`ml-2 tabular-nums ${tooLong ? 'text-[#8B1E3F]' : ''}`}>
                 {note.trim().length}/{RESOLVE_NOTE_MAX}
               </span>

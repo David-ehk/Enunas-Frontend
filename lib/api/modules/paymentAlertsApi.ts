@@ -56,15 +56,15 @@ export const paymentAlertsApi = {
 export const PAYMENT_ALERT_COPY: Record<PaymentAlertType, { label: string; text: string }> = {
   CHARGEBACK: {
     label: 'Rückbuchung',
-    text: 'Die Bank des Kunden hat das Geld zurückgeholt. Bestellung und Auszahlung der Brand prüfen, bevor sie genehmigt wird.',
+    text: 'Die Bank des Kunden hat das Geld zurückgeholt. Bestellung und Auszahlung der Brand prüfen, bevor sie genehmigt wird. Weitere Erstattungen dieser Bestellung sind gesperrt, bis diese Warnung erledigt ist. Die Warnung offen lassen, solange der Kunde das Geld von der Bank behält.',
   },
   EXTERNAL_REFUND: {
     label: 'Erstattung außerhalb des Dashboards',
-    text: 'Eine Erstattung wurde außerhalb des Dashboards ausgelöst. Bestellung und Guthaben der Brand wissen nichts davon.',
+    text: 'In Mollie wurde Geld erstattet, von dem das Dashboard nichts weiß. Weitere Erstattungen dieser Bestellung sind gesperrt, bis diese Warnung erledigt ist. Nur in zwei Fällen als erledigt markieren: Es war Kulanz, oder die Erstattung gehört zu einer Warnung „Erstattung fehlgeschlagen“ dieser Bestellung. In jedem anderen Fall, also bei Retoure (auch wenn deren Erstattung fehlgeschlagen ist), Widerruf oder Stornierung: Warnung offen lassen, nichts mehr erstatten, die Auszahlung dieser Marke zurückhalten und den Entwickler informieren.',
   },
   ITEM_REFUND_FAILED: {
     label: 'Erstattung fehlgeschlagen',
-    text: 'Mollie konnte eine Erstattung nicht ausführen. Der Kunde hat das Geld nicht bekommen. Bitte in Mollie prüfen und dort erneut erstatten. Der Marke ist der Betrag schon abgezogen. Die neue Erstattung erscheint hier als „Erstattung außerhalb des Dashboards“: dafür nichts mehr abziehen.',
+    text: 'Eine Erstattung ist fehlgeschlagen, oder Mollie hat sie nicht bestätigt. Vor jeder neuen Erstattung diese Zahlung in Mollie öffnen. Gibt es dort für denselben Zweck schon eine Erstattung, die ausgeführt ist oder noch wartet: nichts mehr senden. Gibt es keine: Der Kunde hat das Geld nicht bekommen, den Betrag dort genau einmal erstatten. Vom Guthaben der Marke dafür nichts abziehen. Danach diese Warnung sofort als erledigt markieren. Die Erstattung in Mollie erscheint auch als Warnung „Erstattung außerhalb des Dashboards“: diese dann ebenfalls als erledigt markieren.',
   },
 }
 

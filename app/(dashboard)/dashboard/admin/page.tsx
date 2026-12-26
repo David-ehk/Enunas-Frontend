@@ -123,6 +123,7 @@ export default function AdminPage() {
     if (tab === activeTab) return
     setActiveTab(tab)
     if (TABS_WITH_ORDER_FIGURES.has(tab)) reloadOrders()
+    if (tab === 'alerts') paymentAlertsApi.list().catch(() => null).then(setPaymentAlerts)
   }
 
   if (isLoading || loading) {
