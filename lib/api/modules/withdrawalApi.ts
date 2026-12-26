@@ -32,6 +32,8 @@ export interface WithdrawalReceipt {
   receivedAt: string
   orderNumber: string
   returnNumbers: string[]
+  /** The items whose return was opened. Not sent by the backend yet. */
+  returnItemIds?: number[]
 }
 
 export interface AdminWithdrawal {
