@@ -762,7 +762,7 @@ export default function ProductDetails({
                 onToggle={() => toggleAccordion('shipping')}
               >
                 <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '16px', lineHeight: 1.7, color: '#2D2D2D' }}>
-                  Versand aus {product.originCountry || 'DE'}. {effectiveReturnPeriodDays(product.returnPeriodDays)} Tage Rückgaberecht ab Erhalt der Ware.
+                  Versand aus der EU. {effectiveReturnPeriodDays(product.returnPeriodDays)} Tage Rückgaberecht ab Erhalt der Ware.
                 </p>
               </PdpAccordion>
 
