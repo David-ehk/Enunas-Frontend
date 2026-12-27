@@ -216,6 +216,8 @@ export default function CheckoutPage() {
   /** The order as it was priced and shown, for every way to pay. Says why when it is not ready. */
   function readyOrder(): Extract<OrderPrice, { kind: 'final' }> | null {
     if (paying.current || paymentUnclear !== null) return null
+    // Asks again only for a shipping cost that had failed.
+    brandProfiles.retry()
     switch (draft.kind) {
       case 'ready': break
       case 'empty': return null

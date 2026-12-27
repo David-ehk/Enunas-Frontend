@@ -41,7 +41,7 @@ function load(items: BrandItem[]) {
     if (kind === 'loading' || kind === 'loaded') continue
     setProfile(brand, { kind: 'loading' })
     const productIds = new Set(items.filter(item => item.brand === brand).map(item => item.productId))
-    // A request that hangs must end, or the order would stay blocked without a way to try again.
+    // A request that hangs must end, or the total would stay unknown without a way to try again.
     withTimeout(shippingThroughAny(productIds))
       .catch(() => null)
       .then(value => setProfile(brand, value ? { kind: 'loaded', value } : { kind: 'failed' }))

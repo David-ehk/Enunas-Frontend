@@ -311,6 +311,17 @@ describe('total for a guest', () => {
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()
   })
 
+  it('is loaded again by the next click on a buy button when the shipping cost had failed', async () => {
+    shop.auth = { ...shop.auth, isAuthenticated: false }
+    brands.getShippingOrNull.mockResolvedValue(null)
+    render(<CheckoutPage />)
+    await settled()
+    noTotal()
+    brands.getShippingOrNull.mockResolvedValue(shipping(40))
+    fireEvent.click(screen.getByRole('button', { name: 'Kaufen mit PayPal' }))
+    await waitFor(() => { for (const text of totals()) expect(text).toMatch(euro('85,00')) })
+  })
+
   it('names no total anywhere while the shipping cost is unknown', async () => {
     shop.auth = { ...shop.auth, isAuthenticated: false }
     brands.getShippingOrNull.mockReturnValue(new Promise(() => {}))
