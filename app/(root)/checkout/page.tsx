@@ -13,6 +13,8 @@ import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
 import ExpressCheckout from './components/ExpressCheckout'
 import OrderTerms from './components/OrderTerms'
+import DeliveryEstimate from '@/components/DeliveryEstimate'
+import { orderDelivery } from '@/lib/orderDelivery'
 import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
 import { orderApi, FetchError } from '@/lib/api'
@@ -70,6 +72,9 @@ export default function CheckoutPage() {
   // Superseded by the live `preview` below the moment the backend can actually answer.
   const { total: shippingCost } = useShippingEstimate(cartItems)
   const brandProfiles = useBrandProfiles(cartItems)
+  const delivery = (
+    <DeliveryEstimate profile={orderDelivery(Object.values(brandProfiles.byBrand))} onRetry={brandProfiles.retry} />
+  )
 
   const [addressSelection, setAddressSelection] = useState<AddressSelection | null>(null)
   const [loading, setLoading] = useState(false)
@@ -543,7 +548,7 @@ export default function CheckoutPage() {
         <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
         <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
       </button>
-      <OrderTerms />
+      <OrderTerms choosesPaymentNext delivery={delivery} />
     </>
   )
 
@@ -631,6 +636,7 @@ export default function CheckoutPage() {
                 disabled={locked}
                 onApplePay={handleApplePayClick}
                 onPayPal={handlePayPalClick}
+                delivery={delivery}
                 feedback={<>{unclearNotice}{usedExpress && <>{blockerNotice}{errorNotice}</>}</>}
               />
 

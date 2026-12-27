@@ -234,11 +234,23 @@ describe('no address chosen', () => {
 })
 
 describe('below "Jetzt kaufen"', () => {
-  it('stands the delivery area with the rights, not above it', () => {
+  it('stands where the payment method is chosen, with the rights, and then the expected day', async () => {
     render(<CheckoutPage />)
+    await priced()
     for (const button of screen.getAllByRole('button', { name: /Jetzt kaufen/ })) {
-      expect(button.nextElementSibling?.textContent).toMatch(/^Lieferung innerhalb Deutschlands/)
+      const terms = button.nextElementSibling
+      expect(terms?.textContent).toMatch(/^Zahlungsart wählst du im nächsten Schritt bei Mollie · 14 Tage Widerrufsrecht/)
+      expect(terms?.nextElementSibling?.textContent).toMatch(/^Voraussichtlich bei dir: /)
     }
+  })
+
+  it('does not send PayPal customers to a choice they do not get', async () => {
+    render(<CheckoutPage />)
+    await priced()
+    const express = screen.getByRole('region', { name: 'Express-Checkout' })
+    expect(within(express).queryByText(/Mollie/)).toBeNull()
+    expect(within(express).getByText('14 Tage Widerrufsrecht')).toBeTruthy()
+    expect(within(express).getByText(/Voraussichtlich bei dir:/)).toBeTruthy()
   })
 })
 
@@ -307,7 +319,7 @@ describe('total for a guest', () => {
     await settled()
     expect(totals().length).toBeGreaterThan(0)
     for (const text of totals()) expect(text).toMatch(euro('85,00'))
-    expect(screen.queryByText(/voraussichtlich|endgültig/i)).toBeNull()
+    expect(screen.queryByText(/voraussichtlicher|gesamt.*voraussichtlich|endgültig/i)).toBeNull()
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()
   })
 

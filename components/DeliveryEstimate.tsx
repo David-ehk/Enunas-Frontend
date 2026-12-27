@@ -2,10 +2,10 @@ import { SERVICE_FACTS } from '@/app/constants'
 import RetryLink from '@/components/RetryLink'
 import { deliveryDate, formatDeliveryDate } from '@/lib/deliveryDate'
 import type { Loadable } from '@/lib/loadable'
-import type { BrandShipping } from '@/lib/pricing'
+import type { DeliveryTime } from '@/lib/orderDelivery'
 
 interface Props {
-  profile: Loadable<BrandShipping>
+  profile: Loadable<DeliveryTime>
   onRetry: () => void
 }
 

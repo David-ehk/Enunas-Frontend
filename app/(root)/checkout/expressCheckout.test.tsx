@@ -74,12 +74,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-// § 312j BGB: a button that places an order says so, also PayPal's and Apple's.
+// The owner's word, 27 Dec 2026: only the logos on the buttons, PayPal left and Apple Pay right.
 describe('express checkout', () => {
   it('offers no Apple Pay without ApplePaySession', () => {
     render(<CheckoutPage />)
     expect(applePay()).toBeNull()
-    expect(payPal().textContent).toContain('Kaufen mit')
+    expect(payPal().textContent).toBe('')
+  })
+
+  it('shows PayPal before Apple Pay', () => {
+    vi.stubGlobal('ApplePaySession', FakeSession)
+    render(<CheckoutPage />)
+    expect(payPal().compareDocumentPosition(applePay()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('has no choice of payment methods; "Jetzt kaufen" sends no payment field', async () => {
