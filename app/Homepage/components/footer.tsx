@@ -261,7 +261,8 @@ const Footer = () => {
   return (
     <>
       <style>{css}</style>
-      <footer ref={footRef} className="foot">
+      {/* No scroll anchor: going back to a list, the browser would follow the footer down while the products load. */}
+      <footer ref={footRef} className="foot" style={{ overflowAnchor: 'none' }}>
         <div className="foot-inner">
 
           {/* Colophon band */}

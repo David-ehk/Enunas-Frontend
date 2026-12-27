@@ -82,9 +82,7 @@ export default function CheckoutPage() {
   const [promoCode, setPromoCode] = useState('')
   const [couponInput, setCouponInput] = useState('')
   const [authModalOpen, setAuthModalOpen] = useState(false)
-  // Open from the start: on a phone it sits directly above the order button and holds what the
-  // customer must see before ordering (material, delivery time, price).
-  const [summaryOpen, setSummaryOpen] = useState(true)
+  const [summaryOpen, setSummaryOpen] = useState(false)
   const [topSummaryOpen, setTopSummaryOpen] = useState(false)
   // An order was tried before price and delivery time were known: say what it waits for.
   const [triedToOrder, setTriedToOrder] = useState(false)
@@ -510,6 +508,20 @@ export default function CheckoutPage() {
     />
   )
 
+  // Under both summaries while they are closed: what the customer must see before ordering (§ 312j BGB).
+  const itemFactsLines = (
+    <div className="font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">
+      {cartItems.map((item) => (
+        <ItemFactsLine
+          key={item.id}
+          name={item.name}
+          material={materials.byProduct[item.productId] ?? { kind: 'loading' }}
+          shipping={brandProfiles.byBrand[item.brand]}
+        />
+      ))}
+    </div>
+  )
+
   const blockerNotice = orderBlocker && (
     <OrderBlockerNotice
       blocker={orderBlocker}
@@ -526,7 +538,9 @@ export default function CheckoutPage() {
           <Link href="/account" className="underline hover:no-underline">Meine Bestellungen</Link>
         </p>
       )}
-      {error && <p role="alert" className="font-league-spartan text-xs text-enunas-error">{error}</p>}
+      {error && error !== ADDRESS_REQUIRED_ERROR && (
+        <p role="alert" className="font-league-spartan text-xs text-enunas-error">{error}</p>
+      )}
     </>
   )
 
@@ -624,18 +638,7 @@ export default function CheckoutPage() {
                   {formatEuro(displayTotal)}
                 </span>
               </button>
-              {!topSummaryOpen && (
-                <div className="pb-3 font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">
-                  {cartItems.map((item) => (
-                    <ItemFactsLine
-                      key={item.id}
-                      name={item.name}
-                      material={materials.byProduct[item.productId] ?? { kind: 'loading' }}
-                      shipping={brandProfiles.byBrand[item.brand]}
-                    />
-                  ))}
-                </div>
-              )}
+              {!topSummaryOpen && <div className="pb-3">{itemFactsLines}</div>}
               {topSummaryOpen && (
                 <div id="order-summary-top" className="pt-4 pb-3 animate-fade-in motion-reduce:animate-none">
                   {summaryBreakdown}
@@ -661,15 +664,18 @@ export default function CheckoutPage() {
                   <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
                     Kontakt
                   </h2>
-                  <p className="font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
+                  <p className="w-full border border-enunas-gray-light bg-white px-4 py-3 font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
                 </section>
               )}
 
               {/* Shipping address */}
-              <section ref={addressSectionRef}>
-                <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
+              <section ref={addressSectionRef} aria-labelledby="address-heading" className="scroll-mt-20">
+                <h2 id="address-heading" className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
                   Lieferadresse
                 </h2>
+                {error === ADDRESS_REQUIRED_ERROR && (
+                  <p role="alert" className="mb-4 font-league-spartan text-xs text-enunas-error">{error}</p>
+                )}
                 <SavedAddressSelector
                   onChange={(selection) => {
                     setAddressSelection(selection)
@@ -691,7 +697,7 @@ export default function CheckoutPage() {
             </form>
 
             {/* ── Right: order summary ──────────────────────
-                Accordion (open from the start, toggle button) is phone-only (<md). From md
+                Accordion (closed at the start, toggle button) is phone-only (<md). From md
                 up (tablet + desktop) the full summary is always shown, no toggle at all. */}
             <aside className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">
@@ -722,11 +728,12 @@ export default function CheckoutPage() {
                     collapsed view; the full breakdown below replaces it once opened instead of
                     sitting alongside it, so the total isn't shown twice at once. */}
                 {!summaryOpen && (
+                  <div className="md:hidden space-y-3">
                   <button
                     type="button"
                     onClick={() => setSummaryOpen(true)}
                     aria-expanded={false}
-                    className="md:hidden w-full flex items-center justify-between gap-4"
+                    className="w-full flex items-center justify-between gap-4"
                   >
                     <span className="flex items-center gap-3 min-w-0">
                       <span className="relative w-12 h-14 flex-shrink-0 bg-white border border-enunas-gray-light">
@@ -750,6 +757,8 @@ export default function CheckoutPage() {
                       </svg>
                     </span>
                   </button>
+                  {itemFactsLines}
+                  </div>
                 )}
 
                 {/* Full breakdown — open on phone (toggle to collapse again), always on

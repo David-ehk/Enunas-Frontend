@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { FetchError } from '@/lib/api'
 import CheckoutPage from './page'
 
@@ -10,6 +10,7 @@ const products = vi.hoisted(() => ({ getById: vi.fn() }))
 const brands = vi.hoisted(() => ({ getShippingOrNull: vi.fn() }))
 const shop = vi.hoisted(() => ({
   cart: { cartItems: [] as object[], itemCount: 1, totalPrice: 80 },
+  address: { mode: 'saved', id: 3 } as object | null,
   auth: { isAuthenticated: true, isLoading: false, user: { email: 'a@b.de' } },
 }))
 
@@ -26,7 +27,7 @@ vi.mock('./components/SavedAddressSelector', async () => {
   return {
     default: function Selector({ onChange }: { onChange: (s: unknown) => void }) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      useEffect(() => onChange({ mode: 'saved', id: 3 }), [])
+      useEffect(() => onChange(shop.address), [])
       return null
     },
   }
@@ -66,6 +67,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   visit += 1
   shop.auth = { ...shop.auth, isAuthenticated: true }
+  shop.address = { mode: 'saved', id: 3 }
   putInCart()
   products.getById.mockResolvedValue({ id: '9', details: { material: '100 % Wolle' } })
   brands.getShippingOrNull.mockResolvedValue(shipping(40))
@@ -268,6 +270,28 @@ describe('discount code', () => {
     buy()
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).toMatchObject({ discountCode: 'WINTER', items: [{ quantity: 1 }] })
+  })
+})
+
+describe('no address chosen', () => {
+  it.each([/Kaufen mit PayPal/, /Jetzt kaufen/])('%s orders nothing and says so at the address, where the page scrolls to', async (name) => {
+    shop.address = null
+    render(<CheckoutPage />)
+    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    fireEvent.click(screen.getAllByRole('button', { name })[0])
+    const address = screen.getByRole('region', { name: 'Lieferadresse' })
+    expect(within(address).getByRole('alert').textContent).toMatch(/Bitte wähle eine Lieferadresse/)
+    expect(screen.getAllByRole('alert').length).toBe(1)
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('order summary on phones', () => {
+  it('starts closed, with material and delivery time under it', async () => {
+    render(<CheckoutPage />)
+    // Once in the bar on top, once right above "Jetzt kaufen".
+    expect((await screen.findAllByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 40 Werktage')).length).toBe(2)
+    expect(screen.queryByRole('button', { name: 'Bestellübersicht einklappen' })?.closest('.hidden')).toBeTruthy()
   })
 })
 

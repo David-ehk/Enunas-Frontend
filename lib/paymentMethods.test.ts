@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { PAYMENT_METHODS, paymentMethodsText } from './paymentMethods'
 
 describe('payment methods', () => {
-  // Terms, FAQ, footer and checkout all read this list. Klarna and American Express stay out until
-  // the owner has confirmed them for the live Mollie account.
+  // Terms, FAQ and footers all read this list. The owner confirmed Klarna and American Express on 27 Dec 2026.
   it('names the accepted methods, without bank transfer', () => {
-    expect(paymentMethodsText()).toBe('Kreditkarte (Visa, Mastercard), PayPal und Apple Pay')
+    expect(paymentMethodsText()).toBe('Kreditkarte (Visa, Mastercard, American Express), PayPal, Apple Pay und Klarna')
   })
 
   it('has a logo file for every method shown', () => {

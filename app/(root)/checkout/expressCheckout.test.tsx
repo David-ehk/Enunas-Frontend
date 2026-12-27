@@ -233,9 +233,9 @@ describe('information before the order', () => {
     expect((await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')).length).toBeGreaterThan(0)
   })
 
-  it('names them right above the express buttons on phones, where the summary is closed', async () => {
+  it('names them on phones too, where both summaries are closed', async () => {
     render(<CheckoutPage />)
-    expect(await screen.findByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 4 Werktage')).toBeTruthy()
+    expect((await screen.findAllByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 4 Werktage')).length).toBe(2)
   })
 
   it('links the withdrawal instruction, the terms and the privacy policy next to each way to order', () => {

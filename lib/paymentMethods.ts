@@ -6,25 +6,22 @@ interface PaymentMethod {
   file: string
   label: string
   kind: 'card' | 'other'
-  /** Shown as a logo only: terms and FAQ name it once it is active in the Mollie dashboard (live mode). */
-  logoOnly?: true
 }
 
-// The logos in the footers are the owner's choice: ask before removing one.
+// The owner's choice, active in Mollie: ask before removing one.
 export const PAYMENT_METHODS: readonly PaymentMethod[] = [
   { file: 'visa', label: 'Visa', kind: 'card' },
   { file: 'mastercard', label: 'Mastercard', kind: 'card' },
-  { file: 'american-express', label: 'American Express', kind: 'card', logoOnly: true },
+  { file: 'american-express', label: 'American Express', kind: 'card' },
   { file: 'paypal', label: 'PayPal', kind: 'other' },
   { file: 'apple-pay', label: 'Apple Pay', kind: 'other' },
-  { file: 'klarna', label: 'Klarna', kind: 'other', logoOnly: true },
+  { file: 'klarna', label: 'Klarna', kind: 'other' },
 ]
 
-/** The list as one German phrase: "Kreditkarte (Visa, Mastercard), PayPal und Apple Pay". */
+/** The list as one German phrase: "Kreditkarte (Visa, Mastercard, American Express), PayPal, Apple Pay und Klarna". */
 export function paymentMethodsText(): string {
-  const named = PAYMENT_METHODS.filter(m => !m.logoOnly)
-  const cards = named.filter(m => m.kind === 'card').map(m => m.label)
-  const others = named.filter(m => m.kind === 'other').map(m => m.label)
+  const cards = PAYMENT_METHODS.filter(m => m.kind === 'card').map(m => m.label)
+  const others = PAYMENT_METHODS.filter(m => m.kind === 'other').map(m => m.label)
   return new Intl.ListFormat('de-DE', { type: 'conjunction' })
     .format([`Kreditkarte (${cards.join(', ')})`, ...others])
 }
