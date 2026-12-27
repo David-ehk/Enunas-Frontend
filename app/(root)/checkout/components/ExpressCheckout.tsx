@@ -26,7 +26,7 @@ export default function ExpressCheckout({ applePayAvailable, disabled, onApplePa
           onClick={onPayPal}
           disabled={disabled}
           aria-label="Kaufen mit PayPal"
-          className={`flex h-14 items-center justify-center rounded-[6px] bg-[#FFC439] cursor-pointer transition-[opacity,transform] duration-300 ease-out-expo hover:opacity-85 active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed ${focusClass}`}
+          className={`flex h-14 items-center justify-center rounded-none bg-[#FFC439] cursor-pointer transition-[opacity,transform] duration-300 ease-out-expo hover:opacity-85 active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed ${focusClass}`}
         >
           <Image src="/assets/icons/payment/paypal-mark.svg" alt="" width={83} height={22} className="h-auto w-[83px]" />
         </button>
@@ -38,7 +38,7 @@ export default function ExpressCheckout({ applePayAvailable, disabled, onApplePa
             onClick={onApplePay}
             disabled={disabled}
             aria-label="Kaufen mit Apple Pay"
-            className={`apple-pay-button h-14 w-full rounded-[6px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${focusClass}`}
+            className={`apple-pay-button h-14 w-full rounded-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${focusClass}`}
           />
         )}
       </div>
