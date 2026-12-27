@@ -7,6 +7,7 @@ import { getTopDesigners, saveTopDesigners, MAX_TOP_DESIGNERS } from '@/lib/topD
 import type { AdminApiProduct, CurationData, Segment } from '@/types/api'
 import { GripVertical, X, Plus, Check, Save, Trash2, AlertTriangle } from 'lucide-react'
 import { PageHeader, SearchInput, SelectFilter } from './shared'
+import UpsellSwitch from './UpsellSwitch'
 import { isProductLive } from '@/lib/product'
 import { adminProductCover } from '@/lib/adminProductCover'
 
@@ -643,6 +644,8 @@ export default function Storefront({ products }: { products: AdminApiProduct[] }
       />
 
       <TopDesignerPicker brandNames={brandNames} />
+
+      <UpsellSwitch />
 
       {curation ? (
         <CurationEditor initial={curation} approved={approved} />

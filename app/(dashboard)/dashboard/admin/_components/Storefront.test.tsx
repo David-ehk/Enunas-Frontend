@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import Storefront from './Storefront'
 import { storefrontApi } from '@/lib/api'
+import { upsellSettingsApi } from '@/lib/api/modules/upsellSettingsApi'
 import type { AdminApiProduct, CurationData } from '@/types/api'
 
 const saved: CurationData = {
@@ -18,7 +19,10 @@ function deferred<T>() {
 
 const saveButton = () => screen.queryByRole('button', { name: /Änderungen speichern|Wird gespeichert/ })
 
-beforeEach(() => { localStorage.clear() })
+beforeEach(() => {
+  localStorage.clear()
+  vi.spyOn(upsellSettingsApi, 'get').mockResolvedValue({ enabled: false })
+})
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('Storefront curation editor', () => {
