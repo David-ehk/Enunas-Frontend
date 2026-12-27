@@ -691,7 +691,7 @@ export default function ProductDetails({
                 onToggle={() => toggleAccordion('details')}
               >
                 {product.description && (
-                  <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '16px', lineHeight: 1.7, color: '#2D2D2D', marginBottom: '16px', whiteSpace: 'pre-line' }}>
+                  <p style={{ fontFamily: 'var(--font-Cormorant-Garamond)', fontSize: '16px', lineHeight: 1.7, color: '#2D2D2D', marginBottom: '16px', whiteSpace: 'pre-line', textAlign: 'justify', hyphens: 'auto' }}>
                     {product.description}
                   </p>
                 )}
