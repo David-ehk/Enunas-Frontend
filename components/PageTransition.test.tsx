@@ -121,6 +121,19 @@ describe('page curtain', () => {
     expect(container.querySelectorAll('.page-curtain')).toHaveLength(1)
   })
 
+  it('shows again when a visit that started on the Drops page comes back to it', async () => {
+    pathname = '/drop'
+    const PageTransition = await load()
+    const { container, rerender } = render(<PageTransition />)
+    const arrival = curtain(container)
+    pathname = '/marken'
+    rerender(<PageTransition />)
+    pathname = '/drop'
+    rerender(<PageTransition />)
+    const all = [...container.querySelectorAll('.page-curtain')]
+    expect(all.filter(element => element !== arrival)).toHaveLength(1)
+  })
+
   it('shows on Drops when the shop layout is mounted again there', async () => {
     const PageTransition = await load()
     render(<PageTransition />).unmount()
