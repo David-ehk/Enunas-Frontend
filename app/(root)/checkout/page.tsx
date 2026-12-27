@@ -11,10 +11,10 @@ import CheckoutNavbar from '@/app/(root)/cart/components/CheckoutNavbar'
 import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
-import PaymentChoice from './components/PaymentChoice'
+import ExpressCheckout from './components/ExpressCheckout'
 import OrderNotice from './components/OrderNotice'
 import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
-import ItemFacts from './components/ItemFacts'
+import ItemFacts, { ItemFactsLine } from './components/ItemFacts'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
 import { orderApi, FetchError } from '@/lib/api'
 import { canUseApplePay, startApplePay } from '@/lib/applePay'
@@ -26,7 +26,6 @@ import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
 import type { AddressSelection } from '@/lib/address'
 import { rememberChargedCheckout, rememberPendingCheckout } from '@/lib/paymentOutcome'
-import type { PaymentChoiceId } from '@/lib/paymentMethods'
 import { orderErrorMessage } from '@/lib/orderErrorMessage'
 import { formatEuro } from '@/lib/format'
 import type { ShippingCalculationMethod } from '@/types/api'
@@ -78,7 +77,8 @@ export default function CheckoutPage() {
   const [addressSelection, setAddressSelection] = useState<AddressSelection | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoiceId>('mollie')
+  // Messages belong next to the button that caused them; on a phone the two are a screen apart.
+  const [usedExpress, setUsedExpress] = useState(false)
   const [promoCode, setPromoCode] = useState('')
   const [couponInput, setCouponInput] = useState('')
   const [authModalOpen, setAuthModalOpen] = useState(false)
@@ -142,6 +142,12 @@ export default function CheckoutPage() {
   const displayTotal = preview?.total ?? totalPrice + shippingCost
 
   const profiles = Object.values(brandProfiles.byBrand)
+  // Without an address the cart's own figures are the total, once every shipping cost is known. Ordering
+  // still needs the backend's price.
+  const knownTotal =
+    orderPrice.kind === 'final' ? orderPrice.preview.total
+    : orderPrice.kind === 'none' && profiles.every((profile) => profile.kind === 'loaded') ? displayTotal
+    : null
   const orderBlocker: OrderBlocker | null =
     // First, because only the price knows when an item is no longer sold. That can fail the delivery time too.
     orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error, cartItems) }
@@ -292,13 +298,18 @@ export default function CheckoutPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    // Enter in a form field: with Apple Pay chosen only Apple's own button may order.
-    if (paymentMethod === 'apple-pay') return
-    placeOrder(paymentMethod === 'paypal' ? 'PAYPAL' : undefined)
+    setUsedExpress(false)
+    placeOrder()
+  }
+
+  function handlePayPalClick() {
+    setUsedExpress(true)
+    placeOrder('PAYPAL')
   }
 
   // No await before startApplePay: Safari only opens the sheet directly from the click.
   function handleApplePayClick() {
+    setUsedExpress(true)
     const priced = readyOrder()
     if (!priced) return
     lock()
@@ -469,7 +480,7 @@ export default function CheckoutPage() {
         </div>
       )}
       <div className="flex justify-between font-league-spartan text-sm text-enunas-black pt-3 border-t border-enunas-gray-light">
-        <span>{orderPrice.kind === 'final' ? 'Gesamt' : 'Gesamt (voraussichtlich)'}</span>
+        <span>Gesamt</span>
         <span>{formatEuro(displayTotal)}</span>
       </div>
       <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
@@ -499,18 +510,16 @@ export default function CheckoutPage() {
     />
   )
 
-  // Shown twice: below the form on large screens, below the summary on smaller ones.
-  const orderArea = (
+  const blockerNotice = orderBlocker && (
+    <OrderBlockerNotice
+      blocker={orderBlocker}
+      tried={triedToOrder}
+      onRetryDelivery={brandProfiles.retry}
+      onRetryPrice={retryPrice}
+    />
+  )
+  const errorNotice = (
     <>
-      <OrderNotice price={orderPrice} estimate={displayTotal} />
-      {orderBlocker && (
-        <OrderBlockerNotice
-          blocker={orderBlocker}
-          tried={triedToOrder}
-          onRetryDelivery={brandProfiles.retry}
-          onRetryPrice={retryPrice}
-        />
-      )}
       {paymentUnclear && (
         <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
           {paymentUnclear}{' '}
@@ -518,35 +527,32 @@ export default function CheckoutPage() {
         </p>
       )}
       {error && <p role="alert" className="font-league-spartan text-xs text-enunas-error">{error}</p>}
-      {paymentMethod === 'apple-pay' ? (
-        // Apple draws this button itself, with the words "Kaufen mit"; its guidelines rule out a home-made one.
-        <button
-          type="button"
-          lang="de"
-          onClick={handleApplePayClick}
-          disabled={loading}
-          aria-label="Kaufen mit Apple Pay"
-          className="apple-pay-button h-14 w-full rounded-[6px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-enunas-purple"
+    </>
+  )
+
+  // Shown twice: below the form on large screens, below the summary on smaller ones.
+  const orderArea = (
+    <>
+      <OrderNotice price={orderPrice} total={knownTotal} />
+      {blockerNotice}
+      {!usedExpress && errorNotice}
+      <button
+        type="submit"
+        form="checkout-form"
+        onClick={handleSubmitClick}
+        disabled={loading}
+        className={submitButtonClass}
+      >
+        {/* Diagonal shimmer sweep */}
+        <span
+          className="absolute top-0 h-full w-[40%] -skew-x-12 left-[-60%] group-hover:left-[120%] transition-[left] duration-700 ease-out-expo pointer-events-none"
+          style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.2), transparent)' }}
+          aria-hidden
         />
-      ) : (
-          <button
-            type="submit"
-            form="checkout-form"
-            onClick={handleSubmitClick}
-            disabled={loading}
-            className={submitButtonClass}
-          >
-            {/* Diagonal shimmer sweep */}
-            <span
-              className="absolute top-0 h-full w-[40%] -skew-x-12 left-[-60%] group-hover:left-[120%] transition-[left] duration-700 ease-out-expo pointer-events-none"
-              style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.2), transparent)' }}
-              aria-hidden
-            />
-            <span className="absolute left-1/2 -translate-x-1/2 top-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
-            <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
-            <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
-          </button>
-      )}
+        <span className="absolute left-1/2 -translate-x-1/2 top-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
+        <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
+        <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
+      </button>
     </>
   )
 
@@ -618,6 +624,18 @@ export default function CheckoutPage() {
                   {formatEuro(displayTotal)}
                 </span>
               </button>
+              {!topSummaryOpen && (
+                <div className="pb-3 font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">
+                  {cartItems.map((item) => (
+                    <ItemFactsLine
+                      key={item.id}
+                      name={item.name}
+                      material={materials.byProduct[item.productId] ?? { kind: 'loading' }}
+                      shipping={brandProfiles.byBrand[item.brand]}
+                    />
+                  ))}
+                </div>
+              )}
               {topSummaryOpen && (
                 <div id="order-summary-top" className="pt-4 pb-3 animate-fade-in motion-reduce:animate-none">
                   {summaryBreakdown}
@@ -629,6 +647,14 @@ export default function CheckoutPage() {
             {/* ── Left: form ──────────────────────────────── */}
             <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-3 flex flex-col gap-10">
 
+              <ExpressCheckout
+                applePayAvailable={applePayAvailable}
+                disabled={loading}
+                onApplePay={handleApplePayClick}
+                onPayPal={handlePayPalClick}
+                feedback={usedExpress && <>{blockerNotice}{errorNotice}</>}
+              />
+
               {/* Contact: the backend writes to the account's address, so it is shown and not asked for. */}
               {user?.email && (
                 <section>
@@ -636,9 +662,6 @@ export default function CheckoutPage() {
                     Kontakt
                   </h2>
                   <p className="font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
-                  <p className="font-league-spartan text-xs text-enunas-gray-medium mt-1">
-                    An diese Adresse senden wir deine Bestellbestätigung.
-                  </p>
                 </section>
               )}
 
@@ -657,13 +680,6 @@ export default function CheckoutPage() {
                   openFormSignal={openAddressFormSignal}
                 />
               </section>
-
-              <PaymentChoice
-                value={paymentMethod}
-                onChange={(choice) => { setPaymentMethod(choice); setError(null) }}
-                applePayAvailable={applePayAvailable}
-                disabled={loading}
-              />
 
               {/* Submit — hidden here on mobile/tablet; a duplicate below the order summary
                   (same form via the `form` attribute) takes over there instead, so the summary

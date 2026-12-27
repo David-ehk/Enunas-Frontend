@@ -53,11 +53,15 @@ class FakeSession {
   constructor() { FakeSession.count += 1; FakeSession.last = this }
 }
 
-const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }))
-// Each button exists twice: below the form on large screens, below the summary on small ones.
-const applePay = () => screen.queryAllByRole('button', { name: 'Kaufen mit Apple Pay' })
+const applePay = () => screen.queryByRole('button', { name: 'Kaufen mit Apple Pay' }) as HTMLButtonElement
+const payPal = () => screen.getByRole('button', { name: 'Kaufen mit PayPal' }) as HTMLButtonElement
 // Nothing can be ordered before the backend has named the total.
-const priced = () => waitFor(() => expect(screen.getAllByText('Gesamtpreis inkl. MwSt. und Versand').length).toBe(2))
+const priced = () => waitFor(() => {
+  const totals = screen.getAllByText('Gesamt inkl. MwSt. und Versand')
+  expect(totals.length).toBe(2)
+  for (const label of totals) expect(label.parentElement!.textContent).toMatch(/\d,\d\d\s€/)
+})
+// "Jetzt kaufen" exists twice: below the form on large screens, below the summary on small ones.
 const buy = () => screen.getAllByRole('button', { name: /Jetzt kaufen|Bitte warten/ })[0]
 
 beforeEach(() => {
@@ -71,59 +75,64 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-// § 312j BGB: only a button that says so may place an order. Choosing a payment method never does.
-describe('payment choice', () => {
+// § 312j BGB: a button that places an order says so, also PayPal's and Apple's.
+describe('express checkout', () => {
   it('offers no Apple Pay without ApplePaySession', () => {
     render(<CheckoutPage />)
-    expect(screen.queryByRole('radio', { name: /Apple Pay/ })).toBeNull()
-    expect(screen.getByRole('radio', { name: /PayPal/ })).toBeTruthy()
+    expect(applePay()).toBeNull()
+    expect(payPal().textContent).toContain('Kaufen mit')
   })
 
-  it('sends neither payment field when nothing was chosen', async () => {
+  it('has no choice of payment methods; "Jetzt kaufen" sends no payment field', async () => {
     render(<CheckoutPage />)
+    expect(screen.queryByRole('radio')).toBeNull()
     await priced()
     fireEvent.click(buy())
     await waitFor(() => expect(api.create).toHaveBeenCalled())
     expect(api.create.mock.calls[0][0]).toEqual({ items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, expectedTotal: 85 })
   })
 
-  it('choosing PayPal orders nothing; "Jetzt kaufen" then sends only paymentMethod', async () => {
+  it('orders with PayPal only once the total is priced, and says next to the button what it waits for', async () => {
     render(<CheckoutPage />)
-    choose(/PayPal/)
-    await priced()
+    await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')
+    fireEvent.click(payPal())
     expect(api.create).not.toHaveBeenCalled()
+    const express = screen.getByRole('region', { name: 'Express-Checkout' })
+    expect(within(express).getByRole('status').textContent).toMatch(/Gesamtbetrag wird noch berechnet/)
 
-    fireEvent.click(buy())
+    await priced()
+    fireEvent.click(payPal())
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).toEqual({
       items: [{ listingId: 5, quantity: 1 }], savedAddressId: 3, expectedTotal: 85, paymentMethod: 'PAYPAL',
     })
   })
 
-  it('replaces "Jetzt kaufen" by the Apple Pay buy button, which waits for the priced total', async () => {
+  it('opens the Apple Pay sheet only for a priced total, and locks every other way to order', async () => {
     vi.stubGlobal('ApplePaySession', FakeSession)
     render(<CheckoutPage />)
-    choose(/Apple Pay/)
-    expect(screen.queryByRole('button', { name: /Jetzt kaufen/ })).toBeNull()
-    fireEvent.click(applePay()[0])
+    fireEvent.click(applePay())
     expect(FakeSession.count).toBe(0)
 
-    await waitFor(() => expect(api.preview).toHaveBeenCalled())
+    await priced()
     await act(async () => {})
-    fireEvent.click(applePay()[0])
+    fireEvent.click(applePay())
     expect(FakeSession.count).toBe(1)
-    for (const button of applePay()) expect((button as HTMLButtonElement).disabled).toBe(true)
-    // The method cannot change while the sheet is open, or a second order could be placed.
-    expect((screen.getByRole('radio', { name: /PayPal/ }) as HTMLInputElement).disabled).toBe(true)
-  })
-
-  it('never orders without Apple Pay when the form is submitted with Apple Pay chosen', async () => {
-    vi.stubGlobal('ApplePaySession', FakeSession)
-    render(<CheckoutPage />)
-    choose(/Apple Pay/)
+    expect(applePay().disabled).toBe(true)
+    // A second order could be placed while the sheet is open.
+    expect(payPal().disabled).toBe(true)
     fireEvent.submit(document.getElementById('checkout-form')!)
     await act(async () => {})
     expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('shows a failed PayPal order next to the PayPal button', async () => {
+    api.create.mockRejectedValue(new FetchError(400, 'Das ging nicht.', 'x'))
+    render(<CheckoutPage />)
+    await priced()
+    fireEvent.click(payPal())
+    const express = screen.getByRole('region', { name: 'Express-Checkout' })
+    expect((await within(express).findByRole('alert')).textContent).toBe('Das ging nicht.')
   })
 
   it('orders with Apple Pay exactly what was priced, for the amount in the sheet', async () => {
@@ -135,9 +144,8 @@ describe('payment choice', () => {
       }
     })
     render(<CheckoutPage />)
-    choose(/Apple Pay/)
     await priced()
-    fireEvent.click(applePay()[0])
+    fireEvent.click(applePay())
     await act(async () => {
       await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: { a: 1 } } })
     })
@@ -152,15 +160,14 @@ describe('payment choice', () => {
     vi.stubGlobal('ApplePaySession', FakeSession)
     api.create.mockRejectedValue(new FetchError(400, 'Zahlung abgelehnt.', 'declined', 'PAYMENT_DECLINED'))
     render(<CheckoutPage />)
-    choose(/Apple Pay/)
     await waitFor(() => expect(api.preview).toHaveBeenCalled())
     await act(async () => {})
-    fireEvent.click(applePay()[0])
+    fireEvent.click(applePay())
     await act(async () => {
       await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
     })
     expect(screen.getAllByRole('alert').some(el => el.textContent === 'Zahlung abgelehnt.')).toBe(true)
-    expect((applePay()[0] as HTMLButtonElement).disabled).toBe(false)
+    expect(applePay().disabled).toBe(false)
   })
 })
 
@@ -201,10 +208,9 @@ describe('the total changed since it was shown', () => {
     const complete = vi.fn()
     vi.stubGlobal('ApplePaySession', class extends FakeSession { completePayment = complete })
     render(<CheckoutPage />)
-    choose(/Apple Pay/)
     await priced()
     failOnce()
-    fireEvent.click(applePay()[0])
+    fireEvent.click(applePay())
     await act(async () => {
       await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
     })
@@ -215,7 +221,7 @@ describe('the total changed since it was shown', () => {
     // Every way on to payment or confirmation remembers the order first.
     expect(localStorage.length).toBe(0)
     expect(api.create).toHaveBeenCalledTimes(1)
-    expect((applePay()[0] as HTMLButtonElement).disabled).toBe(false)
+    expect(applePay().disabled).toBe(false)
   })
 })
 
@@ -227,12 +233,17 @@ describe('information before the order', () => {
     expect((await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')).length).toBeGreaterThan(0)
   })
 
-  it('links the withdrawal instruction, the terms and the privacy policy next to each order button', () => {
+  it('names them right above the express buttons on phones, where the summary is closed', async () => {
+    render(<CheckoutPage />)
+    expect(await screen.findByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 4 Werktage')).toBeTruthy()
+  })
+
+  it('links the withdrawal instruction, the terms and the privacy policy next to each way to order', () => {
     render(<CheckoutPage />)
     const hrefs = (name: string) => screen.getAllByRole('link', { name }).map(a => a.getAttribute('href'))
-    expect(hrefs('Widerrufsbelehrung')).toEqual(['/widerrufsbelehrung', '/widerrufsbelehrung'])
-    expect(hrefs('AGB')).toEqual(['/agbs', '/agbs'])
-    expect(hrefs('Datenschutzerklärung')).toEqual(['/datenschutzerklaerung', '/datenschutzerklaerung'])
+    expect(hrefs('14 Tage Widerrufsrecht')).toEqual(Array(3).fill('/widerrufsbelehrung'))
+    expect(hrefs('AGB')).toEqual(Array(3).fill('/agbs'))
+    expect(hrefs('Datenschutz')).toEqual(Array(3).fill('/datenschutzerklaerung'))
   })
 })
 

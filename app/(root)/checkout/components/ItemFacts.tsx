@@ -17,6 +17,16 @@ interface Props {
   onRetryShipping: () => void
 }
 
+/** The same facts in one line, for the closed summary on phones. */
+export function ItemFactsLine({ name, material, shipping }: Pick<Props, 'name' | 'material' | 'shipping'>) {
+  const facts = [
+    name,
+    material.kind === 'loaded' && material.value,
+    shipping.kind === 'loaded' && deliveryTimeText(shipping.value.deliveryDays),
+  ]
+  return <p>{facts.filter(Boolean).join(' · ')}</p>
+}
+
 /** Material and delivery time of one item. What is missing is said, never left out. */
 export default function ItemFacts({ name, productPath, material, onRetryMaterial, shipping, onRetryShipping }: Props) {
   const article = productPath && (

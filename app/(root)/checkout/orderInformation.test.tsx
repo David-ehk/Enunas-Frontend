@@ -32,7 +32,7 @@ vi.mock('./components/SavedAddressSelector', async () => {
   }
 })
 
-const FINAL = 'Gesamtpreis inkl. MwSt. und Versand'
+const TOTAL = 'Gesamt inkl. MwSt. und Versand'
 const shipping = (deliveryDays: number | null) => ({ cost: 5, freeShippingThreshold: null, deliveryDays })
 const price = (total: number) => ({
   items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: total - 80, total, currency: 'EUR',
@@ -40,7 +40,13 @@ const price = (total: number) => ({
 const euro = (text: string) => new RegExp(`${text}\\s€`)
 const soldOutAtOrder = new FetchError(409, 'x', 'Insufficient stock for variant 17')
 const buy = () => fireEvent.click(screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0])
-const priced = () => waitFor(() => expect(screen.getAllByText(FINAL).length).toBe(2))
+/** What stands next to the label at both order buttons. */
+const totals = () => screen.getAllByText(TOTAL).map(label => label.nextElementSibling!.textContent!)
+const noTotal = () => { for (const text of totals()) expect(text).not.toMatch(/\d/) }
+const priced = () => waitFor(() => {
+  expect(totals().length).toBe(2)
+  for (const text of totals()) expect(text).toMatch(euro('\\d,\\d\\d'))
+})
 const settled = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 600)) })
 
 // Brand profiles are cached for the whole visit, so every test gets its own brand.
@@ -146,14 +152,14 @@ describe('total at the order button', () => {
     render(<CheckoutPage />)
     await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
     await settled()
-    expect(screen.queryByText(FINAL)).toBeNull()
+    noTotal()
     buy()
     await act(async () => {})
     expect(api.create).not.toHaveBeenCalled()
     expect(screen.getAllByText('Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.').length).toBeGreaterThan(0)
 
     await act(async () => answer(price(92.5)))
-    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('92,50'))
+    for (const text of totals()) expect(text).toMatch(euro('92,50'))
     expect(screen.queryByText('Der Gesamtbetrag wird noch berechnet. Bitte einen Moment.')).toBeNull()
     buy()
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
@@ -165,7 +171,7 @@ describe('total at the order button', () => {
     api.preview.mockReturnValue(new Promise(() => {}))
     putInCart(2)
     page.rerender(<CheckoutPage />)
-    expect(screen.queryByText(FINAL)).toBeNull()
+    noTotal()
     buy()
     await settled()
     expect(api.create).not.toHaveBeenCalled()
@@ -176,7 +182,7 @@ describe('total at the order button', () => {
     render(<CheckoutPage />)
     const retry = await screen.findAllByRole('button', { name: 'Gesamtpreis erneut berechnen' })
     expect(screen.getAllByText(/Mantel ist ausverkauft\./).length).toBeGreaterThan(0)
-    expect(screen.queryByText(FINAL)).toBeNull()
+    noTotal()
 
     api.preview.mockResolvedValue(price(92.5))
     fireEvent.click(retry[0])
@@ -224,7 +230,7 @@ describe('discount code', () => {
     buy()
     expect(api.create).not.toHaveBeenCalled()
     expect((await screen.findAllByText(REFUSED, {}, { timeout: 3000 })).length).toBe(2)
-    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('92,50'))
+    for (const text of totals()) expect(text).toMatch(euro('92,50'))
     buy()
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
     expect(api.create.mock.calls[0][0]).not.toHaveProperty('discountCode')
@@ -295,23 +301,32 @@ describe('placing the order', () => {
     api.create.mockRejectedValue(soldOutAtOrder)
     api.preview.mockResolvedValue(price(99.5))
     buy()
-    await waitFor(() => expect(screen.queryByText(FINAL)).toBeNull())
+    await waitFor(noTotal)
     buy()
     expect(api.create).toHaveBeenCalledTimes(1)
     await priced()
-    for (const label of screen.getAllByText(FINAL)) expect(label.parentElement!.textContent).toMatch(euro('99,50'))
+    for (const text of totals()) expect(text).toMatch(euro('99,50'))
   })
 })
 
 describe('total for a guest', () => {
-  it('stays marked as expected, without an error, because pricing needs a login', async () => {
+  it('is one plain total with shipping, without an error, although pricing needs a login', async () => {
     shop.auth = { ...shop.auth, isAuthenticated: false }
     api.preview.mockRejectedValue(new FetchError(401, 'Deine Sitzung ist abgelaufen.', 'x'))
     render(<CheckoutPage />)
     await settled()
-    expect(screen.getAllByText('Voraussichtlicher Gesamtpreis').length).toBe(2)
-    expect(screen.queryByText(FINAL)).toBeNull()
+    expect(totals().length).toBe(2)
+    for (const text of totals()) expect(text).toMatch(euro('85,00'))
+    expect(screen.queryByText(/voraussichtlich|endgültig/i)).toBeNull()
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()
+  })
+
+  it('names no total while the shipping cost is unknown', async () => {
+    shop.auth = { ...shop.auth, isAuthenticated: false }
+    brands.getShippingOrNull.mockReturnValue(new Promise(() => {}))
+    render(<CheckoutPage />)
+    await settled()
+    noTotal()
   })
 })
 

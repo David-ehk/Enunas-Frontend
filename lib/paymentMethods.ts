@@ -1,31 +1,30 @@
-// The payment methods Enunas names in public: terms, FAQ, footer, cart and checkout all read this
-// file. Change a method here and nowhere else.
-
-/** 'mollie': no method is sent with the order, the customer picks one on Mollie's page. */
-export type PaymentChoiceId = 'mollie' | 'paypal' | 'apple-pay'
+// The payment methods Enunas names in public: terms, FAQ, footer and cart all read this file.
+// Change a method here and nowhere else.
 
 interface PaymentMethod {
   /** Logo in public/assets/icons/payment (without .svg). */
   file: string
   label: string
   kind: 'card' | 'other'
-  /** The option in the checkout that leads to this method. */
-  choice: PaymentChoiceId
+  /** Shown as a logo only: terms and FAQ name it once it is active in the Mollie dashboard (live mode). */
+  logoOnly?: true
 }
 
-// Add a method once the owner has seen it as active in the Mollie dashboard (live mode). American
-// Express and Klarna are not confirmed there.
+// The logos in the footers are the owner's choice: ask before removing one.
 export const PAYMENT_METHODS: readonly PaymentMethod[] = [
-  { file: 'visa', label: 'Visa', kind: 'card', choice: 'mollie' },
-  { file: 'mastercard', label: 'Mastercard', kind: 'card', choice: 'mollie' },
-  { file: 'paypal', label: 'PayPal', kind: 'other', choice: 'paypal' },
-  { file: 'apple-pay', label: 'Apple Pay', kind: 'other', choice: 'apple-pay' },
+  { file: 'visa', label: 'Visa', kind: 'card' },
+  { file: 'mastercard', label: 'Mastercard', kind: 'card' },
+  { file: 'american-express', label: 'American Express', kind: 'card', logoOnly: true },
+  { file: 'paypal', label: 'PayPal', kind: 'other' },
+  { file: 'apple-pay', label: 'Apple Pay', kind: 'other' },
+  { file: 'klarna', label: 'Klarna', kind: 'other', logoOnly: true },
 ]
 
 /** The list as one German phrase: "Kreditkarte (Visa, Mastercard), PayPal und Apple Pay". */
 export function paymentMethodsText(): string {
-  const cards = PAYMENT_METHODS.filter(m => m.kind === 'card').map(m => m.label)
-  const others = PAYMENT_METHODS.filter(m => m.kind === 'other').map(m => m.label)
+  const named = PAYMENT_METHODS.filter(m => !m.logoOnly)
+  const cards = named.filter(m => m.kind === 'card').map(m => m.label)
+  const others = named.filter(m => m.kind === 'other').map(m => m.label)
   return new Intl.ListFormat('de-DE', { type: 'conjunction' })
     .format([`Kreditkarte (${cards.join(', ')})`, ...others])
 }
