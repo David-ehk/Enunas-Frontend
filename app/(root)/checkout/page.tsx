@@ -14,13 +14,11 @@ import SavedAddressSelector from './components/SavedAddressSelector'
 import ExpressCheckout from './components/ExpressCheckout'
 import OrderTerms from './components/OrderTerms'
 import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
-import ItemFacts, { ItemFactsLine } from './components/ItemFacts'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
 import { orderApi, FetchError } from '@/lib/api'
 import { canUseApplePay, startApplePay } from '@/lib/applePay'
 import { useOrderPrice, type OrderPrice } from '@/hooks/use-order-price'
 import { useBrandProfiles, useShippingEstimate } from '@/hooks/useBrandShipping'
-import { useProductMaterials } from '@/hooks/use-product-materials'
 import { draftOrder } from '@/lib/orderRequest'
 import { currentPreview } from '@/lib/upsellOffer'
 import { useAppliedOffer } from '@/hooks/use-applied-offer'
@@ -72,7 +70,6 @@ export default function CheckoutPage() {
   // Superseded by the live `preview` below the moment the backend can actually answer.
   const { total: shippingCost } = useShippingEstimate(cartItems)
   const brandProfiles = useBrandProfiles(cartItems)
-  const materials = useProductMaterials(cartItems.map((item) => item.productId))
 
   const [addressSelection, setAddressSelection] = useState<AddressSelection | null>(null)
   const [loading, setLoading] = useState(false)
@@ -84,7 +81,7 @@ export default function CheckoutPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [topSummaryOpen, setTopSummaryOpen] = useState(false)
-  // An order was tried before price and delivery time were known: say what it waits for.
+  // An order was tried before the price was known: say what it waits for.
   const [triedToOrder, setTriedToOrder] = useState(false)
   const [applePayAvailable, setApplePayAvailable] = useState(false)
   // The card may have been charged: shown next to a link to the orders, never with "try again".
@@ -150,10 +147,7 @@ export default function CheckoutPage() {
     : null
   const totalText = knownTotal === null ? '…' : formatEuro(knownTotal)
   const orderBlocker: OrderBlocker | null =
-    // First, because only the price knows when an item is no longer sold. That can fail the delivery time too.
     orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error, cartItems) }
-    : profiles.some((profile) => profile.kind === 'failed') ? { kind: 'delivery-failed' }
-    : profiles.some((profile) => profile.kind === 'loading') ? { kind: 'delivery-loading' }
     : orderPrice.kind === 'loading' ? { kind: 'price-loading' }
     : null
 
@@ -241,12 +235,11 @@ export default function CheckoutPage() {
         return _exhaustive
       }
     }
-    // The customer must have seen the true delivery time and the final total. OrderBlockerNotice names
+    // The customer must have seen the final total. OrderBlockerNotice names
     // what is missing; a click tries again what had failed.
     if (orderBlocker || orderPrice.kind !== 'final') {
       setError(null)
       setTriedToOrder(true)
-      brandProfiles.retry()
       if (orderPrice.kind === 'failed') retryPrice()
       return null
     }
@@ -426,14 +419,6 @@ export default function CheckoutPage() {
               Größe: {item.size}
               {item.color && ` · ${item.color.name}`}
             </p>
-            <ItemFacts
-              name={item.name}
-              productPath={item.productPath}
-              material={materials.byProduct[item.productId] ?? { kind: 'loading' }}
-              onRetryMaterial={() => materials.retry(item.productId)}
-              shipping={brandProfiles.byBrand[item.brand]}
-              onRetryShipping={brandProfiles.retry}
-            />
           </div>
           <p className="font-league-spartan text-xs text-enunas-black flex-shrink-0">
             {formatEuro(finalLines.find(l => String(l.listingId) === item.defaultListingId)?.lineTotal ?? item.price * item.quantity)}
@@ -510,25 +495,10 @@ export default function CheckoutPage() {
     />
   )
 
-  // Under both summaries while they are closed: what the customer must see before ordering (§ 312j BGB).
-  const itemFactsLines = (
-    <div className="font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">
-      {cartItems.map((item) => (
-        <ItemFactsLine
-          key={item.id}
-          name={item.name}
-          material={materials.byProduct[item.productId] ?? { kind: 'loading' }}
-          shipping={brandProfiles.byBrand[item.brand]}
-        />
-      ))}
-    </div>
-  )
-
   const blockerNotice = orderBlocker && (
     <OrderBlockerNotice
       blocker={orderBlocker}
       tried={triedToOrder}
-      onRetryDelivery={brandProfiles.retry}
       onRetryPrice={retryPrice}
     />
   )
@@ -643,7 +613,6 @@ export default function CheckoutPage() {
                   {totalText}
                 </span>
               </button>
-              {!topSummaryOpen && <div className="pb-3">{itemFactsLines}</div>}
               {topSummaryOpen && (
                 <div id="order-summary-top" className="pt-4 pb-3 animate-fade-in motion-reduce:animate-none">
                   {summaryBreakdown}
@@ -733,12 +702,11 @@ export default function CheckoutPage() {
                     collapsed view; the full breakdown below replaces it once opened instead of
                     sitting alongside it, so the total isn't shown twice at once. */}
                 {!summaryOpen && (
-                  <div className="md:hidden space-y-3">
                   <button
                     type="button"
                     onClick={() => setSummaryOpen(true)}
                     aria-expanded={false}
-                    className="w-full flex items-center justify-between gap-4"
+                    className="md:hidden w-full flex items-center justify-between gap-4"
                   >
                     <span className="flex items-center gap-3 min-w-0">
                       <span className="relative w-12 h-14 flex-shrink-0 bg-white border border-enunas-gray-light">
@@ -762,8 +730,6 @@ export default function CheckoutPage() {
                       </svg>
                     </span>
                   </button>
-                  {itemFactsLines}
-                  </div>
                 )}
 
                 {/* Full breakdown — open on phone (toggle to collapse again), always on

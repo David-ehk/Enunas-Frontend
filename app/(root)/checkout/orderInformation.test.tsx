@@ -75,72 +75,15 @@ beforeEach(() => {
   api.preview.mockResolvedValue(price(92.5))
 })
 
-describe('delivery time before the order', () => {
-  it('names the general delivery time when the brand has set none', async () => {
-    brands.getShippingOrNull.mockResolvedValue(shipping(null))
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText('Lieferzeit: 2–7 Werktage')).length).toBeGreaterThan(0)
-  })
-
-  it('promises nothing and orders nothing while the brand is loading', async () => {
-    brands.getShippingOrNull.mockReturnValue(new Promise(() => {}))
-    render(<CheckoutPage />)
-    await priced()
-    expect(screen.queryByText(/2–7/)).toBeNull()
-    expect(screen.getAllByText('Lieferzeit wird geladen …').length).toBeGreaterThan(0)
-    buy()
-    await settled()
-    expect(api.create).not.toHaveBeenCalled()
-    expect(screen.getAllByText('Die Lieferzeit wird noch geladen. Bitte einen Moment.').length).toBeGreaterThan(0)
-  })
-
-  it('says that it could not be loaded, and orders only after a retry has shown the real one', async () => {
-    brands.getShippingOrNull.mockResolvedValue(null)
-    render(<CheckoutPage />)
-    await priced()
-    const retry = await screen.findAllByRole('button', { name: 'Lieferzeit erneut laden' })
-    expect(screen.queryByText(/2–7/)).toBeNull()
-
-    brands.getShippingOrNull.mockResolvedValue(shipping(40))
-    fireEvent.click(retry[0])
-    expect((await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: 'Lieferzeit erneut laden' })).toBeNull()
-    expect(api.create).not.toHaveBeenCalled()
-    buy()
-    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
-  })
-
-  it('does not order when the delivery time could not be loaded', async () => {
-    brands.getShippingOrNull.mockResolvedValue(null)
-    render(<CheckoutPage />)
-    await priced()
-    await screen.findAllByRole('button', { name: 'Lieferzeit erneut laden' })
-    buy()
-    await settled()
-    expect(api.create).not.toHaveBeenCalled()
-  })
-})
-
 describe('an item that is no longer sold', () => {
   const GONE = /„Mantel \(M\)“ ist nicht mehr erhältlich\. Bitte entferne den Artikel aus dem Warenkorb\./
   const refusal = new FetchError(409, 'Listing 5 is not active', 'Listing 5 is not active')
 
-  it('does not hide the delivery time of the other items of its brand, and is named', async () => {
-    const [gone] = shop.cart.cartItems
-    shop.cart = { ...shop.cart, cartItems: [gone, { ...gone, id: '2', productId: '10', name: 'Schal', defaultListingId: '6' }] }
-    brands.getShippingOrNull.mockImplementation(async (id: string) => (id === '10' ? shipping(40) : null))
-    api.preview.mockRejectedValue(refusal)
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')).length).toBeGreaterThan(0)
-    expect((await screen.findAllByText(GONE)).length).toBe(2)
-  })
-
-  it('is named as the reason also when the delivery time cannot be loaded because of it', async () => {
+  it('is named as the reason, and is not ordered', async () => {
     brands.getShippingOrNull.mockResolvedValue(null)
     api.preview.mockRejectedValue(refusal)
     render(<CheckoutPage />)
     expect((await screen.findAllByText(GONE)).length).toBe(2)
-    expect(screen.queryByText(/Wir konnten die Lieferzeit nicht laden/)).toBeNull()
     buy()
     await settled()
     expect(api.create).not.toHaveBeenCalled()
@@ -152,7 +95,7 @@ describe('total at the order button', () => {
     let answer: (value: unknown) => void = () => {}
     api.preview.mockReturnValue(new Promise(resolve => { answer = resolve }))
     render(<CheckoutPage />)
-    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    await act(async () => {})
     await settled()
     noTotal()
     buy()
@@ -277,32 +220,12 @@ describe('no address chosen', () => {
   it.each([/Kaufen mit PayPal/, /Jetzt kaufen/])('%s orders nothing and says so at the address, where the page scrolls to', async (name) => {
     shop.address = null
     render(<CheckoutPage />)
-    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    await act(async () => {})
     fireEvent.click(screen.getAllByRole('button', { name })[0])
     const address = screen.getByRole('region', { name: 'Lieferadresse' })
     expect(within(address).getByRole('alert').textContent).toMatch(/Bitte wähle eine Lieferadresse/)
     expect(screen.getAllByRole('alert').length).toBe(1)
     expect(api.create).not.toHaveBeenCalled()
-  })
-})
-
-describe('order summary on phones', () => {
-  it('starts closed, with material and delivery time under it', async () => {
-    render(<CheckoutPage />)
-    // Once in the bar on top, once right above "Jetzt kaufen".
-    expect((await screen.findAllByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 40 Werktage')).length).toBe(2)
-    expect(screen.queryByRole('button', { name: 'Bestellübersicht einklappen' })?.closest('.hidden')).toBeTruthy()
-  })
-})
-
-describe('material in the closed summary', () => {
-  it.each([
-    ['could not be loaded', () => products.getById.mockRejectedValue(new Error('down')), 'Material nicht verfügbar'],
-    ['was not given by the brand', () => products.getById.mockResolvedValue({ id: '9', details: {} }), 'Material: keine Angabe'],
-  ])('is not left out when it %s', async (_when, arrange, text) => {
-    arrange()
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText(`Mantel · ${text} · Lieferzeit: höchstens 40 Werktage`)).length).toBe(2)
   })
 })
 
@@ -312,6 +235,25 @@ describe('below "Jetzt kaufen"', () => {
     for (const button of screen.getAllByRole('button', { name: /Jetzt kaufen/ })) {
       expect(button.nextElementSibling?.textContent).toMatch(/^Lieferung innerhalb Deutschlands/)
     }
+  })
+})
+
+// The owner's word, 27 Dec 2026: the customer has seen both on the product page.
+describe('order summary', () => {
+  it('starts closed on phones and names neither material nor delivery time, open or closed', async () => {
+    render(<CheckoutPage />)
+    expect(screen.getByRole('button', { name: 'Bestellübersicht einklappen' }).closest('.hidden')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: /Bestellübersicht/ })[0])
+    await priced()
+    expect(screen.queryByText(/Material|Wolle|Lieferzeit|Werktag/)).toBeNull()
+  })
+
+  it('does not keep anyone from ordering when the delivery time could not be loaded', async () => {
+    brands.getShippingOrNull.mockResolvedValue(null)
+    render(<CheckoutPage />)
+    await priced()
+    buy()
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
   })
 })
 
@@ -329,7 +271,7 @@ describe('placing the order', () => {
     api.create.mockReturnValue(new Promise(() => {}))
     render(<CheckoutPage />)
     await priced()
-    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    await act(async () => {})
     const button = screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0]
     act(() => {
       button.click()
@@ -341,7 +283,7 @@ describe('placing the order', () => {
   it('refused by the backend: asks for the price again, and orders only at the new total', async () => {
     render(<CheckoutPage />)
     await priced()
-    await screen.findAllByText('Lieferzeit: höchstens 40 Werktage')
+    await act(async () => {})
     api.create.mockRejectedValue(soldOutAtOrder)
     api.preview.mockResolvedValue(price(99.5))
     buy()
@@ -376,21 +318,3 @@ describe('total for a guest', () => {
   })
 })
 
-describe('material before the order', () => {
-  it('says that it could not be loaded, links the article and offers a retry', async () => {
-    products.getById.mockRejectedValue(new Error('down'))
-    render(<CheckoutPage />)
-    const retry = await screen.findAllByRole('button', { name: 'Material erneut laden' })
-    expect(screen.getAllByRole('link', { name: 'Mantel ansehen' })[0].getAttribute('href')).toBe('/bekleidung/brand/mantel')
-
-    products.getById.mockResolvedValue({ id: '9', details: { material: '100 % Wolle' } })
-    fireEvent.click(retry[0])
-    expect((await screen.findAllByText('Material: 100 % Wolle')).length).toBeGreaterThan(0)
-  })
-
-  it('says so when the brand gave no material', async () => {
-    products.getById.mockResolvedValue({ id: '9', details: {} })
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText(/Material: keine Angabe der Marke/)).length).toBeGreaterThan(0)
-  })
-})

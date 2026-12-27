@@ -93,7 +93,7 @@ describe('express checkout', () => {
 
   it('orders with PayPal only once the total is priced, and says next to the button what it waits for', async () => {
     render(<CheckoutPage />)
-    await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')
+    await act(async () => {})
     fireEvent.click(payPal())
     expect(api.create).not.toHaveBeenCalled()
     const express = screen.getByRole('region', { name: 'Express-Checkout' })
@@ -260,17 +260,6 @@ describe('the total changed since it was shown', () => {
 
 // § 312j(2) BGB with Art. 246a § 1 EGBGB: essential features and links directly before the order.
 describe('information before the order', () => {
-  it('names material and delivery time of each item', async () => {
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText('Material: 100 % Wolle')).length).toBeGreaterThan(0)
-    expect((await screen.findAllByText('Lieferzeit: höchstens 4 Werktage')).length).toBeGreaterThan(0)
-  })
-
-  it('names them on phones too, where both summaries are closed', async () => {
-    render(<CheckoutPage />)
-    expect((await screen.findAllByText('Mantel · 100 % Wolle · Lieferzeit: höchstens 4 Werktage')).length).toBe(2)
-  })
-
   it('links the withdrawal instruction, the terms and the privacy policy next to each way to order', () => {
     render(<CheckoutPage />)
     const hrefs = (name: string) => screen.getAllByRole('link', { name }).map(a => a.getAttribute('href'))
