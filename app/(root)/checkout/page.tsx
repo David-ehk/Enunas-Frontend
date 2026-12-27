@@ -548,7 +548,7 @@ export default function CheckoutPage() {
         <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
         <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
       </button>
-      <OrderTerms choosesPaymentNext delivery={delivery} />
+      <OrderTerms delivery={delivery} />
     </>
   )
 
@@ -636,7 +636,6 @@ export default function CheckoutPage() {
                 disabled={locked}
                 onApplePay={handleApplePayClick}
                 onPayPal={handlePayPalClick}
-                delivery={delivery}
                 feedback={<>{unclearNotice}{usedExpress && <>{blockerNotice}{errorNotice}</>}</>}
               />
 

@@ -9,21 +9,19 @@ const LINKS = [
 ]
 
 interface Props {
-  /** "Jetzt kaufen" leads to Mollie's page with the payment methods; PayPal and Apple Pay do not. */
-  choosesPaymentNext?: boolean
   /** The expected delivery day. */
   delivery: ReactNode
 }
 
-/** The quiet lines below every way to order: the customer's rights and the expected delivery day. */
-export default function OrderTerms({ choosesPaymentNext = false, delivery }: Props) {
+/** The quiet lines below "Jetzt kaufen": what comes next, the customer's rights and the expected delivery day. */
+export default function OrderTerms({ delivery }: Props) {
   return (
     <>
       <p className="text-center font-league-spartan text-[11px] leading-relaxed text-enunas-gray-medium">
-        {choosesPaymentNext && 'Zahlungsart wählst du im nächsten Schritt bei Mollie'}
-        {LINKS.map(({ href, label }, i) => (
+        Zahlungsart wählst du im nächsten Schritt bei Mollie
+        {LINKS.map(({ href, label }) => (
           <span key={href}>
-            {(choosesPaymentNext || i > 0) && ' · '}
+            {' · '}
             <Link
               href={href}
               target="_blank"

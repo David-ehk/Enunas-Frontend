@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import OrderTerms from './OrderTerms'
 
 const focusClass =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-enunas-purple'
@@ -12,12 +11,10 @@ interface Props {
   onPayPal: () => void
   /** What went wrong or is still missing after one of these buttons was used. */
   feedback: ReactNode
-  /** The expected delivery day. */
-  delivery: ReactNode
 }
 
-/** Only the logos, PayPal first: the owner's decision of 27 Dec 2026, open legal question in ISS-0092. */
-export default function ExpressCheckout({ applePayAvailable, disabled, onApplePay, onPayPal, feedback, delivery }: Props) {
+/** Only the logos, PayPal first, and no lines below them: the owner's decision of 27 Dec 2026, open legal question in ISS-0092. */
+export default function ExpressCheckout({ applePayAvailable, disabled, onApplePay, onPayPal, feedback }: Props) {
   return (
     <section aria-labelledby="express-heading">
       <h2 id="express-heading" className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium text-center mb-4">
@@ -45,10 +42,7 @@ export default function ExpressCheckout({ applePayAvailable, disabled, onApplePa
           />
         )}
       </div>
-      <div className="mt-3 space-y-3">
-        <OrderTerms delivery={delivery} />
-        {feedback}
-      </div>
+      <div className="mt-3 space-y-3">{feedback}</div>
       <div className="flex items-center gap-4 mt-8" role="separator">
         <span className="h-px flex-1 bg-enunas-gray-light" />
         <span className="font-league-spartan text-[11px] uppercase tracking-[0.15em] text-enunas-gray-medium">Oder</span>

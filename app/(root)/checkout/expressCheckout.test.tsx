@@ -266,12 +266,12 @@ describe('the total changed since it was shown', () => {
 
 // § 312j(2) BGB with Art. 246a § 1 EGBGB: essential features and links directly before the order.
 describe('information before the order', () => {
-  it('links the withdrawal instruction, the terms and the privacy policy next to each way to order', () => {
+  it('links the withdrawal instruction, the terms and the privacy policy below each "Jetzt kaufen", not in the express checkout', () => {
     render(<CheckoutPage />)
     const hrefs = (name: string) => screen.getAllByRole('link', { name }).map(a => a.getAttribute('href'))
-    expect(hrefs('14 Tage Widerrufsrecht')).toEqual(Array(3).fill('/widerrufsbelehrung'))
-    expect(hrefs('AGB')).toEqual(Array(3).fill('/agbs'))
-    expect(hrefs('Datenschutz')).toEqual(Array(3).fill('/datenschutzerklaerung'))
+    expect(hrefs('14 Tage Widerrufsrecht')).toEqual(Array(2).fill('/widerrufsbelehrung'))
+    expect(hrefs('AGB')).toEqual(Array(2).fill('/agbs'))
+    expect(hrefs('Datenschutz')).toEqual(Array(2).fill('/datenschutzerklaerung'))
   })
 })
 

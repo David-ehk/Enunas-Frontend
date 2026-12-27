@@ -244,13 +244,12 @@ describe('below "Jetzt kaufen"', () => {
     }
   })
 
-  it('does not send PayPal customers to a choice they do not get', async () => {
+  // The owner's word, 27 Dec 2026: express is for customers who want it fast.
+  it('leaves the express buttons without any line below them', async () => {
     render(<CheckoutPage />)
     await priced()
     const express = screen.getByRole('region', { name: 'Express-Checkout' })
-    expect(within(express).queryByText(/Mollie/)).toBeNull()
-    expect(within(express).getByText('14 Tage Widerrufsrecht')).toBeTruthy()
-    expect(within(express).getByText(/Voraussichtlich bei dir:/)).toBeTruthy()
+    expect(express.textContent).toBe('Express-CheckoutOder')
   })
 })
 
