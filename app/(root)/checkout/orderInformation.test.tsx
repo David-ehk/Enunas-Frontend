@@ -219,11 +219,15 @@ describe('discount code', () => {
 describe('no address chosen', () => {
   it.each([/Kaufen mit PayPal/, /Jetzt kaufen/])('%s orders nothing and says so at the address, where the page scrolls to', async (name) => {
     shop.address = null
+    // jsdom has none.
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
     render(<CheckoutPage />)
     await act(async () => {})
     fireEvent.click(screen.getAllByRole('button', { name })[0])
     const address = screen.getByRole('region', { name: 'Lieferadresse' })
     expect(within(address).getByRole('alert').textContent).toMatch(/Bitte wähle eine Lieferadresse/)
+    expect(scrollIntoView.mock.contexts).toEqual([address])
     expect(screen.getAllByRole('alert').length).toBe(1)
     expect(api.create).not.toHaveBeenCalled()
   })
