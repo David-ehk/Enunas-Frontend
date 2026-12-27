@@ -93,6 +93,14 @@ it.each(['+ Neue Adresse hinzufügen', 'Bearbeiten'])('chooses no address while 
   expect(onChange).toHaveBeenLastCalledWith({ mode: 'saved', id: 3 })
 })
 
+it('opens a saved address without an extra line, which the backend sends as null', async () => {
+  vi.spyOn(addressApi, 'getAll').mockResolvedValue([{ ...savedAddress, addressLine2: null }] as unknown as Saved)
+  render(<SavedAddressSelector isAuthenticated onChange={() => {}} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }))
+  expect(field('af-city').value).toBe('Berlin')
+  expect(document.querySelector<HTMLInputElement>('[name=addressLine2]')!.value).toBe('')
+})
+
 it('chooses the address the customer just edited and saved', async () => {
   vi.spyOn(addressApi, 'getAll').mockResolvedValue([savedAddress, other] as Saved)
   vi.spyOn(addressApi, 'update').mockResolvedValue({ ...other, city: 'München' } as Saved[number])

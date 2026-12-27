@@ -214,7 +214,7 @@ export interface ApiUserAddress {
   lastName: string;
   street: string;
   houseNumber: string;
-  addressLine2?: string;
+  addressLine2?: string | null;
   postalCode: string;
   city: string;
   country: string;

@@ -12,7 +12,8 @@ import {
 interface CheckoutAddressFormProps {
   /** Only 'new', an address for this order, asks for a phone number and whether to save it. */
   mode: 'new' | 'edit' | 'address-book'
-  initialValues?: Partial<AddressFormValues>
+  /** A saved address comes from the backend with null for what it does not have. */
+  initialValues?: { [K in keyof AddressFormValues]?: AddressFormValues[K] | null }
   submitLabel: string
   onSubmit: (values: AddressFormValues, saveToBook: boolean) => void | Promise<void>
   onCancel?: () => void
@@ -37,7 +38,10 @@ export default function CheckoutAddressForm({
   submitting = false,
   serverError,
 }: CheckoutAddressFormProps) {
-  const [values, setValues] = useState<AddressFormValues>({ ...EMPTY_ADDRESS_FORM, ...initialValues })
+  const [values, setValues] = useState<AddressFormValues>(() => ({
+    ...EMPTY_ADDRESS_FORM,
+    ...Object.fromEntries(Object.entries(initialValues ?? {}).filter(([, value]) => value != null)),
+  }))
   const [touched, setTouched] = useState<Partial<Record<keyof AddressFormValues, boolean>>>({})
   const [saveToBook, setSaveToBook] = useState(true)
   const lookupRef = useRef<AddressAutocompleteHandle>(null)
