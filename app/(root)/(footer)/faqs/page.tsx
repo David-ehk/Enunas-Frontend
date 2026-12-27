@@ -40,7 +40,7 @@ const faqs = [
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',
-        a: 'Direkt nach deiner Bestellung bestätigen wir sie per E-Mail. Damit kommt der Kaufvertrag zustande und der Betrag wird fällig. Du bezahlst sofort mit der Zahlungsart, die du gewählt hast.',
+        a: 'Du bezahlst direkt nach deiner Bestellung mit der Zahlungsart, die du gewählt hast. Sobald deine Zahlung eingegangen ist, schicken wir dir die Bestellbestätigung per E-Mail. Damit kommt der Kaufvertrag zustande.',
       },
       {
         q: 'Ist meine Zahlung sicher?',

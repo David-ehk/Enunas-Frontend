@@ -58,12 +58,28 @@ describe('paying', () => {
     expect(read()).not.toMatch(/überweis/i)
   })
 
-  // The order mail of the backend repeats the last two sentences word for word.
   it('terms name the methods, what happens without a payment, and when the delivery time starts', () => {
     const s3 = termsSection('s3')
     expect(s3).toContain('Kreditkarte (Visa, Mastercard, American Express), PayPal, Apple Pay, Google Pay, Klarna und Pay by Bank')
-    expect(s3).toContain('Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.')
+    expect(s3).toContain('Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, kommt kein Kaufvertrag zustande und Ihnen entstehen keine Kosten.')
     expect(termsSection('s4')).toContain('Die Lieferzeit beginnt am Tag nach dem Zugang der Bestellbestätigung.')
+  })
+})
+
+// The backend sends the Bestellbestätigung only after the payment (ISS-0093).
+describe('the contract is made after the payment', () => {
+  it('terms: we accept once the payment has arrived, and the 24 hours count from then', () => {
+    const s2 = termsSection('s2')
+    expect(s2).toContain('Sobald Ihre Zahlung eingegangen ist, nehmen wir Ihr Angebot an, indem wir Ihnen eine Bestellbestätigung per E-Mail senden. Mit dem Zugang dieser E-Mail kommt der Kaufvertrag zustande.')
+    expect(s2).toContain('innerhalb von 24 Stunden nach Eingang Ihrer Zahlung keine Bestellbestätigung')
+    expect(s2).not.toContain('unmittelbar nach der Bestellung')
+    expect(termsSection('s3')).not.toMatch(/erst fällig|endet der Vertrag/)
+  })
+
+  it('FAQ says the same', () => {
+    const text = faq('Zahlung')
+    expect(text).toContain('Sobald deine Zahlung eingegangen ist, schicken wir dir die Bestellbestätigung per E-Mail. Damit kommt der Kaufvertrag zustande.')
+    expect(text).not.toContain('Direkt nach deiner Bestellung bestätigen wir')
   })
 })
 
