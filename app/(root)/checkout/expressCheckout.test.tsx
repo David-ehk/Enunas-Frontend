@@ -168,6 +168,40 @@ describe('express checkout', () => {
     expect(screen.getAllByRole('alert').some(el => el.textContent === 'Zahlung abgelehnt.')).toBe(true)
     expect(applePay().disabled).toBe(false)
   })
+
+  // The card may have been charged: another order could make the customer pay twice.
+  it('allows no other order after an unclear Apple Pay payment, and keeps saying why', async () => {
+    vi.stubGlobal('ApplePaySession', FakeSession)
+    api.create.mockRejectedValue(new FetchError(502, 'x', 'x', 'PAYMENT_UNCLEAR'))
+    render(<CheckoutPage />)
+    await priced()
+    fireEvent.click(applePay())
+    await act(async () => {
+      await (FakeSession.last.onpaymentauthorized as (e: unknown) => unknown)({ payment: { token: {} } })
+    })
+    expect(api.create).toHaveBeenCalledTimes(1)
+
+    const expectLocked = async () => {
+      fireEvent.click(payPal())
+      fireEvent.click(applePay())
+      fireEvent.click(buy())
+      // Enter in a field submits the form without a click on the button.
+      fireEvent.submit(document.getElementById('checkout-form')!)
+      await act(async () => {})
+      expect(api.create).toHaveBeenCalledTimes(1)
+      expect(FakeSession.count).toBe(1)
+      expect([payPal(), applePay(), buy()].map(b => (b as HTMLButtonElement).disabled)).toEqual([true, true, true])
+      // In the express area, and in both copies of the order area.
+      const links = screen.getAllByRole('link', { name: 'Meine Bestellungen' })
+      expect(links).toHaveLength(3)
+      expect(screen.getByRole('region', { name: 'Express-Checkout' }).contains(links[0])).toBe(true)
+    }
+    await expectLocked()
+
+    // Back from another page: the browser restores this one as it was left.
+    act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })) })
+    await expectLocked()
+  })
 })
 
 describe('the total changed since it was shown', () => {

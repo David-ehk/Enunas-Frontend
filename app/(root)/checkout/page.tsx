@@ -88,7 +88,9 @@ export default function CheckoutPage() {
   const [triedToOrder, setTriedToOrder] = useState(false)
   const [applePayAvailable, setApplePayAvailable] = useState(false)
   // The card may have been charged: shown next to a link to the orders, never with "try again".
+  // Nothing here clears it: until the page is opened anew, a second order could charge them twice.
   const [paymentUnclear, setPaymentUnclear] = useState<string | null>(null)
+  const locked = loading || paymentUnclear !== null
   // One cart must not create two orders, also between a click and the next render.
   const paying = useRef(false)
   const [focusCouponSignal, setFocusCouponSignal] = useState(0)
@@ -209,7 +211,6 @@ export default function CheckoutPage() {
   function lock() {
     paying.current = true
     setError(null)
-    setPaymentUnclear(null)
     setLoading(true)
   }
 
@@ -220,7 +221,7 @@ export default function CheckoutPage() {
 
   /** The order as it was priced and shown, for every way to pay. Says why when it is not ready. */
   function readyOrder(): Extract<OrderPrice, { kind: 'final' }> | null {
-    if (paying.current) return null
+    if (paying.current || paymentUnclear !== null) return null
     switch (draft.kind) {
       case 'ready': break
       case 'empty': return null
@@ -346,7 +347,7 @@ export default function CheckoutPage() {
   // dims while an order is actually being submitted.
   const submitButtonClass =
     'group relative w-full overflow-hidden bg-enunas-purple text-white py-5 transition-colors duration-300 ease-out-expo' +
-    (loading ? ' opacity-60 cursor-not-allowed' : ' cursor-pointer hover:bg-enunas-purple-dark')
+    (locked ? ' opacity-60 cursor-not-allowed' : ' cursor-pointer hover:bg-enunas-purple-dark')
 
   if (cartItems.length === 0) {
     return (
@@ -531,18 +532,15 @@ export default function CheckoutPage() {
       onRetryPrice={retryPrice}
     />
   )
-  const errorNotice = (
-    <>
-      {paymentUnclear && (
-        <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
-          {paymentUnclear}{' '}
-          <Link href="/account" className="underline hover:no-underline">Meine Bestellungen</Link>
-        </p>
-      )}
-      {error && error !== ADDRESS_REQUIRED_ERROR && (
-        <p role="alert" className="font-league-spartan text-xs text-enunas-error">{error}</p>
-      )}
-    </>
+  // Shown at every way to order, because it locks them all.
+  const unclearNotice = paymentUnclear && (
+    <p role="alert" className="font-league-spartan text-xs leading-relaxed text-enunas-error">
+      {paymentUnclear}{' '}
+      <Link href="/account" className="underline hover:no-underline">Meine Bestellungen</Link>
+    </p>
+  )
+  const errorNotice = error && error !== ADDRESS_REQUIRED_ERROR && (
+    <p role="alert" className="font-league-spartan text-xs text-enunas-error">{error}</p>
   )
 
   // Shown twice: below the form on large screens, below the summary on smaller ones.
@@ -554,12 +552,13 @@ export default function CheckoutPage() {
         </p>
       )}
       {blockerNotice}
+      {unclearNotice}
       {!usedExpress && errorNotice}
       <button
         type="submit"
         form="checkout-form"
         onClick={handleSubmitClick}
-        disabled={loading}
+        disabled={locked}
         className={submitButtonClass}
       >
         {/* Diagonal shimmer sweep */}
@@ -658,10 +657,10 @@ export default function CheckoutPage() {
 
               <ExpressCheckout
                 applePayAvailable={applePayAvailable}
-                disabled={loading}
+                disabled={locked}
                 onApplePay={handleApplePayClick}
                 onPayPal={handlePayPalClick}
-                feedback={usedExpress && <>{blockerNotice}{errorNotice}</>}
+                feedback={<>{unclearNotice}{usedExpress && <>{blockerNotice}{errorNotice}</>}</>}
               />
 
               {/* Contact: the backend writes to the account's address, so it is shown and not asked for. */}
