@@ -5,4 +5,4 @@ The marks are trademarks of their respective owners.
 apple-pay-mark-white.svg and paypal-mark.svg: the logo shapes of apple-pay.svg and paypal.svg
 without the card background, for the express checkout buttons.
 
-bank-transfer.svg: own drawing, not from the package above.
+bank-transfer.svg and pay-by-bank.svg: own drawings, not from the package above.

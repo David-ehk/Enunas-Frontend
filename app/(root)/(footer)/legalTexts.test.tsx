@@ -61,7 +61,7 @@ describe('paying', () => {
   // The order mail of the backend repeats the last two sentences word for word.
   it('terms name the methods, what happens without a payment, and when the delivery time starts', () => {
     const s3 = termsSection('s3')
-    expect(s3).toContain('Kreditkarte (Visa, Mastercard, American Express), PayPal, Apple Pay, Google Pay und Klarna')
+    expect(s3).toContain('Kreditkarte (Visa, Mastercard, American Express), PayPal, Apple Pay, Google Pay, Klarna und Pay by Bank')
     expect(s3).toContain('Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.')
     expect(termsSection('s4')).toContain('Die Lieferzeit beginnt am Tag nach dem Zugang der Bestellbestätigung.')
   })
