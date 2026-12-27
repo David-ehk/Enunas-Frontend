@@ -36,7 +36,7 @@ const faqs = [
     items: [
       {
         q: 'Welche Zahlungsmethoden akzeptieren Sie?',
-        a: `Du kannst mit diesen Zahlungsarten bezahlen: ${paymentMethodsText()}. Apple Pay siehst du nur auf Geräten, die es unterstützen.`,
+        a: `Du kannst mit diesen Zahlungsarten bezahlen: ${paymentMethodsText()}. Apple Pay und Google Pay siehst du nur auf Geräten, die es unterstützen.`,
       },
       {
         q: 'Wann wird meine Zahlung abgebucht?',

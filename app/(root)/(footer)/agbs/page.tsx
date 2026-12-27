@@ -27,7 +27,7 @@ const sections: LegalSection[] = [
     id: 's3', num: '§ 3', label: 'Preise & Zahlung', title: 'Preise und Zahlung',
     paras: [
       'Alle angegebenen Preise sind Endpreise in Euro und enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden im Bestellprozess gesondert ausgewiesen.',
-      ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay ist nur auf Geräten verfügbar, die es unterstützen.`],
+      ['Akzeptierte Zahlungsarten', `${paymentMethodsText()}. Apple Pay und Google Pay sind nur auf Geräten verfügbar, die es unterstützen.`],
       'Der Kaufpreis wird erst fällig, wenn der Kaufvertrag nach § 2 zustande gekommen ist.',
       ['Zahlung nicht abgeschlossen', 'Kommt die Zahlung nicht zustande, weil Sie sie abbrechen oder der Zahlungsanbieter sie ablehnt, endet der Vertrag, ohne dass Ihnen Kosten entstehen.'],
     ],
