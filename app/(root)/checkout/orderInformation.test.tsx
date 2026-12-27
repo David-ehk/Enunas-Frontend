@@ -33,7 +33,7 @@ vi.mock('./components/SavedAddressSelector', async () => {
   }
 })
 
-const TOTAL = 'Gesamt inkl. MwSt. und Versand'
+const TOTAL = 'Gesamt'
 const shipping = (deliveryDays: number | null) => ({ cost: 5, freeShippingThreshold: null, deliveryDays })
 const price = (total: number) => ({
   items: [], subtotal: 80, shippingBreakdown: [], shippingTotal: total - 80, total, currency: 'EUR',
@@ -41,11 +41,11 @@ const price = (total: number) => ({
 const euro = (text: string) => new RegExp(`${text}\\s€`)
 const soldOutAtOrder = new FetchError(409, 'x', 'Insufficient stock for variant 17')
 const buy = () => fireEvent.click(screen.getAllByRole('button', { name: /Jetzt kaufen/ })[0])
-/** What stands next to the label at both order buttons. */
+/** The total in the order summary, the only place that names it (the owner's word, 27 Dec 2026). */
 const totals = () => screen.getAllByText(TOTAL).map(label => label.nextElementSibling!.textContent!)
 const noTotal = () => { for (const text of totals()) expect(text).not.toMatch(/\d/) }
 const priced = () => waitFor(() => {
-  expect(totals().length).toBe(2)
+  expect(totals().length).toBeGreaterThan(0)
   for (const text of totals()) expect(text).toMatch(euro('\\d,\\d\\d'))
 })
 const settled = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 600)) })
@@ -306,6 +306,15 @@ describe('material in the closed summary', () => {
   })
 })
 
+describe('below "Jetzt kaufen"', () => {
+  it('stands the delivery area with the rights, not above it', () => {
+    render(<CheckoutPage />)
+    for (const button of screen.getAllByRole('button', { name: /Jetzt kaufen/ })) {
+      expect(button.nextElementSibling?.textContent).toMatch(/^Lieferung innerhalb Deutschlands/)
+    }
+  })
+})
+
 describe('contact address', () => {
   it('shows the address of the account, where the order mail goes, and lets nobody type another', async () => {
     const page = render(<CheckoutPage />)
@@ -350,7 +359,7 @@ describe('total for a guest', () => {
     api.preview.mockRejectedValue(new FetchError(401, 'Deine Sitzung ist abgelaufen.', 'x'))
     render(<CheckoutPage />)
     await settled()
-    expect(totals().length).toBe(2)
+    expect(totals().length).toBeGreaterThan(0)
     for (const text of totals()) expect(text).toMatch(euro('85,00'))
     expect(screen.queryByText(/voraussichtlich|endgültig/i)).toBeNull()
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()

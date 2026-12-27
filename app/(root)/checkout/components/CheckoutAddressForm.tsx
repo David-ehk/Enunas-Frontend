@@ -124,8 +124,7 @@ export default function CheckoutAddressForm({
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
           <label className={labelClass} htmlFor="af-street">
-            {/* Capital ẞ: the uppercase style would turn a normal ß into SS. */}
-            Straẞe
+            Strasse
           </label>
           <AddressAutocomplete
             id="af-street"

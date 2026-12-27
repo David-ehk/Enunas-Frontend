@@ -12,7 +12,7 @@ import CartFooter from '@/app/(root)/cart/components/CartFooter'
 import CheckoutAuthModal from './components/CheckoutAuthModal'
 import SavedAddressSelector from './components/SavedAddressSelector'
 import ExpressCheckout from './components/ExpressCheckout'
-import OrderNotice from './components/OrderNotice'
+import OrderTerms from './components/OrderTerms'
 import OrderBlockerNotice, { type OrderBlocker } from './components/OrderBlockerNotice'
 import ItemFacts, { ItemFactsLine } from './components/ItemFacts'
 import DiscountField, { type CouponMessage } from './components/DiscountField'
@@ -548,7 +548,11 @@ export default function CheckoutPage() {
   // Shown twice: below the form on large screens, below the summary on smaller ones.
   const orderArea = (
     <>
-      <OrderNotice price={orderPrice} total={totalText} />
+      {orderPrice.kind === 'final' && orderPrice.refusedCode && (
+        <p role="status" className="font-league-spartan text-xs text-enunas-error">
+          Der Gutscheincode „{orderPrice.refusedCode}“ wurde nicht angenommen. Der Gesamtpreis ist ohne Rabatt.
+        </p>
+      )}
       {blockerNotice}
       {!usedExpress && errorNotice}
       <button
@@ -568,6 +572,7 @@ export default function CheckoutPage() {
         <span className="relative z-10 font-cormorant text-[20px] tracking-[0.06em]">{loading ? 'Bitte warten…' : 'Jetzt kaufen'}</span>
         <span className="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-full h-[1px] bg-white/60 transition-all duration-500 ease-out group-hover:w-[70%]" />
       </button>
+      <OrderTerms />
     </>
   )
 

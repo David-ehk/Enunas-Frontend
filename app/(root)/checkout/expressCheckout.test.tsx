@@ -57,8 +57,7 @@ const applePay = () => screen.queryByRole('button', { name: 'Kaufen mit Apple Pa
 const payPal = () => screen.getByRole('button', { name: 'Kaufen mit PayPal' }) as HTMLButtonElement
 // Nothing can be ordered before the backend has named the total.
 const priced = () => waitFor(() => {
-  const totals = screen.getAllByText('Gesamt inkl. MwSt. und Versand')
-  expect(totals.length).toBe(2)
+  const totals = screen.getAllByText('Gesamt')
   for (const label of totals) expect(label.parentElement!.textContent).toMatch(/\d,\d\d\s€/)
 })
 // "Jetzt kaufen" exists twice: below the form on large screens, below the summary on small ones.
