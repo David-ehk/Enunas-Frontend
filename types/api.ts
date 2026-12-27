@@ -491,6 +491,8 @@ export interface ApiOrder {
   // discountAmount equals upsellDiscountAmount.
   upsellOfferId?: number | null;
   upsellDiscountAmount?: number | null;
+  /** Admin only: Enunas' net commission without and with the offer's discount. */
+  upsellMargin?: { commissionBefore: number; commissionAfter: number } | null;
   notes?: string;
   checkoutUrl?: string;
   // Canonical returns model: one entry per brand returning items on this order.

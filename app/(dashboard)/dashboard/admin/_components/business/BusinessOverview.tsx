@@ -142,6 +142,13 @@ function MonthCard({ m, onConfirm, onNavigate }: {
               <p className="text-[12px] text-[#6B6B6B]">Nur Information — senkt die Provision bereits.</p>
             </div>
             <div>
+              <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Angebot nach dem Kauf</p>
+              <p className="text-[13px] tabular-nums text-[#0A0A0A]">
+                {m.upsellOrders} {m.upsellOrders === 1 ? 'Bestellung' : 'Bestellungen'} · {fmtMoney(m.upsellCost)} Kosten
+              </p>
+              <p className="text-[12px] text-[#6B6B6B]">In den Plattform-Rabatten enthalten. Ohne stornierte und erstattete Bestellungen.</p>
+            </div>
+            <div>
               <p className="text-[12px] uppercase tracking-[0.06em] text-[#6B6B6B] mb-1">Mollie-Gebühren</p>
               <p className="text-[13px] tabular-nums text-[#0A0A0A]">{m.mollieFees === null ? 'nicht erfasst' : fmtMoney(m.mollieFees)}</p>
             </div>

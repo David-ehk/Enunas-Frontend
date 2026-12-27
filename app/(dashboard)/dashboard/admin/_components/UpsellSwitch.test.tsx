@@ -46,6 +46,20 @@ describe('UpsellSwitch', () => {
     expect(saveChance().disabled).toBe(true)
   })
 
+  it('warns above 50 and still lets the admin decide', async () => {
+    const save = vi.spyOn(upsellSettingsApi, 'save').mockImplementation(async s => s)
+    await open(true)
+    fireEvent.change(chance(), { target: { value: '50' } })
+    expect(screen.queryByText(/nur ein Teil der Kunden/)).toBeNull()
+
+    fireEvent.change(chance(), { target: { value: '51' } })
+    expect(screen.getByText(/nur ein Teil der Kunden/)).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Trotzdem speichern' })) })
+
+    expect(save).toHaveBeenCalledWith({ enabled: true, chancePercent: 51 })
+    expect(screen.getByText(/nur ein Teil der Kunden/)).toBeTruthy()
+  })
+
   it('switching does not save a frequency that was only typed', async () => {
     const save = vi.spyOn(upsellSettingsApi, 'save').mockImplementation(async s => s)
     await open(true)

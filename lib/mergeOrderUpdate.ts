@@ -11,5 +11,6 @@ export function mergeOrderUpdate(current: ApiOrder, patch: Partial<ApiOrder>): A
     ...patch,
     shipments: patch.shipments?.length ? patch.shipments : current.shipments,
     items: patch.items?.length ? patch.items : current.items,
+    upsellMargin: patch.upsellMargin ?? current.upsellMargin,
   };
 }

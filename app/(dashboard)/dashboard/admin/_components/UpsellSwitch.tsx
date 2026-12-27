@@ -5,6 +5,9 @@ import { upsellSettingsApi, type UpsellSettings } from '@/lib/api/modules/upsell
 
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
+/** Above this the shop's "nur ausgewählte Kunden" stops being true. The admin may still go higher. */
+const WARN_ABOVE = 50
+
 /** Turns the post-purchase offer on or off and sets how many orders get one. */
 export default function UpsellSwitch() {
   const [settings, setSettings] = useState<UpsellSettings | null>(null)
@@ -28,6 +31,8 @@ export default function UpsellSwitch() {
   const chanceIsNew =
     Number.isInteger(chancePercent) && chancePercent >= 1 && chancePercent <= 100 &&
     chancePercent !== settings?.chancePercent
+
+  const needsWarning = chancePercent > WARN_ABOVE && chancePercent <= 100
 
   async function save(next: UpsellSettings) {
     setSaving(true)
@@ -94,8 +99,14 @@ export default function UpsellSwitch() {
             disabled={saving || !chanceIsNew}
             className="bg-[#370E4D] px-3 py-1.5 text-white transition-colors duration-200 hover:bg-[#4A1566] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
           >
-            Speichern
+            {needsWarning ? 'Trotzdem speichern' : 'Speichern'}
           </button>
+          {needsWarning && (
+            <p role="status" className="basis-full text-[#7A5C1E]">
+              Über {WARN_ABOVE}: Der Shop sagt, dass nur ein Teil der Kunden das Angebot sieht. Je näher an 100, desto
+              weniger stimmt das (Risiko: irreführende Werbung, § 5 UWG). Du entscheidest.
+            </p>
+          )}
         </form>
       )}
       {error && <p role="alert" className="mt-2 text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}

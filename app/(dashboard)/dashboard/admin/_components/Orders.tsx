@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi, FetchError } from '@/lib/api'
 import type { ApiOrder, ApiOrderItem, AdminCustomer, CancelReason, OrderStatus } from '@/types/api'
+import UpsellMarginBox from './UpsellMarginBox'
 import { PageHeader, SectionCard, StatusBadge, ActionDialog, ItemCancellationBadge, EmptyState, Loader, SearchInput, SelectFilter, TH, TD, TableRow, fmt, fmtEur, statusLabel } from './shared'
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -496,6 +497,9 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                     <TD className="space-x-3">
                       <StatusBadge status={order.status} />
                       {hasReportedProblem(order) && order.status !== 'SHIPPING_PROBLEM' && <StatusBadge status="SHIPPING_PROBLEM" />}
+                      {order.upsellOfferId != null && (
+                        <span className="border border-[#370E4D]/25 px-2 py-0.5 text-[12px] text-[#370E4D]">Angebot</span>
+                      )}
                     </TD>
                     <TD className="font-mono text-[12px] text-[#6B6B6B]">
                       {(order.shipments ?? [])
@@ -615,6 +619,8 @@ export default function Orders({ customers = [] }: { customers?: AdminCustomer[]
                             </div>
                           </div>
                         </div>
+
+                        <UpsellMarginBox order={order} />
 
                         {order.shipments && order.shipments.length > 0 && (
                           <div className="border-t border-[#EBEBEB] pt-4 mb-4">

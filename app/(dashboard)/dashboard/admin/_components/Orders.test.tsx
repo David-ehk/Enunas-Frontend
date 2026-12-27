@@ -38,6 +38,25 @@ it('keeps the cancel dialog open while the cancel runs, and lets it close after 
   expect(screen.queryByText('Bestellung stornieren')).toBeNull()
 })
 
+it('marks an offer order and shows why its commission is smaller', async () => {
+  vi.spyOn(adminApi.orders, 'getAll').mockResolvedValue([
+    { id: 1, orderNumber: 'EN-1', buyerId: 7, status: 'PAID', total: 112.1, createdAt: '2026-12-20T10:00:00', items: [],
+      upsellOfferId: 3, upsellDiscountAmount: 11.9, upsellMargin: { commissionBefore: 18, commissionAfter: 8 } },
+    { id: 2, orderNumber: 'EN-2', buyerId: 7, status: 'PAID', total: 10, createdAt: '2026-12-20T10:00:00', items: [] },
+  ] as unknown as ApiOrder[])
+  render(<Orders customers={[]} />)
+  const row = (await screen.findByText('EN-1')).closest('tr')!
+  expect(within(row).getByText('Angebot')).toBeTruthy()
+  expect(within(screen.getByText('EN-2').closest('tr')!).queryByText('Angebot')).toBeNull()
+
+  fireEvent.click(within(row).getByRole('button'))
+  const box = screen.getByRole('region', { name: 'Angebot nach dem Kauf' })
+  expect(box.textContent).toMatch(/Rabatt für den Kunden.*11,90/)
+  expect(box.textContent).toMatch(/Provision ohne Angebot.*18,00/)
+  expect(box.textContent).toMatch(/Kosten für Enunas.*10,00/)
+  expect(box.textContent).toMatch(/Provision übrig.*8,00/)
+})
+
 it('does not show orders that could not be loaded as an empty list', async () => {
   vi.spyOn(adminApi.orders, 'getAll').mockRejectedValue(new Error('500'))
   render(<Orders customers={[]} />)

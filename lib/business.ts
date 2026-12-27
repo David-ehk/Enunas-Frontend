@@ -159,6 +159,8 @@ export interface OverviewMonth {
   orderingCustomers: number
   allCostsPerOrderingCustomer: number | null
   platformDiscounts: number
+  upsellOrders: number
+  upsellCost: number
   excludedSales: number
   mollieFees: number | null
   mollieFeesMissing: boolean
