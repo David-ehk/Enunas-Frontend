@@ -23,7 +23,7 @@ export default function UpsellMarginBox({ order }: { order: ApiOrder }) {
         ))}
       </dl>
       <p className="mt-2 text-[12px] text-[#6B6B6B]">
-        Provision netto. Die Marke wird bezahlt, als gäbe es keinen Rabatt. Den Versand zahlt der Kunde.
+        Provision netto, Stand beim Kauf: spätere Stornos und Erstattungen sind nicht abgezogen. Den Rabatt trägt Enunas, nicht die Marke.
       </p>
     </section>
   )
