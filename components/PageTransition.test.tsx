@@ -88,4 +88,43 @@ describe('page curtain', () => {
     rerender(<PageTransition />)
     expect(curtain(container)).toBeNull()
   })
+
+  // The owner's wish: Drops opens with the purple screen, also from inside the shop.
+  it('shows each time a shopper moves on to the Drops page, and only there', async () => {
+    pathname = '/bekleidung/nike/air-max'
+    const PageTransition = await load()
+    const { container, rerender } = render(<PageTransition />)
+    const goTo = (path: string) => { pathname = path; rerender(<PageTransition />) }
+
+    goTo('/drop')
+    const first = curtain(container)
+    expect(first).not.toBeNull()
+    goTo('/marken')
+    expect(curtain(container)).toBeNull()
+    goTo('/drop')
+    expect(curtain(container)).not.toBeNull()
+    expect(curtain(container)).not.toBe(first)
+  })
+
+  it('shows when the menu loads the Drops page anew, but not on a reload there', async () => {
+    pathname = '/drop'
+    const fromMenu = await arrive({ referrer: `${window.location.origin}/`, type: 'navigate' })
+    expect(fromMenu.style.display).not.toBe('none')
+    const reload = await arrive({ referrer: `${window.location.origin}/`, type: 'reload' })
+    expect(reload.style.display).toBe('none')
+  })
+
+  it('shows only one curtain when a visit starts on the Drops page', async () => {
+    pathname = '/drop'
+    const PageTransition = await load()
+    const { container } = render(<PageTransition />)
+    expect(container.querySelectorAll('.page-curtain')).toHaveLength(1)
+  })
+
+  it('shows on Drops when the shop layout is mounted again there', async () => {
+    const PageTransition = await load()
+    render(<PageTransition />).unmount()
+    pathname = '/drop'
+    expect(curtain(render(<PageTransition />).container)).not.toBeNull()
+  })
 })
