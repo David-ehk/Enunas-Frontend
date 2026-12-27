@@ -478,6 +478,10 @@ export default function CheckoutPage() {
       <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
         inkl. MwSt.
       </p>
+      <div className="pt-3 text-center">
+        <p className="font-cormorant text-[16px] tracking-[0.04em] text-enunas-purple">Versand aus der EU</p>
+        <p className="mt-0.5 font-league-spartan text-[11px] text-enunas-gray-medium">Keine Zollgebühren, keine Einfuhrabgaben</p>
+      </div>
       <div className="text-center"><WarrantyNotice /></div>
     </div>
     </>
