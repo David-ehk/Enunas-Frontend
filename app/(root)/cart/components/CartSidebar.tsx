@@ -30,6 +30,8 @@ const css = `
   -moz-osx-font-smoothing: grayscale;
   transform: translateX(101%);
   transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Also while closed: the soft shadow at the page edge is wanted by the owner. */
+  box-shadow: 0 0 80px rgba(0,0,0,0.22);
   --acc:    #370E4D;
   --hair-c: #E2E2DC;
   --muted:  #6B6B6B;
@@ -40,7 +42,7 @@ const css = `
   --ease:   cubic-bezier(0.16, 1, 0.3, 1);
   --ease-q: cubic-bezier(0.25, 1, 0.5, 1);
 }
-.enu-cart.is-open { box-shadow: 0 0 80px rgba(0,0,0,0.22); transform: translateX(0); }
+.enu-cart.is-open { transform: translateX(0); }
 
 /* Header */
 .enu-cart-head {
