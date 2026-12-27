@@ -21,7 +21,7 @@ const saveButton = () => screen.queryByRole('button', { name: /Änderungen speic
 
 beforeEach(() => {
   localStorage.clear()
-  vi.spyOn(upsellSettingsApi, 'get').mockResolvedValue({ enabled: false })
+  vi.spyOn(upsellSettingsApi, 'get').mockResolvedValue({ enabled: false, chancePercent: 20 })
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 

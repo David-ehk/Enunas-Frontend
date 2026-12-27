@@ -1,29 +1,39 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { upsellSettingsApi } from '@/lib/api/modules/upsellSettingsApi'
+import { upsellSettingsApi, type UpsellSettings } from '@/lib/api/modules/upsellSettingsApi'
 
 const FONT = { fontFamily: 'var(--font-league-spartan)' }
 
-/** Turns the post-purchase offer on or off for all customers. */
+/** Turns the post-purchase offer on or off and sets how many orders get one. */
 export default function UpsellSwitch() {
-  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [settings, setSettings] = useState<UpsellSettings | null>(null)
+  const [chance, setChance] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     upsellSettingsApi.get()
-      .then(s => { if (!cancelled) setEnabled(s.enabled) })
+      .then(s => {
+        if (cancelled) return
+        setSettings(s)
+        setChance(String(s.chancePercent))
+      })
       .catch(() => { if (!cancelled) setError('Status konnte nicht geladen werden. Bitte Seite neu laden.') })
     return () => { cancelled = true }
   }, [])
 
-  async function toggle() {
+  const chancePercent = Number(chance)
+  const chanceIsNew =
+    Number.isInteger(chancePercent) && chancePercent >= 1 && chancePercent <= 100 &&
+    chancePercent !== settings?.chancePercent
+
+  async function save(next: UpsellSettings) {
     setSaving(true)
     setError(null)
     try {
-      setEnabled((await upsellSettingsApi.save({ enabled: !enabled })).enabled)
+      setSettings(await upsellSettingsApi.save(next))
     } catch {
       setError('Änderung nicht gespeichert. Bitte erneut versuchen.')
     }
@@ -36,29 +46,58 @@ export default function UpsellSwitch() {
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0A0A0A]" style={FONT}>
           Angebot nach dem Kauf
         </p>
-        {enabled !== null && (
+        {settings && (
           <button
             type="button"
             role="switch"
-            aria-checked={enabled}
+            aria-checked={settings.enabled}
             aria-label="Angebot nach dem Kauf"
             disabled={saving}
-            onClick={toggle}
+            onClick={() => save({ ...settings, enabled: !settings.enabled })}
             className="flex shrink-0 items-center gap-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
           >
-            <span className={`relative block h-[18px] w-[32px] rounded-full transition-colors duration-200 ${enabled ? 'bg-[#1A5A3C]' : 'bg-[#C0C0BC]'}`}>
-              <span className={`absolute left-[2px] top-[2px] block h-[14px] w-[14px] rounded-full bg-white transition-transform duration-200 ease-out-expo motion-reduce:transition-none ${enabled ? 'translate-x-[14px]' : ''}`} />
+            <span className={`relative block h-[18px] w-[32px] rounded-full transition-colors duration-200 ${settings.enabled ? 'bg-[#1A5A3C]' : 'bg-[#C0C0BC]'}`}>
+              <span className={`absolute left-[2px] top-[2px] block h-[14px] w-[14px] rounded-full bg-white transition-transform duration-200 ease-out-expo motion-reduce:transition-none ${settings.enabled ? 'translate-x-[14px]' : ''}`} />
             </span>
             <span className="text-[12px] text-[#2D2D2D]" style={FONT}>
-              {saving ? 'Speichert…' : enabled ? 'An' : 'Aus'}
+              {saving ? 'Speichert…' : settings.enabled ? 'An' : 'Aus'}
             </span>
           </button>
         )}
       </div>
       <p className="text-[12px] text-[#6B6B6B]" style={FONT}>
-        Ein Teil der Kunden sieht nach einer bezahlten Bestellung kurz ein Produkt mit Rabatt. Den Rabatt trägt Enunas.
+        Ein Teil der Kunden sieht nach einer bezahlten Bestellung kurz ein Produkt mit 10 % Rabatt. Den Rabatt trägt Enunas.
         Beim Ausschalten laufen bereits gezeigte Angebote noch bis zu ihrem Ende.
       </p>
+      {settings && (
+        <form
+          className="mt-4 flex flex-wrap items-center gap-2 text-[12px] text-[#2D2D2D]"
+          style={FONT}
+          onSubmit={e => { e.preventDefault(); save({ ...settings, chancePercent }) }}
+        >
+          <label htmlFor="upsell-chance">Häufigkeit: etwa</label>
+          <input
+            id="upsell-chance"
+            type="number"
+            min={1}
+            max={100}
+            step={1}
+            required
+            aria-label="Häufigkeit in Prozent"
+            value={chance}
+            onChange={e => setChance(e.target.value)}
+            className="w-[64px] border border-[#E8E8E8] bg-white px-2 py-1.5 text-right tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#370E4D]"
+          />
+          <span>von 100 bezahlten Bestellungen</span>
+          <button
+            type="submit"
+            disabled={saving || !chanceIsNew}
+            className="bg-[#370E4D] px-3 py-1.5 text-white transition-colors duration-200 hover:bg-[#4A1566] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370E4D]"
+          >
+            Speichern
+          </button>
+        </form>
+      )}
       {error && <p role="alert" className="mt-2 text-[12px] text-[#8B1E3F]" style={FONT}>{error}</p>}
     </div>
   )
