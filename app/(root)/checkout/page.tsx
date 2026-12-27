@@ -146,6 +146,7 @@ export default function CheckoutPage() {
     orderPrice.kind === 'final' ? orderPrice.preview.total
     : orderPrice.kind === 'none' && profiles.every((profile) => profile.kind === 'loaded') ? displayTotal
     : null
+  const totalText = knownTotal === null ? '…' : formatEuro(knownTotal)
   const orderBlocker: OrderBlocker | null =
     // First, because only the price knows when an item is no longer sold. That can fail the delivery time too.
     orderPrice.kind === 'failed' ? { kind: 'price-failed', reason: orderErrorMessage(orderPrice.error, cartItems) }
@@ -479,7 +480,7 @@ export default function CheckoutPage() {
       )}
       <div className="flex justify-between font-league-spartan text-sm text-enunas-black pt-3 border-t border-enunas-gray-light">
         <span>Gesamt</span>
-        <span>{formatEuro(displayTotal)}</span>
+        <span>{totalText}</span>
       </div>
       <p className="font-league-spartan text-[10px] text-enunas-gray-medium">
         inkl. MwSt.
@@ -547,7 +548,7 @@ export default function CheckoutPage() {
   // Shown twice: below the form on large screens, below the summary on smaller ones.
   const orderArea = (
     <>
-      <OrderNotice price={orderPrice} total={knownTotal} />
+      <OrderNotice price={orderPrice} total={totalText} />
       {blockerNotice}
       {!usedExpress && errorNotice}
       <button
@@ -635,7 +636,7 @@ export default function CheckoutPage() {
                   </svg>
                 </span>
                 <span className="font-league-spartan text-[16px] md:text-[21px] font-light text-enunas-gray-dark tabular-nums">
-                  {formatEuro(displayTotal)}
+                  {totalText}
                 </span>
               </button>
               {!topSummaryOpen && <div className="pb-3">{itemFactsLines}</div>}
@@ -747,7 +748,7 @@ export default function CheckoutPage() {
                     </span>
                     <span className="flex items-center gap-2 flex-shrink-0">
                       <span className="font-league-spartan text-[16px] md:text-[21px] font-light text-enunas-gray-dark tabular-nums">
-                        {formatEuro(displayTotal)}
+                        {totalText}
                       </span>
                       <svg
                         width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"

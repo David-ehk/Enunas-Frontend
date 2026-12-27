@@ -17,14 +17,23 @@ interface Props {
   onRetryShipping: () => void
 }
 
-/** The same facts in one line, for the closed summary on phones. */
+function materialText(material: Loadable<string | null>): string {
+  switch (material.kind) {
+    case 'loading': return 'Material wird geladen …'
+    case 'failed': return 'Material nicht verfügbar'
+    case 'loaded': return material.value ?? 'Material: keine Angabe'
+    default: {
+      const _exhaustive: never = material
+      return _exhaustive
+    }
+  }
+}
+
+/** The same facts in one line, for the closed summary on phones. An unknown delivery time blocks the order and is named there. */
 export function ItemFactsLine({ name, material, shipping }: Pick<Props, 'name' | 'material' | 'shipping'>) {
-  const facts = [
-    name,
-    material.kind === 'loaded' && material.value,
-    shipping.kind === 'loaded' && deliveryTimeText(shipping.value.deliveryDays),
-  ]
-  return <p>{facts.filter(Boolean).join(' · ')}</p>
+  const facts = [name, materialText(material)]
+  if (shipping.kind === 'loaded') facts.push(deliveryTimeText(shipping.value.deliveryDays))
+  return <p>{facts.join(' · ')}</p>
 }
 
 /** Material and delivery time of one item. What is missing is said, never left out. */

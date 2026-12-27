@@ -295,6 +295,17 @@ describe('order summary on phones', () => {
   })
 })
 
+describe('material in the closed summary', () => {
+  it.each([
+    ['could not be loaded', () => products.getById.mockRejectedValue(new Error('down')), 'Material nicht verfügbar'],
+    ['was not given by the brand', () => products.getById.mockResolvedValue({ id: '9', details: {} }), 'Material: keine Angabe'],
+  ])('is not left out when it %s', async (_when, arrange, text) => {
+    arrange()
+    render(<CheckoutPage />)
+    expect((await screen.findAllByText(`Mantel · ${text} · Lieferzeit: höchstens 40 Werktage`)).length).toBe(2)
+  })
+})
+
 describe('contact address', () => {
   it('shows the address of the account, where the order mail goes, and lets nobody type another', async () => {
     const page = render(<CheckoutPage />)
@@ -345,12 +356,14 @@ describe('total for a guest', () => {
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).toBeNull()
   })
 
-  it('names no total while the shipping cost is unknown', async () => {
+  it('names no total anywhere while the shipping cost is unknown', async () => {
     shop.auth = { ...shop.auth, isAuthenticated: false }
     brands.getShippingOrNull.mockReturnValue(new Promise(() => {}))
     render(<CheckoutPage />)
     await settled()
     noTotal()
+    // 80 for the item plus the standard rate: a guess, in no summary either.
+    expect(screen.queryByText(euro('85,00'))).toBeNull()
   })
 })
 

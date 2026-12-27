@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import type { OrderPrice } from '@/hooks/use-order-price'
-import { formatEuro } from '@/lib/format'
 import { LEGAL_LINKS } from '@/lib/legal/seller'
 
 const LINKS = [
@@ -32,8 +31,8 @@ export function OrderTerms() {
 
 interface Props {
   price: OrderPrice
-  /** Null while it is not known. */
-  total: number | null
+  /** Formatted, or "…" while it is not known. */
+  total: string
 }
 
 /** Total and rights, directly above "Jetzt kaufen". */
@@ -42,7 +41,7 @@ export default function OrderNotice({ price, total }: Props) {
     <div className="space-y-2">
       <p className="flex items-baseline justify-between gap-4 font-league-spartan text-sm text-enunas-black">
         <span>Gesamt inkl. MwSt. und Versand</span>
-        <span className="flex-shrink-0 tabular-nums">{total === null ? '…' : formatEuro(total)}</span>
+        <span className="flex-shrink-0 tabular-nums">{total}</span>
       </p>
       {price.kind === 'final' && price.refusedCode && (
         <p role="status" className="font-league-spartan text-xs text-enunas-error">
