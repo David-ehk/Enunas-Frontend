@@ -1,5 +1,6 @@
 import type { ProductSafety } from '@/types/api';
 import type { ChartKind, ProductFit, SizeChart } from '@/lib/sizeChart';
+import { sortSizes } from '@/lib/sizeOrder';
 
 export type Gender = 'UNISEX' | 'MEN' | 'WOMEN' | null;
 export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'DRAFT';
@@ -74,9 +75,5 @@ export const findVariant = (
 ): Variant | undefined =>
   variants.find((v) => v.color === color && v.size === size);
 
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
-
-export const sortedSizes = (variants: Variant[]): string[] => {
-  const present = new Set(variants.map((v) => v.size));
-  return SIZE_ORDER.filter((s) => present.has(s));
-};
+export const sortedSizes = (variants: Variant[]): string[] =>
+  sortSizes([...new Set(variants.map((v) => v.size))]);

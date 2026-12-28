@@ -1,6 +1,5 @@
 // Canonical clothing order. Numeric (shoe) sizes sort numerically after these,
-// and unrecognised values are kept rather than dropped — unlike sortedSizes()
-// in the slug page's types, which filters to a whitelist.
+// and unrecognised values are kept rather than dropped.
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'XXXL'];
 
 export const sortSizes = (sizes: string[]): string[] =>
