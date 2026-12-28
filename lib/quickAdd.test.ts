@@ -35,6 +35,14 @@ describe('variant choices', () => {
       { size: 'L', unavailable: true },
     ])
   })
+
+  it('lists sizes from small to large, whatever order the brand added them in', () => {
+    const mixed = {
+      ...product,
+      variants: ['XXL', 'M', '3XL', 'XS', 'L', 'S', 'XL'].map((size, i) => variant(i, 'Black', size, 1)),
+    } as ApiProduct
+    expect(sizeChoices(mixed, 'Black').map(s => s.size)).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'])
+  })
 })
 
 describe('pictureChoice', () => {

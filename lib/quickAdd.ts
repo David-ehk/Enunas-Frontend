@@ -6,6 +6,7 @@ import { generateSlug } from './product'
 import { listingPriceView } from './pricing'
 import { FetchError } from './api/fetcher'
 import { findLine } from './cart-logic'
+import { sortSizes } from './sizeOrder'
 import type { ApiProduct, ApiListing } from '@/types/api'
 import type { CartItem } from '@/app/context/CartContext'
 
@@ -21,7 +22,7 @@ export function variantColours(p: ApiProduct): string[] {
 
 export function sizeChoices(p: ApiProduct, colour: string): { size: string; unavailable: boolean }[] {
   const variants = p.variants ?? []
-  return unique(variants.map(v => v.size)).map(size => ({
+  return sortSizes(unique(variants.map(v => v.size))).map(size => ({
     size,
     unavailable: isSizeUnavailable(variants.find(v => v.color === colour && v.size === size), !!p.preview),
   }))
