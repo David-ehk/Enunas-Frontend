@@ -7,16 +7,18 @@ import PopularProductCard from "./PopularProductCard"
 import { productApi, apiProductToCoverCard } from '@/lib/api'
 import type { ProductCardShape } from '@/lib/api'
 import { partitionPreview } from '@/lib/preview'
+import TooEarlyNotice from './TooEarlyNotice'
 
 const PopularProduct = () => {
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 })
-  const [products, setProducts] = useState<ProductCardShape[]>([])
+  // null: not loaded, or loading failed.
+  const [products, setProducts] = useState<ProductCardShape[] | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     productApi.list({ size: 8 })
       .then(res => setProducts(partitionPreview(res.content.map(apiProductToCoverCard), 'hide').slice(0, 4)))
-      .catch(() => setProducts([]))
+      .catch(() => setProducts(null))
       .finally(() => setLoading(false))
   }, [])
 
@@ -49,7 +51,7 @@ const PopularProduct = () => {
           ? Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="aspect-[3/4] bg-gray-100 animate-pulse" />
             ))
-          : products.map((product, index) => (
+          : products?.map((product, index) => (
               <div
                 key={product.id}
                 className={cn(
@@ -76,6 +78,8 @@ const PopularProduct = () => {
             ))
         }
       </div>
+
+      {products?.length === 0 && <TooEarlyNotice>Unsere Favoriten ziehen sich noch an</TooEarlyNotice>}
 
       {/* Button */}
       <div className="py-2 mt-6 flex justify-center items-center">
