@@ -84,6 +84,7 @@ export default function CheckoutPage() {
   const [promoCode, setPromoCode] = useState('')
   const [couponInput, setCouponInput] = useState('')
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [guestEmail, setGuestEmail] = useState('')
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [topSummaryOpen, setTopSummaryOpen] = useState(false)
   // An order was tried before the price was known: say what it waits for.
@@ -595,7 +596,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <CheckoutAuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+          <CheckoutAuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} email={guestEmail} />
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 md:gap-12 lg:gap-16">
 
@@ -643,13 +644,27 @@ export default function CheckoutPage() {
                 feedback={<>{unclearNotice}{usedExpress && <>{blockerNotice}{errorNotice}</>}</>}
               />
 
-              {/* Contact: the backend writes to the account's address, so it is shown and not asked for. */}
-              {user?.email && (
+              {/* Contact: the backend writes to the account's address, so a customer sees it and a guest's
+                  goes into the sign-in popup. */}
+              {(user?.email || !isAuthenticated) && (
                 <section>
                   <h2 className="font-league-spartan text-xs uppercase tracking-[0.15em] text-enunas-gray-medium mb-4">
                     Kontakt
                   </h2>
-                  <p className="w-full border border-enunas-gray-light bg-white px-4 py-3 font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
+                  {user?.email ? (
+                    <p className="w-full border border-enunas-gray-light bg-white px-4 py-3 font-league-spartan text-sm text-enunas-black break-all">{user.email}</p>
+                  ) : (
+                    <input
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      aria-label="E-Mail-Adresse"
+                      placeholder="E-Mail-Adresse"
+                      value={guestEmail}
+                      onChange={e => setGuestEmail(e.target.value)}
+                      className="w-full border border-enunas-gray-light px-4 py-3 font-league-spartan text-sm text-enunas-black bg-white focus:outline-none focus:border-enunas-purple transition-colors duration-200"
+                    />
+                  )}
                 </section>
               )}
 

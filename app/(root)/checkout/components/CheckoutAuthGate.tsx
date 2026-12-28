@@ -12,9 +12,15 @@ import PrivacyNote from '@/components/auth/PrivacyNote'
 // one isn't exported, and duplicating a ~130-line form is preferable to an unsolicited edit of
 // an unrelated page. No dedicated /login route exists anywhere in this app; this is how the app
 // gates a page behind auth everywhere else.
-export default function CheckoutAuthGate() {
+export default function CheckoutAuthGate({ email = '' }: { email?: string }) {
   const [tab, setTab] = useState<'login' | 'register'>('login')
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ email, password: '' })
+  // The form outlives the popup's closing: an address corrected on the page replaces the one in here.
+  const [givenEmail, setGivenEmail] = useState(email)
+  if (email !== givenEmail) {
+    setGivenEmail(email)
+    setForm((f) => ({ ...f, email }))
+  }
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const { refreshUser } = useAuth()

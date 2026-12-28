@@ -11,13 +11,15 @@ const CONFIRMATION_MS = 1800
 interface CheckoutAuthModalProps {
   open: boolean
   onClose: () => void
+  /** What the guest typed at the checkout; the form starts with it. */
+  email?: string
 }
 
 // Centered variant of the same scrim/dialog pattern the search overlay uses
 // (Homepage/components/Searchbar.tsx) — same colors, timing, Escape key and body-scroll-lock
 // handling, just a centered card instead of a slide-in side panel. Keeps the sign-in/register
 // form feeling like its own dedicated screen without leaving /checkout or losing the cart.
-export default function CheckoutAuthModal({ open, onClose }: CheckoutAuthModalProps) {
+export default function CheckoutAuthModal({ open, onClose, email }: CheckoutAuthModalProps) {
   const [mounted, setMounted] = useState(false)
   // Portal mount gate — must start false on the server and flip after hydration.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -122,7 +124,7 @@ export default function CheckoutAuthModal({ open, onClose }: CheckoutAuthModalPr
                 </p>
               </div>
             ) : (
-              wasOpened && <CheckoutAuthGate />
+              wasOpened && <CheckoutAuthGate email={email} />
             )}
           </div>
         </div>
